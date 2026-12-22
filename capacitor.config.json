@@ -1,6 +1,6 @@
 {
   "appId": "ru.clubguess.game",
-  "appName": "CLUB GUESS",
+  "appName": "Угадай футболиста",
   "webDir": "www",
   "bundledWebRuntime": false,
   "server": {
