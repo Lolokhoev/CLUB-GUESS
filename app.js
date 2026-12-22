@@ -460,6 +460,7 @@ function beginRound() {
   $("nextButton").disabled=true;
   $("nextButton").textContent=match.round===match.totalRounds?"Завершить матч →":"Следующий раунд →";
   $("feedback").className="feedback";
+  $("answerPanel").classList.remove("answer-correct");
   $("feedback").textContent="Пробуй угадать. Ошибки не отнимают очки — время продолжает идти.";
   $("answerReveal").hidden=true;
   $("answerReveal").textContent="";
@@ -550,6 +551,9 @@ function careerInfoMarkup(player,matches=[]) {
 function setAnswerFeedback(player,correct,points,matches,basePoints=points,hints=0) {
   const name=player?.russianName||player?.name||"Игрок";
   if(correct) {
+    $("answerPanel").classList.remove("answer-correct");
+    void $("answerPanel").offsetWidth;
+    $("answerPanel").classList.add("answer-correct");
     const hintNote=hints?" С учётом "+hints+" подсказок.":"";
     $("feedback").className="feedback good";
     $("feedback").textContent="Верно! "+name+" представлял "+basePoints+" из 3 клубов."+hintNote+" Начислено "+points+" "+pointsWord(points)+".";
@@ -699,7 +703,7 @@ function scheduleAutoAdvance(delay=1100) {
   if(!match) return;
   const activeMatch=match;
   window.setTimeout(()=>{
-    if(match===activeMatch&&match.ended) nextRound();
+    if(match===activeMatch&&match.ended&&!match.finished) nextRound();
   },delay);
 }
 function endRound(timeout=false,fromAnswer=false) {
@@ -749,7 +753,7 @@ function renderScoreboard() {
   ).join("");
 }
 function nextRound() {
-  if(!match||!match.ended) return;
+  if(!match||!match.ended||match.finished) return;
   if(match.round>=match.totalRounds) {
     finishMatch();
     return;
@@ -758,6 +762,8 @@ function nextRound() {
   beginRound();
 }
 function finishMatch() {
+  if(!match||match.finished) return;
+  match.finished=true;
   stopTimer();
   let ranking=[];
   let teamResult=null;
