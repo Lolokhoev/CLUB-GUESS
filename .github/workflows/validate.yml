@@ -14,22 +14,26 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
       - name: Check JavaScript syntax
         run: |
           node --check app.js
+          node --check game-logic.js
           node --check data.js
           node --check teams.js
           node --check roster.js
           node --check sw.js
+          node --check test-game-logic.mjs
           node --check test-data.mjs
           node --check test-roster.mjs
-          node --check firebase-config.js
-          node --input-type=module --check < firebase-online.js
           node --check test-firebase.mjs
+          node --check scripts/prepare-web.mjs
+          node --check scripts/configure-android.mjs
+      - name: Test single-answer scoring and attempt lockout
+        run: node test-game-logic.mjs
       - name: Validate curated career dataset
         run: node test-data.mjs
       - name: Validate current 2026/27 squads and crests
         run: node test-roster.mjs
-      - name: Validate private-room security setup
+      - name: Validate dormant online-room setup
         run: node test-firebase.mjs
