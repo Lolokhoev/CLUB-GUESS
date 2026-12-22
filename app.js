@@ -91,21 +91,33 @@ function startMatch() {
     return;
   }
   stopTimer();
+  const botList = settings.mode === "teams" ? [
+    { name: "Партнёр 1", initial: "П", team: "home" },
+    { name: "Партнёр 2", initial: "П", team: "home" },
+    { name: "Партнёр 3", initial: "П", team: "home" },
+    { name: "Соперник 1", initial: "С", team: "away" },
+    { name: "Соперник 2", initial: "С", team: "away" },
+    { name: "Соперник 3", initial: "С", team: "away" },
+    { name: "Соперник 4", initial: "С", team: "away" }
+  ].map(bot => ({ ...bot, score: 0, level: settings.difficulty })) :
+  settings.mode === "bots" ? [
+    { name: "GoalMachine", score: 0, level: "normal", initial: "G" },
+    { name: "TikiTaka", score: 0, level: "normal", initial: "T" },
+    { name: "Counter", score: 0, level: "normal", initial: "C" }
+  ] : [];
   match = {
     round: 1, totalRounds: settings.rounds, seconds: 15,
-    me: 0, bots: settings.mode === "bots" ? [
-      { name: "GoalMachine", score: 0, level: "normal", initial: "G" },
-      { name: "TikiTaka", score: 0, level: "normal", initial: "T" },
-      { name: "Counter", score: 0, level: "normal", initial: "C" }
-    ] : [],
+    me: 0, bots: botList,
     clubs: [], guessed: new Set(), roundScore: 0, roundGuesses: [],
     ended: false, revealed: false
   };
   match.bots.forEach((bot, index) => {
-    bot.level = settings.difficulty === "easy" ? ["easy", "easy", "normal"][index] :
-      settings.difficulty === "hard" ? ["hard", "normal", "hard"][index] : ["normal", "normal", "normal"][index];
+    if (settings.difficulty === "easy") bot.level = index % 3 === 2 ? "normal" : "easy";
+    else if (settings.difficulty === "hard") bot.level = index % 3 === 1 ? "normal" : "hard";
+    else bot.level = "normal";
   });
-  $("modeTag").textContent = settings.mode === "bots" ? "ПРОТИВ ИИ" : "ТРЕНИРОВКА";
+  $("modeTag").textContent = settings.mode === "teams" ? "КОМАНДНЫЙ МАТЧ 4×4" :
+    settings.mode === "bots" ? "ПРОТИВ ИИ" : "ТРЕНИРОВКА";
   showScreen("gameScreen");
   beginRound();
 }
@@ -246,6 +258,16 @@ function endRound() {
 }
 function renderScoreboard() {
   if (!match) return;
+  if (settings.mode === "teams") {
+    const partners = match.bots.filter(b => b.team === "home");
+    const rivals = match.bots.filter(b => b.team === "away");
+    const home = match.me + partners.reduce((sum, b) => sum + b.score, 0);
+    const away = rivals.reduce((sum, b) => sum + b.score, 0);
+    $("scoreRows").innerHTML = `
+      <div class="score-row me"><span class="score-avatar">4×4</span><span class="score-name">ТВОЯ КОМАНДА <small>Ты + 3 партнёра</small></span><strong class="score-points">${home}</strong></div>
+      <div class="score-row"><span class="score-avatar">AI</span><span class="score-name">КОМАНДА СОПЕРНИКОВ <small>4 виртуальных игрока</small></span><strong class="score-points">${away}</strong></div>`;
+    return;
+  }
   const players = [{ name: save.nickname, score: match.me, initial: (save.nickname[0] || "И").toUpperCase(), me: true }, ...match.bots];
   players.sort((a,b) => b.score - a.score);
   $("scoreRows").innerHTML = players.map(p => `
@@ -262,7 +284,21 @@ function nextRound() {
 }
 function finishMatch() {
   stopTimer();
-  const ranking = [{ name: save.nickname, score: match.me, me: true }, ...match.bots.map(b => ({ name: b.name, score: b.score }))].sort((a,b) => b.score - a.score);
+  let ranking;
+  let teamResult = null;
+  if (settings.mode === "teams") {
+    const partners = match.bots.filter(b => b.team === "home");
+    const rivals = match.bots.filter(b => b.team === "away");
+    const homeScore = match.me + partners.reduce((sum, b) => sum + b.score, 0);
+    const awayScore = rivals.reduce((sum, b) => sum + b.score, 0);
+    teamResult = { homeScore, awayScore };
+    ranking = [
+      { name: "ТВОЯ КОМАНДА · 4 ИГРОКА", score: homeScore, me: true },
+      { name: "КОМАНДА СОПЕРНИКОВ · 4 ИГРОКА", score: awayScore, me: false }
+    ].sort((a,b) => b.score - a.score);
+  } else {
+    ranking = [{ name: save.nickname, score: match.me, me: true }, ...match.bots.map(b => ({ name: b.name, score: b.score }))].sort((a,b) => b.score - a.score);
+  }
   save.games += 1;
   save.total += match.me;
   save.best = Math.max(save.best, match.me);
@@ -270,9 +306,15 @@ function finishMatch() {
   refreshHome();
   $("finalScore").textContent = match.me;
   const place = ranking.findIndex(p => p.me) + 1;
-  $("resultTitle").textContent = place === 1 ? "Ты выиграл матч!" : "Матч завершён";
-  $("resultSubtitle").textContent = settings.mode === "solo" ? "Тренировка завершена. Продолжай улучшать результат." : `Твоё место: ${place} из ${ranking.length}.`;
-  $("finalTable").innerHTML = ranking.map((p,i) => `<div class="final-line ${p.me ? "winner" : ""}"><span class="place">${i+1}</span><span class="who">${escapeHtml(p.name)}${p.me ? " · ты" : ""}</span><strong>${p.score}</strong></div>`).join("");
+  if (settings.mode === "teams" && teamResult) {
+    $("resultTitle").textContent = teamResult.homeScore > teamResult.awayScore ? "Командная победа!" :
+      teamResult.homeScore === teamResult.awayScore ? "Ничья!" : "Команда уступила";
+    $("resultSubtitle").textContent = `4×4 · Счёт команд: ${teamResult.homeScore} : ${teamResult.awayScore}. Твой личный результат — ${match.me}.`;
+  } else {
+    $("resultTitle").textContent = settings.mode === "solo" ? "Тренировка завершена" : place === 1 ? "Ты выиграл матч!" : "Матч завершён";
+    $("resultSubtitle").textContent = settings.mode === "solo" ? "Продолжай улучшать личный результат." : `Твоё место: ${place} из ${ranking.length}.`;
+  }
+  $("finalTable").innerHTML = ranking.map((p,i) => `<div class="final-line ${p.me ? "winner" : ""}"><span class="place">${i+1}</span><span class="who">${escapeHtml(p.name)}${p.me && settings.mode !== "teams" ? " · ты" : ""}</span><strong>${p.score}</strong></div>`).join("");
   showScreen("resultScreen");
 }
 function leaveGame() {
