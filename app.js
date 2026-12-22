@@ -1,0 +1,331 @@
+(() => {
+"use strict";
+const $ = (id) => document.getElementById(id);
+const data = Array.isArray(window.CLUB_GUESS_DATA) ? window.CLUB_GUESS_DATA : [];
+const STORAGE_KEY = "clubGuessSave_v2";
+const DEFAULT_SAVE = { nickname: "Игрок", best: 0, games: 0, total: 0 };
+let save = loadSave();
+let settings = { mode: "bots", rounds: 10, difficulty: "normal" };
+let match = null;
+let timerId = null;
+
+function loadSave() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    return { ...DEFAULT_SAVE, ...saved };
+  } catch { return { ...DEFAULT_SAVE }; }
+}
+function persist() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(save)); } catch {}
+}
+function normalize(value) {
+  return String(value || "").toLocaleLowerCase().normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/ё/g, "е")
+    .replace(/[^a-zа-я0-9]+/gi, " ")
+    .trim().replace(/\s+/g, " ");
+}
+const playersByName = new Map();
+const surnameIndex = new Map();
+data.forEach(player => {
+  const keys = [player.name, ...(player.aliases || [])];
+  keys.forEach(key => {
+    const normalized = normalize(key);
+    if (normalized) playersByName.set(normalized, player);
+  });
+  const parts = normalize(player.name).split(" ");
+  const surname = parts[parts.length - 1];
+  if (surname && surname.length > 3) {
+    if (!surnameIndex.has(surname)) surnameIndex.set(surname, []);
+    surnameIndex.get(surname).push(player);
+  }
+});
+function resolvePlayer(value) {
+  const key = normalize(value);
+  if (!key) return null;
+  if (playersByName.has(key)) return playersByName.get(key);
+  const matches = surnameIndex.get(key);
+  return matches && matches.length === 1 ? matches[0] : null;
+}
+const allClubs = [...new Set(data.flatMap(p => p.clubs))].sort();
+function shuffle(list) {
+  const result = [...list];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+function initials(club) {
+  const words = club.replace(/[^a-zA-Z0-9 ]/g, "").split(/\s+/).filter(Boolean);
+  if (words.length === 1) return words[0].slice(0, 3).toUpperCase();
+  return words.slice(0, 2).map(w => w[0]).join("").toUpperCase();
+}
+function showScreen(name) {
+  ["homeScreen", "gameScreen", "resultScreen"].forEach(id => $(id).hidden = id !== name);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function refreshHome() {
+  $("profileName").textContent = save.nickname;
+  $("avatar").textContent = save.nickname.trim().charAt(0).toUpperCase() || "И";
+  $("bestScore").textContent = save.best;
+  $("gamesPlayed").textContent = save.games;
+  $("totalPoints").textContent = save.total;
+  $("nicknameInput").value = save.nickname;
+}
+function setMode(mode) {
+  settings.mode = mode;
+  document.querySelectorAll("[data-mode]").forEach(b => b.classList.toggle("selected", b.dataset.mode === mode));
+}
+function setRounds(rounds) {
+  settings.rounds = Number(rounds);
+  document.querySelectorAll("[data-rounds]").forEach(b => b.classList.toggle("on", Number(b.dataset.rounds) === settings.rounds));
+}
+function setDifficulty(difficulty) {
+  settings.difficulty = difficulty;
+  document.querySelectorAll("[data-difficulty]").forEach(b => b.classList.toggle("on", b.dataset.difficulty === difficulty));
+}
+function startMatch() {
+  if (data.length < 10 || allClubs.length < 3) {
+    alert("Не удалось загрузить базу игроков. Обнови страницу.");
+    return;
+  }
+  stopTimer();
+  match = {
+    round: 1, totalRounds: settings.rounds, seconds: 15,
+    me: 0, bots: settings.mode === "bots" ? [
+      { name: "GoalMachine", score: 0, level: "normal", initial: "G" },
+      { name: "TikiTaka", score: 0, level: "normal", initial: "T" },
+      { name: "Counter", score: 0, level: "normal", initial: "C" }
+    ] : [],
+    clubs: [], guessed: new Set(), roundScore: 0, roundGuesses: [],
+    ended: false, revealed: false
+  };
+  match.bots.forEach((bot, index) => {
+    bot.level = settings.difficulty === "easy" ? ["easy", "easy", "normal"][index] :
+      settings.difficulty === "hard" ? ["hard", "normal", "hard"][index] : ["normal", "normal", "normal"][index];
+  });
+  $("modeTag").textContent = settings.mode === "bots" ? "ПРОТИВ ИИ" : "ТРЕНИРОВКА";
+  showScreen("gameScreen");
+  beginRound();
+}
+function pickClubs() {
+  // Select clubs from pairs/triples with several valid answers where possible.
+  for (let attempt = 0; attempt < 120; attempt++) {
+    const clubs = shuffle(allClubs).slice(0, 3);
+    const candidates = data.filter(p => p.clubs.some(c => clubs.includes(c)));
+    if (candidates.length >= 5) return clubs;
+  }
+  return shuffle(allClubs).slice(0, 3);
+}
+function beginRound() {
+  stopTimer();
+  match.seconds = 15;
+  match.clubs = pickClubs();
+  match.guessed = new Set();
+  match.roundScore = 0;
+  match.roundGuesses = [];
+  match.ended = false;
+  match.revealed = false;
+  $("roundNumber").textContent = `РАУНД ${match.round} / ${match.totalRounds}`;
+  $("timerValue").textContent = "15";
+  $("timer").classList.remove("warning");
+  $("progressBar").style.width = `${((match.round - 1) / match.totalRounds) * 100}%`;
+  $("clubs").innerHTML = match.clubs.map((club, i) => `
+    <article class="club"><span class="club-index">CLUB 0${i + 1}</span><span class="club-badge">${escapeHtml(initials(club))}</span><b class="club-name">${escapeHtml(club)}</b></article>`).join("");
+  $("answerInput").value = "";
+  $("answerInput").disabled = false;
+  $("answerButton").disabled = false;
+  $("nextButton").disabled = true;
+  $("nextButton").textContent = match.round === match.totalRounds ? "Итоги матча →" : "Следующий раунд →";
+  $("feedback").className = "feedback";
+  $("feedback").textContent = "За одного совпавшего клуба — 1 очко, за два — 2, за три — 3.";
+  $("guesses").innerHTML = "";
+  $("roundHint").textContent = "Можно назвать несколько разных игроков за раунд.";
+  $("leaderStatus").textContent = "ИГРА ИДЁТ";
+  renderScoreboard();
+  startTimer();
+  $("answerInput").focus({ preventScroll: true });
+}
+function startTimer() {
+  timerId = window.setInterval(() => {
+    if (!match || match.ended) return;
+    match.seconds -= 1;
+    $("timerValue").textContent = String(Math.max(0, match.seconds));
+    $("progressBar").style.width = `${((match.round - 1 + (15 - match.seconds) / 15) / match.totalRounds) * 100}%`;
+    if (match.seconds <= 5) $("timer").classList.add("warning");
+    if (match.seconds <= 0) endRound();
+  }, 1000);
+}
+function stopTimer() {
+  if (timerId !== null) {
+    clearInterval(timerId);
+    timerId = null;
+  }
+}
+function escapeHtml(text) {
+  return String(text).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+}
+function submitAnswer(event) {
+  event.preventDefault();
+  if (!match || match.ended) return;
+  const raw = $("answerInput").value.trim();
+  if (!raw) return;
+  const player = resolvePlayer(raw);
+  if (!player) {
+    $("feedback").className = "feedback bad";
+    $("feedback").textContent = "Игрок не найден в базе. Проверь написание имени.";
+    $("answerInput").select();
+    return;
+  }
+  if (match.guessed.has(player.name)) {
+    $("feedback").className = "feedback bad";
+    $("feedback").textContent = "Ты уже называл этого футболиста в текущем раунде.";
+    $("answerInput").select();
+    return;
+  }
+  const matches = player.clubs.filter(c => match.clubs.includes(c));
+  if (!matches.length) {
+    $("feedback").className = "feedback bad";
+    $("feedback").textContent = `${player.name}: в базе нет выступлений за эти клубы. Попробуй другого игрока.`;
+    $("answerInput").select();
+    return;
+  }
+  const points = matches.length;
+  match.guessed.add(player.name);
+  match.me += points;
+  match.roundScore += points;
+  match.roundGuesses.push({ name: player.name, points, clubs: matches });
+  $("feedback").className = "feedback good";
+  $("feedback").textContent = `Верно! ${player.name} — ${matches.length} из 3 клубов: +${points} ${pointsWord(points)}.`;
+  $("guesses").insertAdjacentHTML("beforeend", `<span class="guess-chip">✓ ${escapeHtml(player.name)} · +${points}</span>`);
+  $("answerInput").value = "";
+  renderScoreboard();
+  $("answerInput").focus({ preventScroll: true });
+}
+function pointsWord(n) {
+  return n === 1 ? "очко" : n < 5 ? "очка" : "очков";
+}
+function settleBots() {
+  if (!match.bots.length) return;
+  const candidates = data.map(player => ({
+    player,
+    points: player.clubs.filter(club => match.clubs.includes(club)).length
+  })).filter(item => item.points > 0);
+  match.bots.forEach(bot => {
+    const probability = bot.level === "easy" ? 0.54 : bot.level === "hard" ? 0.91 : 0.73;
+    if (Math.random() > probability || !candidates.length) return;
+    const pool = bot.level === "easy" ? candidates.filter(c => c.points === 1) :
+      bot.level === "hard" ? candidates.filter(c => c.points >= 2) : candidates;
+    const selected = (pool.length ? pool : candidates)[Math.floor(Math.random() * (pool.length ? pool : candidates).length)];
+    bot.score += selected.points;
+  });
+}
+function endRound() {
+  if (!match || match.ended) return;
+  match.ended = true;
+  stopTimer();
+  settleBots();
+  $("answerInput").disabled = true;
+  $("answerButton").disabled = true;
+  $("nextButton").disabled = false;
+  $("leaderStatus").textContent = "РАУНД ЗАВЕРШЁН";
+  $("feedback").className = "feedback";
+  const possible = data.map(p => ({ name: p.name, points: p.clubs.filter(c => match.clubs.includes(c)).length }))
+    .filter(p => p.points > 0).sort((a,b) => b.points-a.points).slice(0, 7);
+  $("roundHint").textContent = match.roundGuesses.length
+    ? `За раунд набрано: ${match.roundScore} ${pointsWord(match.roundScore)}.`
+    : "В этом раунде очков нет. Попробуй следующий!";
+  if (match.roundGuesses.length) {
+    $("feedback").textContent += " Правильные варианты: " + possible.slice(0, 3).map(p => p.name).join(", ") + ".";
+  } else {
+    $("feedback").textContent = "Время вышло. Например, подходили: " + possible.slice(0, 4).map(p => p.name + " (+" + p.points + ")").join(", ") + ".";
+  }
+  $("progressBar").style.width = `${(match.round / match.totalRounds) * 100}%`;
+  renderScoreboard();
+}
+function renderScoreboard() {
+  if (!match) return;
+  const players = [{ name: save.nickname, score: match.me, initial: (save.nickname[0] || "И").toUpperCase(), me: true }, ...match.bots];
+  players.sort((a,b) => b.score - a.score);
+  $("scoreRows").innerHTML = players.map(p => `
+    <div class="score-row ${p.me ? "me" : ""}"><span class="score-avatar">${escapeHtml(p.initial)}</span><span class="score-name">${escapeHtml(p.name)}${p.me ? " (ты)" : ""}</span><strong class="score-points">${p.score}</strong></div>`).join("");
+}
+function nextRound() {
+  if (!match || !match.ended) return;
+  if (match.round >= match.totalRounds) {
+    finishMatch();
+    return;
+  }
+  match.round += 1;
+  beginRound();
+}
+function finishMatch() {
+  stopTimer();
+  const ranking = [{ name: save.nickname, score: match.me, me: true }, ...match.bots.map(b => ({ name: b.name, score: b.score }))].sort((a,b) => b.score - a.score);
+  save.games += 1;
+  save.total += match.me;
+  save.best = Math.max(save.best, match.me);
+  persist();
+  refreshHome();
+  $("finalScore").textContent = match.me;
+  const place = ranking.findIndex(p => p.me) + 1;
+  $("resultTitle").textContent = place === 1 ? "Ты выиграл матч!" : "Матч завершён";
+  $("resultSubtitle").textContent = settings.mode === "solo" ? "Тренировка завершена. Продолжай улучшать результат." : `Твоё место: ${place} из ${ranking.length}.`;
+  $("finalTable").innerHTML = ranking.map((p,i) => `<div class="final-line ${p.me ? "winner" : ""}"><span class="place">${i+1}</span><span class="who">${escapeHtml(p.name)}${p.me ? " · ты" : ""}</span><strong>${p.score}</strong></div>`).join("");
+  showScreen("resultScreen");
+}
+function leaveGame() {
+  if (!match) return showScreen("homeScreen");
+  if (confirm("Выйти из матча? Текущий результат не будет сохранён.")) {
+    stopTimer(); match = null; showScreen("homeScreen");
+  }
+}
+function editProfile() {
+  $("nicknameInput").value = save.nickname;
+  $("profileDialog").showModal();
+}
+function saveProfile(event) {
+  event.preventDefault();
+  const name = $("nicknameInput").value.trim().replace(/\s+/g, " ");
+  if (name.length < 2) {
+    $("nicknameInput").setCustomValidity("Никнейм должен содержать минимум 2 символа.");
+    $("nicknameInput").reportValidity();
+    return;
+  }
+  $("nicknameInput").setCustomValidity("");
+  save.nickname = name.slice(0, 18);
+  persist();
+  refreshHome();
+  $("profileDialog").close();
+  if (match) renderScoreboard();
+}
+$("startButton").addEventListener("click", startMatch);
+$("homeBrand").addEventListener("click", () => { if (!match || confirm("Вернуться в меню? Текущий матч завершится.")) { stopTimer(); match = null; showScreen("homeScreen"); } });
+$("modeChoices").addEventListener("click", e => { const b = e.target.closest("[data-mode]"); if (b) setMode(b.dataset.mode); });
+$("roundChoices").addEventListener("click", e => { const b = e.target.closest("[data-rounds]"); if (b) setRounds(b.dataset.rounds); });
+$("difficultyChoices").addEventListener("click", e => { const b = e.target.closest("[data-difficulty]"); if (b) setDifficulty(b.dataset.difficulty); });
+$("answerForm").addEventListener("submit", submitAnswer);
+$("nextButton").addEventListener("click", nextRound);
+$("exitButton").addEventListener("click", leaveGame);
+$("againButton").addEventListener("click", startMatch);
+$("menuButton").addEventListener("click", () => { match = null; showScreen("homeScreen"); });
+$("profileButton").addEventListener("click", editProfile);
+$("saveProfile").addEventListener("click", saveProfile);
+$("profileDialog").addEventListener("click", e => { if (e.target === $("profileDialog")) $("profileDialog").close(); });
+$("profileDialog").querySelector(".dialog-close").addEventListener("click", () => $("profileDialog").close());
+document.addEventListener("visibilitychange", () => {
+  // Timers pause when the app is backgrounded to avoid unfairly consuming the round.
+  if (!match || match.ended) return;
+  if (document.hidden) {
+    stopTimer();
+    $("feedback").textContent = "Игра поставлена на паузу, пока вкладка неактивна.";
+  } else if (timerId === null) {
+    startTimer();
+  }
+});
+refreshHome();
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+}
+})();
