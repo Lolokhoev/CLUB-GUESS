@@ -421,8 +421,9 @@ function startMatch() {
     round:1,totalRounds:settings.rounds,seconds:roundSeconds(),roundDuration:roundSeconds(),
     me:0,bots,clubs:[],ended:false,answerSubmitted:false,answerPlayer:null,
     answerCorrect:false,answerPoints:0,answerMatches:[],choiceCorrectPlayer:null,
-    correctAnswers:0,totalAnswers:0,hintsUsed:0,usedHints:[false,false,false],
-    hintPlayer:null,random:settings.mode==="daily"?seededRandom(Number(dateKey().replace(/-/g,""))):Math.random,
+    correctAnswers:0,totalAnswers:0,wrongGuesses:0,guessedPlayers:new Set(),
+    hintsUsed:0,usedHints:[false,false,false],hintPlayer:null,
+    random:settings.mode==="daily"?seededRandom(Number(dateKey().replace(/-/g,""))):Math.random,
     dailyDate:settings.mode==="daily"?dateKey():""
   };
   $("modeTag").textContent=MODE_LABELS[settings.mode]||MODE_LABELS.bots;
@@ -443,8 +444,11 @@ function beginRound() {
   match.choiceCorrectPlayer=null;
   match.hintsUsed=0;
   match.usedHints=[false,false,false];
+  match.wrongGuesses=0;
+  match.guessedPlayers=new Set();
   match.hintPlayer=null;
   $("roundNumber").textContent="РАУНД "+match.round+" / "+match.totalRounds;
+  $("attemptStatus").textContent="Попыток: 0";
   $("timerValue").textContent=String(match.roundDuration);
   $("timer").classList.remove("warning");
   $("progressBar").style.width=((match.round-1)/match.totalRounds*100)+"%";
@@ -456,7 +460,7 @@ function beginRound() {
   $("nextButton").disabled=true;
   $("nextButton").textContent=match.round===match.totalRounds?"Завершить матч →":"Следующий раунд →";
   $("feedback").className="feedback";
-  $("feedback").textContent="Один ответ. Подумай, сколько из трёх клубов представлял игрок.";
+  $("feedback").textContent="Пробуй угадать. Ошибки не отнимают очки — время продолжает идти.";
   $("answerReveal").hidden=true;
   $("answerReveal").textContent="";
   $("hintOutput").hidden=true;
@@ -575,50 +579,95 @@ function submitAnswer(event,selectedPlayer=null) {
   }
   if(!player) {
     $("feedback").className="feedback bad";
-    $("feedback").textContent="Выбери футболиста из списка подсказок. Можно писать по-русски.";
+    $("feedback").textContent="Не нашёл такого игрока. Выбери имя из списка подсказок.";
     showSuggestions(raw);
     $("answerInput").select();
     return;
   }
-  const result=window.CLUB_GUESS_RULES.submitOneAnswer(match,player.clubs,match.clubs);
+  const key=normalize(player.name);
+  if(match.guessedPlayers.has(key)) {
+    $("feedback").className="feedback";
+    $("feedback").textContent="Ты уже пробовал этого игрока. Назови другого.";
+    $("answerInput").value="";
+    $("playerSuggestions").hidden=true;
+    $("answerInput").focus({preventScroll:true});
+    return;
+  }
+  match.guessedPlayers.add(key);
+  const result=window.CLUB_GUESS_RULES.submitGuess(match,player.clubs,match.clubs);
   if(!result.accepted) return;
-  match.answerPlayer=player.name;
   match.totalAnswers+=1;
-  match.answerCorrect=result.basePoints>0;
+  $("attemptStatus").textContent="Попыток: "+match.totalAnswers;
+  $("answerInput").value="";
+  $("playerSuggestions").hidden=true;
+  $("playerSuggestions").innerHTML="";
+  if(!result.correct) {
+    match.wrongGuesses+=1;
+    $("feedback").className="feedback bad";
+    $("feedback").textContent="Не угадал. Попробуй ещё — время ещё есть.";
+    $("answerReveal").hidden=true;
+    $("roundHint").textContent="Ошибочных ответов: "+match.wrongGuesses+". Очки не теряются.";
+    $("leaderStatus").textContent="ЕСТЬ ЕЩЁ ПОПЫТКИ";
+    $("answerInput").focus({preventScroll:true});
+    renderScoreboard();
+    const wrap=document.querySelector(".input-wrap");
+    if(wrap){wrap.classList.remove("wrong-shake");void wrap.offsetWidth;wrap.classList.add("wrong-shake");}
+    return;
+  }
+  match.answerPlayer=player.name;
+  match.answerCorrect=true;
   match.answerPoints=result.points;
   match.answerMatches=result.matches;
-  if(result.basePoints>0) match.correctAnswers+=1;
+  match.correctAnswers+=1;
   if(result.points>0) match.me+=result.points;
-  $("answerInput").value="";
-  setAnswerFeedback(player,result.basePoints>0,result.points,result.matches,result.basePoints,result.hintsUsed);
+  setAnswerFeedback(player,true,result.points,result.matches,result.basePoints,result.hintsUsed);
   lockAnswerControls();
-  $("leaderStatus").textContent=result.basePoints>0?"ОТВЕТ ПРИНЯТ":"ОТВЕТ НЕВЕРНЫЙ";
-  $("roundHint").textContent=result.basePoints>0?"Начислено "+result.points+" "+pointsWord(result.points)+".":"Попытка использована. В следующем раунде будет новый вопрос.";
+  $("leaderStatus").textContent="ВЕРНО · +"+result.points;
+  $("roundHint").textContent="Правильно! Следующий раунд начнётся автоматически.";
   $("nextButton").disabled=false;
+  $("nextButton").textContent="Дальше сейчас →";
   renderScoreboard();
   endRound(false,true);
 }
-function submitChoice(player) {
+function submitChoice(player,button=null) {
   if(!match||match.ended||match.answerSubmitted||!player) return;
-  const result=window.CLUB_GUESS_RULES.submitOneAnswer(match,player.clubs,match.clubs);
+  const key=normalize(player.name);
+  if(match.guessedPlayers.has(key)) return;
+  match.guessedPlayers.add(key);
+  const result=window.CLUB_GUESS_RULES.submitGuess(match,player.clubs,match.clubs);
   if(!result.accepted) return;
-  match.answerPlayer=player.name;
   match.totalAnswers+=1;
-  match.answerCorrect=result.basePoints>0;
+  $("attemptStatus").textContent="Попыток: "+match.totalAnswers;
+  if(!result.correct) {
+    match.wrongGuesses+=1;
+    if(button) {
+      button.disabled=true;
+      button.classList.add("incorrect","wrong-shake");
+    }
+    $("feedback").className="feedback bad";
+    $("feedback").textContent="Не тот игрок. Выбери другой вариант — время ещё идёт.";
+    $("answerReveal").hidden=true;
+    $("roundHint").textContent="Ошибочных ответов: "+match.wrongGuesses+". Попытки продолжаются.";
+    $("leaderStatus").textContent="ЕСТЬ ЕЩЁ ПОПЫТКИ";
+    renderScoreboard();
+    return;
+  }
+  match.answerPlayer=player.name;
+  match.answerCorrect=true;
   match.answerPoints=result.points;
   match.answerMatches=result.matches;
-  if(result.basePoints>0) match.correctAnswers+=1;
+  match.correctAnswers+=1;
   if(result.points>0) match.me+=result.points;
-  setAnswerFeedback(player,result.basePoints>0,result.points,result.matches,result.basePoints,result.hintsUsed);
-  document.querySelectorAll(".choice-player").forEach(button=>{
-    button.disabled=true;
-    const candidate=data[Number(button.dataset.choiceIndex)];
-    if(candidate===match.choiceCorrectPlayer) button.classList.add("correct");
-    else if(candidate===player) button.classList.add("incorrect");
+  setAnswerFeedback(player,true,result.points,result.matches,result.basePoints,result.hintsUsed);
+  document.querySelectorAll(".choice-player").forEach(candidateButton=>{
+    candidateButton.disabled=true;
+    const candidate=data[Number(candidateButton.dataset.choiceIndex)];
+    if(candidate===player) candidateButton.classList.add("correct");
   });
-  $("leaderStatus").textContent=result.basePoints>0?"ОТВЕТ ПРИНЯТ":"ОТВЕТ НЕВЕРНЫЙ";
-  $("roundHint").textContent=result.basePoints>0?"Начислено "+result.points+" "+pointsWord(result.points)+".":"Попытка использована. В следующем раунде будет новый вопрос.";
+  $("leaderStatus").textContent="ВЕРНО · +"+result.points;
+  $("roundHint").textContent="Правильно! Следующий раунд начнётся автоматически.";
   $("nextButton").disabled=false;
+  $("nextButton").textContent="Дальше сейчас →";
   renderScoreboard();
   endRound(false,true);
 }
@@ -648,6 +697,13 @@ function settleBots() {
     bot.score+=selected.points;
   });
 }
+function scheduleAutoAdvance(delay=1100) {
+  if(!match) return;
+  const activeMatch=match;
+  window.setTimeout(()=>{
+    if(match===activeMatch&&match.ended) nextRound();
+  },delay);
+}
 function endRound(timeout=false,fromAnswer=false) {
   if(!match||match.ended) return;
   match.ended=true;
@@ -655,6 +711,7 @@ function endRound(timeout=false,fromAnswer=false) {
   settleBots();
   lockAnswerControls();
   $("nextButton").disabled=false;
+  $("nextButton").textContent="Продолжить →";
   $("leaderStatus").textContent="РАУНД ЗАВЕРШЁН";
   if(timeout&&!match.answerSubmitted) {
     const solution=settings.mode==="choice"?match.choiceCorrectPlayer:null;
@@ -671,6 +728,7 @@ function endRound(timeout=false,fromAnswer=false) {
   }
   $("progressBar").style.width=((match.round/match.totalRounds)*100)+"%";
   renderScoreboard();
+  if(timeout||fromAnswer) scheduleAutoAdvance(timeout?1800:1100);
 }
 function renderScoreboard() {
   if(!match) return;
@@ -867,9 +925,9 @@ $("playerSuggestions").addEventListener("click",event=>{
 });
 $("choiceOptions").addEventListener("click",event=>{
   const button=event.target.closest("[data-choice-index]");
-  if(!button||!match||match.ended) return;
+  if(!button||!match||match.ended||button.disabled) return;
   const player=data[Number(button.dataset.choiceIndex)];
-  if(player) submitChoice(player);
+  if(player) submitChoice(player,button);
 });
 $("clearAnswer").addEventListener("click",()=>{
   $("answerInput").value="";
