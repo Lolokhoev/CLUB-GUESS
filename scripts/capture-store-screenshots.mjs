@@ -42,8 +42,8 @@ let browser;
 try {
   browser=await chromium.launch({headless:true});
   const context=await browser.newContext({
-    viewport:{width:1080,height:1920},
-    deviceScaleFactor:1,
+    viewport:{width:720,height:1280},
+    deviceScaleFactor:1.5,
     isMobile:true,
     hasTouch:true,
     locale:"ru-RU"
