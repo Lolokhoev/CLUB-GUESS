@@ -42,6 +42,7 @@ for (const [folder,size] of Object.entries(sizes)) {
   const image = await sharp(iconSvg).resize(size,size).png().toBuffer();
   await writeFile(path.join(targetDir,"ic_launcher.png"),image);
   await writeFile(path.join(targetDir,"ic_launcher_round.png"),image);
+  await writeFile(path.join(targetDir,"ic_launcher_foreground.png"),image);
 }
 const anyDpi = path.join(resourcesDir,"mipmap-anydpi-v26");
 await mkdir(anyDpi,{recursive:true});
