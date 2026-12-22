@@ -49,7 +49,7 @@ Android: minimum API 26 (Android 8), target/compile API 37. Приложение
 **Важно:** debug APK подходит для личного тестирования, но не для публикации. Release AAB, собранный GitHub Actions, не подписан ключом разработчика. Перед отправкой в RuStore нужно настроить и сохранить собственный ключ подписи; не теряй его.
 
 ## Конфиденциальность и сеть
-Версия 1.0.0 не содержит рекламы, аналитики, встроенных покупок, аккаунтов или облачной синхронизации. Никнейм, история игр, результаты и тема сохраняются локально на устройстве. В APK логотипы клубов упаковываются внутрь приложения и доступны офлайн. Политика: [privacy-policy.html](./privacy-policy.html).
+Версия 1.1.0 не содержит рекламы, аналитики, встроенных покупок, аккаунтов или облачной синхронизации. Никнейм, история игр, результаты и тема сохраняются локально на устройстве. В APK логотипы клубов упаковываются внутрь приложения и доступны офлайн. Политика: [privacy-policy.html](./privacy-policy.html).
 
 ## Сборка
 - `npm install`
@@ -63,7 +63,7 @@ Android: minimum API 26 (Android 8), target/compile API 37. Приложение
 GitHub Actions выполняет эти шаги автоматически по push в `main` и вручную через workflow dispatch.
 
 ## Ограничения первой версии
-Реальные онлайн-комнаты, синхронизация игровых раундов между людьми, глобальные рейтинги, турниры, реклама и платежи не входят в версию 1.0.0. Не заявляйте эти функции в карточке RuStore до их реализации и отдельного тестирования.
+Реальные онлайн-комнаты, синхронизация игровых раундов между людьми, глобальные рейтинги, турниры, реклама и платежи не входят в версию 1.1.0. Не заявляйте эти функции в карточке RuStore до их реализации и отдельного тестирования.
 
 ## Android release signing
 For a store-ready APK, add the four private GitHub Actions secrets documented in [store/APK_SIGNING_SETUP_RU.md](./store/APK_SIGNING_SETUP_RU.md). The build workflow will then generate a signed Release APK in addition to the test APK and unsigned AAB candidate. Keep the keystore and its passwords backed up; do not commit them to the repository.
