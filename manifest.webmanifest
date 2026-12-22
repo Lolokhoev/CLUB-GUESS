@@ -1,13 +1,13 @@
 {
-  "name": "CLUB GUESS — Football Trivia",
+  "name": "Угадай футболиста — CLUB GUESS",
   "short_name": "CLUB GUESS",
-  "description": "Футбольная викторина: угадывай игроков по клубам",
+  "description": "Угадай одного футболиста по трём клубам. От 1 до 3 очков за ответ.",
   "lang": "ru",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#101522",
-  "theme_color": "#101522",
+  "background_color": "#101722",
+  "theme_color": "#101722",
   "icons": [
     {
       "src": "./icon.svg",
