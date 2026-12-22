@@ -107,6 +107,44 @@ try {
   if(darkTheme!=="dark") throw new Error("Dark theme did not activate.");
 
   await page.locator("#homeBrand").click();
+  await page.locator("#dailyButton").click();
+  const dailyStart=await page.evaluate(()=>{
+    const match=window.CLUB_GUESS_DEBUG.getMatch();
+    return {mode:document.querySelector("#modeTag").textContent,rounds:match.totalRounds,clubs:[...match.clubs]};
+  });
+  if(dailyStart.rounds!==5||dailyStart.mode!=="ЗАДАНИЕ ДНЯ") throw new Error("Daily challenge must start as a five-round solo mode.");
+  await page.locator('[data-hint="0"]').click();
+  const hintShown=await page.evaluate(()=>({
+    used:window.CLUB_GUESS_DEBUG.getMatch().hintsUsed,
+    visible:!document.querySelector("#hintOutput").hidden,
+    disabled:document.querySelector('[data-hint="0"]').disabled
+  }));
+  if(hintShown.used!==1||!hintShown.visible||!hintShown.disabled) throw new Error("First hint did not show or consume exactly one hint.");
+  const dailyAnswer=await page.evaluate(()=>{
+    const debug=window.CLUB_GUESS_DEBUG,match=debug.getMatch(),player=match.hintPlayer;
+    return player?{name:player.russianName||player.name,base:debug.scorePlayer(player,match.clubs).points}:null;
+  });
+  if(!dailyAnswer) throw new Error("Daily challenge hint could not resolve its intended player.");
+  await page.locator("#answerInput").fill(dailyAnswer.name);
+  await page.waitForTimeout(300);
+  if(!(await page.locator(".player-suggestion").count())) throw new Error("Hinted player could not be found in autocomplete.");
+  await page.locator(".player-suggestion").first().click();
+  const penalizedScore=await page.evaluate(()=>window.CLUB_GUESS_DEBUG.getMatch().answerPoints);
+  if(penalizedScore!==Math.max(0,dailyAnswer.base-1)) throw new Error("One hint must reduce the answer reward by exactly one point.");
+  await page.evaluate(()=>{const match=window.CLUB_GUESS_DEBUG.getMatch();match.round=match.totalRounds;});
+  await page.locator("#nextButton").click();
+  const dailySave=await page.evaluate(()=>window.CLUB_GUESS_DEBUG.getSave().daily);
+  if(dailySave.completed!==1||dailySave.streak!==1) throw new Error("Daily completion and streak were not saved.");
+  await page.screenshot({path:path.join(shotsDir,"10-daily-challenge.png")});
+
+  await page.locator("#menuButton").click();
+  await page.locator("#dailyButton").click();
+  const repeatedDailyClubs=await page.evaluate(()=>window.CLUB_GUESS_DEBUG.getMatch().clubs);
+  if(JSON.stringify(repeatedDailyClubs)!==JSON.stringify(dailyStart.clubs)) throw new Error("Daily challenge must keep the same club sequence during one day.");
+  page.once("dialog",dialog=>dialog.accept());
+  await page.locator("#exitButton").click();
+
+  await page.locator("#homeBrand").click();
   await page.locator("#openPlayButton").click();
   await page.locator('[data-mode="choice"]').click();
   await page.locator("#launchMatchButton").click();
@@ -119,7 +157,7 @@ try {
   page.once("dialog",dialog=>dialog.accept());
   await page.locator("#exitButton").click();
   if(pageErrors.length) throw new Error("Browser errors: "+pageErrors.join(" | "));
-  console.log("PASS: home, setup, game, autocomplete, single-answer scoring/lockout, choice mode, results, stats and both themes.");
+  console.log("PASS: home, setup, game, autocomplete, single-answer scoring/lockout, choice mode, daily challenge, streaks, hint penalties, results, stats and both themes.");
   console.log("Screenshots saved to store/screenshots.");
 } finally {
   if(browser) await browser.close();
