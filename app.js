@@ -4,16 +4,21 @@ const $ = id => document.getElementById(id);
 const SAVE_KEY = "clubGuessSave_v4";
 const OLD_SAVE_KEY = "clubGuessSave_v3";
 const THEME_KEY = "clubGuessTheme";
-const DEFAULT_SAVE = { nickname:"Игрок",best:0,games:0,total:0,history:[] };
+const DEFAULT_SAVE = {
+  nickname:"Игрок",best:0,games:0,total:0,history:[],
+  daily:{lastCompleted:"",streak:0,bestStreak:0,bestScore:0,completed:0}
+};
 const DIFFICULTY_SECONDS = { easy:25,normal:15,hard:10 };
 const MODE_LABELS = {
   bots:"ПРОТИВ ИИ",
+  daily:"ЗАДАНИЕ ДНЯ",
   solo:"ТРЕНИРОВКА",
   teams:"КОМАНДНЫЙ МАТЧ 4×4",
   choice:"ВЫБОР ИЗ 4"
 };
 const MODE_NAMES = {
   bots:"Против ИИ",
+  daily:"Задание дня",
   solo:"Тренировка",
   teams:"Командный 4×4",
   choice:"Варианты ответа"
@@ -60,20 +65,26 @@ const MANUAL_RUSSIAN = {
   "steven gerrard":["стивен джеррард","джеррард"],
   "wayne rooney":["уэйн руни","руни"],
   "paul pogba":["поль погба","погба"],
-  "sergio busquets":["серхио бусquets","бускетс"],
+  "sergio busquets":["серхио бускетс","бускетс"],
   "ronaldo nazario":["роналдо назарио","зубастик"],
   "kaka":["кака"],
   "dani alves":["дани алвес","алвес"],
   "carlos tevez":["карлос тевес","тевес"]
 };
+const EXTRA_RUSSIAN = window.CLUB_GUESS_RU_NAMES || {};
 
 function loadSave() {
   try {
     const current=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");
-    if (current && typeof current==="object") return {...DEFAULT_SAVE,...current,history:Array.isArray(current.history)?current.history:[]};
+    if (current && typeof current==="object") {
+      const loaded={...DEFAULT_SAVE,...current,history:Array.isArray(current.history)?current.history:[]};
+      loaded.daily={...DEFAULT_SAVE.daily,...(current.daily||{})};
+      return loaded;
+    }
     const old=JSON.parse(localStorage.getItem(OLD_SAVE_KEY)||"null");
     if (old && typeof old==="object") {
-      const migrated={...DEFAULT_SAVE,...old,history:[]};
+      const migrated={...DEFAULT_SAVE,...old,history:Array.isArray(old.history)?old.history:[]};
+      migrated.daily={...DEFAULT_SAVE.daily,...(old.daily||{})};
       localStorage.setItem(SAVE_KEY,JSON.stringify(migrated));
       return migrated;
     }
@@ -130,7 +141,7 @@ const playerIndex=new Map();
 const surnameIndex=new Map();
 const ambiguousKeys=new Set();
 for(const player of data) {
-  const manual=MANUAL_RUSSIAN[normalize(player.name)]||[];
+  const manual=MANUAL_RUSSIAN[normalize(player.name)]||EXTRA_RUSSIAN[normalize(player.name)]||[];
   const generated=transliterateToRussian(player.name);
   player.russianName=manual[0]||titleCase(generated);
   const keys=[player.name,...(player.aliases||[]),generated,player.russianName,...manual]
@@ -204,13 +215,22 @@ function getTeamByClubName(club) {
 }
 const allClubs=[...new Set(data.flatMap(player=>Array.isArray(player.clubs)?player.clubs:[]).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
 const scorePlayer=(player,displayed)=>window.CLUB_GUESS_RULES.scorePlayer(player.clubs,displayed);
-function shuffle(items) {
+function shuffle(items,random=Math.random) {
   const result=[...items];
   for(let i=result.length-1;i>0;i--) {
-    const j=Math.floor(Math.random()*(i+1));
+    const j=Math.floor(random()*(i+1));
     [result[i],result[j]]=[result[j],result[i]];
   }
   return result;
+}
+function dateKey(offset=0) {
+  const date=new Date();
+  date.setDate(date.getDate()+offset);
+  return [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
+}
+function seededRandom(seed) {
+  let state=(Number(seed)>>>0)||1;
+  return ()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
 }
 function escapeHtml(value) {
   return String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
@@ -276,6 +296,11 @@ function refreshHome() {
       $("dataUpdatedLabel").textContent=from===to?from:from+"–"+to;
     }
   }
+  const daily=save.daily||DEFAULT_SAVE.daily;
+  const dailyStatus=$("dailyStatus");
+  if(dailyStatus) dailyStatus.textContent=daily.lastCompleted===dateKey()
+    ? "Сегодня выполнено · серия "+(daily.streak||0)+" дн."
+    : "5 раундов · серия "+(daily.streak||0)+" дн.";
   renderHistory("homeHistory",5);
 }
 function renderProfile() {
@@ -295,13 +320,13 @@ function setDifficulty(difficulty) {
   settings.difficulty=DIFFICULTY_SECONDS[difficulty]?difficulty:"normal";
   document.querySelectorAll("[data-difficulty]").forEach(button=>button.classList.toggle("on",button.dataset.difficulty===settings.difficulty));
 }
-function pickClubs() {
+function pickClubs(random=Math.random) {
   for(let attempt=0;attempt<220;attempt++) {
-    const clubs=shuffle(allClubs).slice(0,3);
+    const clubs=shuffle(allClubs,random).slice(0,3);
     const candidates=data.reduce((count,player)=>count+(scorePlayer(player,clubs).points>0?1:0),0);
     if(candidates>=8) return clubs;
   }
-  return shuffle(allClubs).slice(0,3);
+  return shuffle(allClubs,random).slice(0,3);
 }
 function clubTile(club,index) {
   const team=getTeamByClubName(club);
@@ -349,9 +374,11 @@ function buildChoiceOptions() {
     $("choiceOptions").innerHTML="";
     return;
   }
-  const correct=valid[Math.floor(Math.random()*valid.length)];
+  const random=match.random||Math.random;
+  const correct=valid[Math.floor(random()*valid.length)];
   match.choiceCorrectPlayer=correct;
-  const choices=shuffle([correct,...shuffle(invalid).slice(0,3)]);
+  match.hintPlayer=correct;
+  const choices=shuffle([correct,...shuffle(invalid,random).slice(0,3)],random);
   $("choicePrompt").textContent="Выбери одного футболиста, который выступал хотя бы за один из показанных клубов.";
   $("choiceOptions").innerHTML=choices.map((player,index)=>
     '<button type="button" class="choice-player" data-choice-index="'+data.indexOf(player)+'"><span class="choice-player-number">0'+(index+1)+'</span><span class="choice-player-name">'+escapeHtml(player.russianName||player.name)+'</span><small>'+escapeHtml(player.name+' · '+positionRu(player.position))+'</small></button>'
@@ -385,7 +412,9 @@ function startMatch() {
     round:1,totalRounds:settings.rounds,seconds:roundSeconds(),roundDuration:roundSeconds(),
     me:0,bots,clubs:[],ended:false,answerSubmitted:false,answerPlayer:null,
     answerCorrect:false,answerPoints:0,answerMatches:[],choiceCorrectPlayer:null,
-    correctAnswers:0,totalAnswers:0
+    correctAnswers:0,totalAnswers:0,hintsUsed:0,usedHints:[false,false,false],
+    hintPlayer:null,random:settings.mode==="daily"?seededRandom(Number(dateKey().replace(/-/g,""))):Math.random,
+    dailyDate:settings.mode==="daily"?dateKey():""
   };
   $("modeTag").textContent=MODE_LABELS[settings.mode]||MODE_LABELS.bots;
   showScreen("gameScreen");
@@ -395,7 +424,7 @@ function beginRound() {
   stopTimer();
   match.seconds=roundSeconds();
   match.roundDuration=match.seconds;
-  match.clubs=pickClubs();
+  match.clubs=pickClubs(match.random||Math.random);
   match.ended=false;
   match.answerSubmitted=false;
   match.answerPlayer=null;
@@ -403,6 +432,9 @@ function beginRound() {
   match.answerPoints=0;
   match.answerMatches=[];
   match.choiceCorrectPlayer=null;
+  match.hintsUsed=0;
+  match.usedHints=[false,false,false];
+  match.hintPlayer=null;
   $("roundNumber").textContent="РАУНД "+match.round+" / "+match.totalRounds;
   $("timerValue").textContent=String(match.roundDuration);
   $("timer").classList.remove("warning");
@@ -418,13 +450,17 @@ function beginRound() {
   $("feedback").textContent="Один ответ. Подумай, сколько из трёх клубов представлял игрок.";
   $("answerReveal").hidden=true;
   $("answerReveal").textContent="";
+  $("hintOutput").hidden=true;
+  $("hintOutput").textContent="";
+  document.querySelectorAll("[data-hint]").forEach(button=>{button.disabled=false;button.classList.remove("used");});
   $("playerSuggestions").hidden=true;
   $("playerSuggestions").innerHTML="";
   $("freeAnswerPanel").hidden=settings.mode==="choice";
   $("choicePanel").hidden=settings.mode!=="choice";
   if(settings.mode==="choice") buildChoiceOptions();
-  $("roundHint").textContent="Один футболист за раунд. Неверный ответ завершает раунд.";
+  $("roundHint").textContent="Подсказки снижают награду на 1 очко каждая.";
   $("leaderStatus").textContent="ОЖИДАЕТ ОТВЕТ";
+  if(!match.hintPlayer) match.hintPlayer=findExampleAnswer()?.player||null;
   renderScoreboard();
   startTimer();
   if(settings.mode!=="choice") $("answerInput").focus({preventScroll:true});
@@ -453,20 +489,64 @@ function lockAnswerControls() {
   $("playerSuggestions").hidden=true;
   $("playerSuggestions").innerHTML="";
   document.querySelectorAll(".choice-player").forEach(button=>button.disabled=true);
+  document.querySelectorAll(".hint-button").forEach(button=>button.disabled=true);
 }
-function setAnswerFeedback(player,correct,points,matches) {
+function revealHint(index) {
+  if(!match||match.ended||match.answerSubmitted||!Number.isInteger(index)||index<0||index>2||match.usedHints[index]) return;
+  const player=match.hintPlayer||findExampleAnswer()?.player;
+  if(!player) return;
+  const full=String(player.russianName||player.name||"").trim();
+  const parts=full.split(/\s+/).filter(Boolean);
+  const clean=part=>part.replace(/[^a-zа-яё0-9]/gi,"");
+  let message="";
+  if(index===0) {
+    const first=clean(parts[0]||full);
+    message=first?"Имя начинается на «"+first[0].toLocaleUpperCase()+"».":"Имя игрока указано в одном слове.";
+  } else if(index===1) {
+    const surname=clean(parts.length>1?parts[parts.length-1]:parts[0]||full);
+    const letter=surname.length>1?surname[0]:surname[1];
+    message=letter?"Фамилия начинается на «"+letter.toLocaleUpperCase()+"».":"Фамилия игрока указана в одном слове.";
+  } else {
+    const lengths=parts.map(clean).map(part=>part.length);
+    message=lengths.length>1
+      ?"Длина имени и фамилии: "+lengths[0]+" + "+lengths[lengths.length-1]+" букв."
+      :"В имени игрока "+(lengths[0]||clean(full).length)+" букв.";
+  }
+  match.usedHints[index]=true;
+  match.hintsUsed=Math.min(3,Number(match.hintsUsed||0)+1);
+  const output=$("hintOutput");
+  output.hidden=false;
+  output.textContent=message+" Минус "+match.hintsUsed+" очк. к награде.";
+  const button=document.querySelector('[data-hint="'+index+'"]');
+  if(button){button.disabled=true;button.classList.add("used");}
+  const possible=match.hintPlayer?scorePlayer(match.hintPlayer,match.clubs).points:3;
+  const remaining=Math.max(0,possible-match.hintsUsed);
+  $("roundHint").textContent="Подсказок: "+match.hintsUsed+". За этого игрока теперь до "+remaining+" "+pointsWord(remaining)+".";
+}
+function careerInfoMarkup(player,matches=[]) {
+  const career=Array.isArray(player?.clubs)?player.clubs:[];
+  const matched=new Set((matches||[]).map(window.CLUB_GUESS_RULES.normalizeClub));
+  const chips=career.slice(0,12).map(club=>
+    '<span class="career-chip '+(matched.has(window.CLUB_GUESS_RULES.normalizeClub(club))?"matched":"")+'">'+escapeHtml(club)+'</span>'
+  ).join("");
+  return career.length?'<div class="career-info"><b>Клубы, указанные в базе</b><div class="career-chips">'+chips+'</div></div>':"";
+}
+function setAnswerFeedback(player,correct,points,matches,basePoints=points,hints=0) {
   const name=player?.russianName||player?.name||"Игрок";
   if(correct) {
+    const hintNote=hints?" С учётом "+hints+" подсказок.":"";
     $("feedback").className="feedback good";
-    $("feedback").textContent="Верно! "+name+" представлял "+points+" из 3 клубов. +"+points+" "+pointsWord(points)+".";
+    $("feedback").textContent="Верно! "+name+" представлял "+basePoints+" из 3 клубов."+hintNote+" Начислено "+points+" "+pointsWord(points)+".";
     $("answerReveal").innerHTML="<b>"+escapeHtml(name)+"</b> — совпали: "+matches.map(escapeHtml).join(", ")+".";
+    $("answerReveal").innerHTML+=careerInfoMarkup(player,matches);
+    if(points===0&&basePoints>0) $("answerReveal").innerHTML+='<p class="hint-zero-note">Ответ верный, но подсказки полностью снизили награду.</p>';
     $("answerReveal").hidden=false;
   } else {
     $("feedback").className="feedback bad";
     $("feedback").textContent="Неверно. "+name+" не выступал ни за один из трёх показанных клубов.";
     const solution=findExampleAnswer();
     $("answerReveal").innerHTML=solution
-      ? "Подходящий ответ: <b>"+escapeHtml(solution.player.russianName||solution.player.name)+"</b> — "+solution.points+" "+pointsWord(solution.points)+"."
+      ? "Подходящий ответ: <b>"+escapeHtml(solution.player.russianName||solution.player.name)+"</b> — "+solution.points+" "+pointsWord(solution.points)+"."+careerInfoMarkup(solution.player,solution.matches)
       : "В базе нет другого подтверждённого ответа для этой комбинации клубов.";
     $("answerReveal").hidden=false;
   }
@@ -492,18 +572,16 @@ function submitAnswer(event,selectedPlayer=null) {
   if(!result.accepted) return;
   match.answerPlayer=player.name;
   match.totalAnswers+=1;
-  match.answerCorrect=result.points>0;
+  match.answerCorrect=result.basePoints>0;
   match.answerPoints=result.points;
   match.answerMatches=result.matches;
-  if(result.points>0) {
-    match.me+=result.points;
-    match.correctAnswers+=1;
-  }
+  if(result.basePoints>0) match.correctAnswers+=1;
+  if(result.points>0) match.me+=result.points;
   $("answerInput").value="";
-  setAnswerFeedback(player,result.points>0,result.points,result.matches);
+  setAnswerFeedback(player,result.basePoints>0,result.points,result.matches,result.basePoints,result.hintsUsed);
   lockAnswerControls();
-  $("leaderStatus").textContent=result.points>0?"ОТВЕТ ПРИНЯТ":"ОТВЕТ НЕВЕРНЫЙ";
-  $("roundHint").textContent=result.points>0?"За ответ начислено "+result.points+" "+pointsWord(result.points)+".":"Попытка использована. В следующем раунде будет новый вопрос.";
+  $("leaderStatus").textContent=result.basePoints>0?"ОТВЕТ ПРИНЯТ":"ОТВЕТ НЕВЕРНЫЙ";
+  $("roundHint").textContent=result.basePoints>0?"Начислено "+result.points+" "+pointsWord(result.points)+".":"Попытка использована. В следующем раунде будет новый вопрос.";
   $("nextButton").disabled=false;
   renderScoreboard();
   endRound(false,true);
@@ -594,7 +672,7 @@ function renderScoreboard() {
       '<div class="score-row"><span class="score-avatar">AI</span><span class="score-name">СОПЕРНИКИ<small>4 виртуальных игрока</small></span><strong class="score-points">'+away+'</strong></div>';
     return;
   }
-  if(settings.mode==="choice"||settings.mode==="solo") {
+  if(settings.mode==="choice"||settings.mode==="solo"||settings.mode==="daily") {
     $("scoreRows").innerHTML=
       '<div class="score-row me"><span class="score-avatar">'+escapeHtml((save.nickname[0]||"И").toUpperCase())+'</span><span class="score-name">'+escapeHtml(save.nickname)+'<small>'+(match.answerSubmitted?(match.answerCorrect?"Верный ответ":"Попытка использована"):"Ожидает ответ")+'</small></span><strong class="score-points">'+match.me+'</strong></div>';
     return;
@@ -625,7 +703,7 @@ function finishMatch() {
       {name:"ТВОЯ КОМАНДА · 4 ИГРОКА",score:homeScore,me:true},
       {name:"КОМАНДА СОПЕРНИКОВ · 4 ИГРОКА",score:awayScore,me:false}
     ].sort((a,b)=>b.score-a.score);
-  } else if(settings.mode==="choice"||settings.mode==="solo") {
+  } else if(settings.mode==="choice"||settings.mode==="solo"||settings.mode==="daily") {
     ranking=[{name:save.nickname,score:match.me,me:true}];
   } else {
     ranking=[{name:save.nickname,score:match.me,me:true},...match.bots.map(bot=>({name:bot.name,score:bot.score}))].sort((a,b)=>b.score-a.score);
@@ -644,6 +722,16 @@ function finishMatch() {
   };
   save.history.unshift(summary);
   save.history=save.history.slice(0,50);
+  if(settings.mode==="daily") {
+    const today=dateKey();
+    if(save.daily.lastCompleted!==today) {
+      save.daily.streak=save.daily.lastCompleted===dateKey(-1)?Number(save.daily.streak||0)+1:1;
+      save.daily.lastCompleted=today;
+      save.daily.completed=Number(save.daily.completed||0)+1;
+    }
+    save.daily.bestStreak=Math.max(Number(save.daily.bestStreak||0),Number(save.daily.streak||0));
+    save.daily.bestScore=Math.max(Number(save.daily.bestScore||0),match.me);
+  }
   persist();
   refreshHome();
   renderStats();
@@ -655,6 +743,9 @@ function finishMatch() {
   } else if(settings.mode==="solo") {
     $("resultTitle").textContent="Тренировка завершена";
     $("resultSubtitle").textContent=match.correctAnswers+" верных ответов из "+match.totalRounds+".";
+  } else if(settings.mode==="daily") {
+    $("resultTitle").textContent="Задание дня выполнено";
+    $("resultSubtitle").textContent="Верных ответов: "+match.correctAnswers+" из "+match.totalRounds+". Серия: "+(save.daily.streak||0)+" дн.";
   } else if(settings.mode==="choice") {
     $("resultTitle").textContent="Матч завершён";
     $("resultSubtitle").textContent=match.correctAnswers+" верных ответов из "+match.totalRounds+".";
@@ -687,7 +778,17 @@ function renderStats() {
   $("bestScoreStats").textContent=save.best;
   $("gamesPlayedStats").textContent=save.games;
   $("totalPointsStats").textContent=save.total;
+  $("dailyStreak").textContent=save.daily.streak||0;
+  $("dailyBestStreak").textContent=save.daily.bestStreak||0;
+  $("dailyBestScore").textContent=save.daily.bestScore||0;
+  $("dailyCompleted").textContent=save.daily.completed||0;
   renderHistory("statsHistory");
+}
+function startDailyChallenge() {
+  settings.mode="daily";
+  settings.rounds=5;
+  settings.difficulty="normal";
+  startMatch();
 }
 function saveProfile(event) {
   if(event) event.preventDefault();
@@ -731,6 +832,8 @@ function leaveGame() {
 }
 
 $("startButton").addEventListener("click",startMatch);
+$("dailyButton").addEventListener("click",startDailyChallenge);
+document.querySelectorAll("[data-hint]").forEach(button=>button.addEventListener("click",()=>revealHint(Number(button.dataset.hint))));
 $("launchMatchButton").addEventListener("click",startMatch);
 $("openPlayButton").addEventListener("click",()=>showScreen("playScreen"));
 $("homeBrand").addEventListener("click",()=>showScreen("homeScreen"));
