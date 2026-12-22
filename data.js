@@ -89,7 +89,6 @@ window.CLUB_GUESS_DATA = [
 {name:"Sergio Agüero",aliases:["sergio aguero","агуэро","кун"],clubs:["Manchester City","Barcelona","Atlético Madrid"]},
 {name:"David Silva",aliases:["давид сильва","david silva"],clubs:["Manchester City","Real Sociedad","Valencia"]},
 {name:"Vincent Kompany",aliases:["компани","kompany"],clubs:["Manchester City","Hamburger SV","Anderlecht"]},
-{name:"Yaya Touré",aliases:["яйя туре","yaya toure"],clubs:["Barcelona","Manchester City","Olympiacos"]},
 {name:"Jorginho",aliases:["жоржиньо","jorginho"],clubs:["Chelsea","Arsenal","Napoli"]},
 {name:"Pierre-Emerick Aubameyang",aliases:["aubameyang","обамеянг","пьер эмерик обамеянг"],clubs:["Arsenal","Chelsea","Barcelona","Borussia Dortmund","Marseille"]},
 {name:"Olivier Giroud",aliases:["giroud","жиру","оливье жиру"],clubs:["Arsenal","Chelsea","AC Milan"]},
@@ -98,10 +97,8 @@ window.CLUB_GUESS_DATA = [
 {name:"N'Golo Kanté",aliases:["ngolo kante","канте","нголо канте"],clubs:["Chelsea","Leicester City","Al Ittihad"]},
 {name:"Mason Mount",aliases:["mount","маунт"],clubs:["Chelsea","Manchester United"]},
 {name:"Kai Havertz",aliases:["havertz","хаверц","кай хаверц"],clubs:["Chelsea","Arsenal"]},
-{name:"Thierry Henry",aliases:["тьерри анри","анри"],clubs:["Arsenal","Barcelona","Juventus","Monaco"]},
 {name:"Kylian Mbappé",aliases:["mbappe","мбаппе","килиан мбаппе"],clubs:["Paris Saint-Germain","Real Madrid","Monaco"]},
 {name:"Ousmane Dembélé",aliases:["dembele","дембеле"],clubs:["Barcelona","Paris Saint-Germain","Borussia Dortmund"]},
-{name:"Achraf Hakimi",aliases:["хакими","hakimi"],clubs:["Inter Milan","Paris Saint-Germain","Real Madrid"]},
 {name:"Marco Asensio",aliases:["асенсио","asensio"],clubs:["Real Madrid","Paris Saint-Germain","Aston Villa"]},
 {name:"Ángel Correa",aliases:["корреа","angel correa"],clubs:["Atlético Madrid","Inter Miami"]},
 {name:"Fernando Llorente",aliases:["льоренте","llorente"],clubs:["Juventus","Tottenham Hotspur","Swansea City"]},
@@ -148,5 +145,4 @@ window.CLUB_GUESS_DATA = [
 {name:"Emmanuel Petit",aliases:["пети","petit"],clubs:["Arsenal","Barcelona","Chelsea"]},
 {name:"Dennis Bergkamp",aliases:["бергкамп","bergkamp"],clubs:["Arsenal","Inter Milan","Ajax"]},
 {name:"Marc Overmars",aliases:["овер मारс","overmars"],clubs:["Arsenal","Barcelona","Ajax"]},
-{name:"Patrick Kluivert",aliases:["патрік клюйверт"],clubs:["Ajax","Barcelona","AC Milan"]}
 ];
