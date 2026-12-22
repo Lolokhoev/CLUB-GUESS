@@ -144,3 +144,66 @@ window.CLUB_GUESS_DATA = [
 {name:"Dennis Bergkamp",aliases:["бергкамп","bergkamp"],clubs:["Arsenal","Inter Milan","Ajax"]},
 {name:"Marc Overmars",aliases:["овер मारс","overmars"],clubs:["Arsenal","Barcelona","Ajax"]},
 ];
+
+// Merge the latest registered 2026/27 squads into the career-history database.
+// Current-team membership is added as one confirmed club; historical clubs remain intact.
+(() => {
+  const squads = Array.isArray(window.CLUB_GUESS_ROSTER) ? window.CLUB_GUESS_ROSTER : [];
+  const teams = Array.isArray(window.CLUB_GUESS_TEAMS) ? window.CLUB_GUESS_TEAMS : [];
+  const teamsById = new Map(teams.map(team => [String(team.id), team]));
+  const keyOf = value => String(value || "").toLocaleLowerCase().normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "").replace(/ё/g, "е")
+    .replace(/[^a-zа-я0-9]+/gi, " ").trim().replace(/\s+/g, " ");
+  const playersByName = new Map((window.CLUB_GUESS_DATA || []).map(player => [keyOf(player.name), player]));
+  let added = 0;
+  let updated = 0;
+  for (const row of squads) {
+    if (!Array.isArray(row) || row.length < 3) continue;
+    const [playerId, name, teamId, position, shirt, age, nationality, appearances] = row;
+    const team = teamsById.get(String(teamId));
+    if (!name || !team) continue;
+    const key = keyOf(name);
+    let player = playersByName.get(key);
+    if (!player) {
+      player = {
+        id: String(playerId),
+        name: String(name),
+        aliases: [],
+        clubs: [],
+        currentClub: "",
+        currentTeamId: "",
+        position: position || "",
+        shirt: shirt || "",
+        age: Number(age || 0),
+        nationality: nationality || "",
+        appearances: Number(appearances || 0)
+      };
+      window.CLUB_GUESS_DATA.push(player);
+      playersByName.set(key, player);
+      added += 1;
+    } else {
+      updated += 1;
+    }
+    player.id = player.id || String(playerId);
+    player.currentClub = team.name;
+    player.currentTeamId = String(team.id);
+    player.currentClubLogo = team.logo || "";
+    player.currentClubColor = team.color || "";
+    player.position = player.position || position || "";
+    player.shirt = player.shirt || shirt || "";
+    player.age = player.age || Number(age || 0);
+    player.nationality = player.nationality || nationality || "";
+    player.appearances = Math.max(Number(player.appearances || 0), Number(appearances || 0));
+    if (!Array.isArray(player.clubs)) player.clubs = [];
+    if (!player.clubs.includes(team.name)) player.clubs.push(team.name);
+  }
+  window.CLUB_GUESS_DATA_SUMMARY = {
+    careerEntries: playersByName.size - added,
+    addedFromCurrentSquads: added,
+    matchedExistingCareerEntries: updated,
+    totalPlayers: (window.CLUB_GUESS_DATA || []).length,
+    teamCount: teams.length,
+    season: "2026/27",
+    currentSquadsUpdated: window.CLUB_GUESS_DATA_STATUS?.updatedByLeague || {}
+  };
+})();
