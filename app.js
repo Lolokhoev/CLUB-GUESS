@@ -831,7 +831,7 @@ function leaveGame() {
   }
 }
 
-$("startButton").addEventListener("click",startMatch);
+$("startButton").addEventListener("click",()=>{if(settings.mode==="daily") settings.mode="bots";startMatch();});
 $("dailyButton").addEventListener("click",startDailyChallenge);
 document.querySelectorAll("[data-hint]").forEach(button=>button.addEventListener("click",()=>revealHint(Number(button.dataset.hint))));
 $("launchMatchButton").addEventListener("click",startMatch);
