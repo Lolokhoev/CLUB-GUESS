@@ -1,0 +1,22 @@
+{
+  "name": "club-guess",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CLUB GUESS football trivia game for Android and web",
+  "scripts": {
+    "test": "node test-game-logic.mjs && node test-data.mjs && node test-roster.mjs && node test-firebase.mjs",
+    "build:web": "node scripts/prepare-web.mjs",
+    "prepare:android": "node scripts/configure-android.mjs",
+    "android:sync": "npm run build:web && npx cap sync android",
+    "android:debug": "npm run build:web && npx cap sync android && cd android && ./gradlew assembleDebug",
+    "android:aab": "npm run build:web && npx cap sync android && cd android && ./gradlew bundleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/core": "^9.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.0.0",
+    "sharp": "^0.34.3"
+  }
+}
