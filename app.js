@@ -473,43 +473,58 @@ function settleBots() {
 }
 function endRound() {
   if (!match || match.ended) return;
-  match.ended = true;
+  match.ended=true;
   stopTimer();
   settleBots();
-  $("answerInput").disabled = true;
-  $("answerButton").disabled = true;
-  $("nextButton").disabled = false;
-  $("leaderStatus").textContent = "РАУНД ЗАВЕРШЁН";
-  $("feedback").className = "feedback";
-  const possible = data.map(p => ({ name: p.name, points: p.clubs.filter(c => match.clubs.includes(c)).length }))
-    .filter(p => p.points > 0).sort((a,b) => b.points-a.points).slice(0, 7);
-  $("roundHint").textContent = match.roundGuesses.length
-    ? `За раунд набрано: ${match.roundScore} ${pointsWord(match.roundScore)}.`
-    : "В этом раунде очков нет. Попробуй следующий!";
-  if (match.roundGuesses.length) {
-    $("feedback").textContent += " Правильные варианты: " + possible.slice(0, 3).map(p => p.name).join(", ") + ".";
-  } else {
-    $("feedback").textContent = "Время вышло. Например, подходили: " + possible.slice(0, 4).map(p => p.name + " (+" + p.points + ")").join(", ") + ".";
+  $("answerInput").disabled=true;
+  $("answerButton").disabled=true;
+  $("nextButton").disabled=false;
+  $("leaderStatus").textContent="РАУНД ЗАВЕРШЁН";
+  $("playerSuggestions").hidden=true;
+  document.querySelectorAll(".choice-player").forEach(button=>button.disabled=true);
+  if (settings.mode==="choice" && !match.choiceAnswered) {
+    const correct=match.choiceCorrectPlayer;
+    const points=correct ? correct.clubs.filter(club=>match.clubs.includes(club)).length : 0;
+    $("feedback").className="feedback";
+    $("feedback").textContent="Время вышло. Правильный ответ: "+(correct?.russianName||correct?.name||"не найден")+(points ? " (+"+points+")" : "")+".";
+  } else if (settings.mode!=="choice") {
+    const possible=data.map(player=>({
+      name:player.russianName||player.name,
+      points:player.clubs.filter(club=>match.clubs.includes(club)).length
+    })).filter(player=>player.points>0).sort((a,b)=>b.points-a.points).slice(0,7);
+    if (match.roundGuesses.length) {
+      $("feedback").textContent+=" Ещё варианты: "+possible.slice(0,3).map(player=>player.name).join(", ")+".";
+    } else if (match.seconds<=0) {
+      $("feedback").textContent="Время вышло. Например, подходили: "+possible.slice(0,4).map(player=>player.name+" (+"+player.points+")").join(", ")+".";
+    }
   }
-  $("progressBar").style.width = `${(match.round / match.totalRounds) * 100}%`;
+  $("roundHint").textContent=match.roundGuesses.length
+    ? "За раунд набрано: "+match.roundScore+" "+pointsWord(match.roundScore)+"."
+    : "В этом раунде очков нет. Попробуй следующий!";
+  $("progressBar").style.width=(match.round/match.totalRounds*100)+"%";
   renderScoreboard();
 }
 function renderScoreboard() {
   if (!match) return;
-  if (settings.mode === "teams") {
-    const partners = match.bots.filter(b => b.team === "home");
-    const rivals = match.bots.filter(b => b.team === "away");
-    const home = match.me + partners.reduce((sum, b) => sum + b.score, 0);
-    const away = rivals.reduce((sum, b) => sum + b.score, 0);
-    $("scoreRows").innerHTML = `
-      <div class="score-row me"><span class="score-avatar">4×4</span><span class="score-name">ТВОЯ КОМАНДА <small>Ты + 3 партнёра</small></span><strong class="score-points">${home}</strong></div>
-      <div class="score-row"><span class="score-avatar">AI</span><span class="score-name">КОМАНДА СОПЕРНИКОВ <small>4 виртуальных игрока</small></span><strong class="score-points">${away}</strong></div>`;
+  if (settings.mode==="teams") {
+    const partners=match.bots.filter(bot=>bot.team==="home");
+    const rivals=match.bots.filter(bot=>bot.team==="away");
+    const home=match.me+partners.reduce((sum,bot)=>sum+bot.score,0);
+    const away=rivals.reduce((sum,bot)=>sum+bot.score,0);
+    $("scoreRows").innerHTML=
+      '<div class="score-row me"><span class="score-avatar">4×4</span><span class="score-name">ТВОЯ КОМАНДА <small>Ты + 3 партнёра</small></span><strong class="score-points">'+home+'</strong></div>'+
+      '<div class="score-row"><span class="score-avatar">AI</span><span class="score-name">КОМАНДА СОПЕРНИКОВ <small>4 виртуальных игрока</small></span><strong class="score-points">'+away+'</strong></div>';
     return;
   }
-  const players = [{ name: save.nickname, score: match.me, initial: (save.nickname[0] || "И").toUpperCase(), me: true }, ...match.bots];
-  players.sort((a,b) => b.score - a.score);
-  $("scoreRows").innerHTML = players.map(p => `
-    <div class="score-row ${p.me ? "me" : ""}"><span class="score-avatar">${escapeHtml(p.initial)}</span><span class="score-name">${escapeHtml(p.name)}${p.me ? " (ты)" : ""}</span><strong class="score-points">${p.score}</strong></div>`).join("");
+  if (settings.mode==="choice") {
+    $("scoreRows").innerHTML='<div class="score-row me"><span class="score-avatar">'+escapeHtml((save.nickname[0]||"И").toUpperCase())+'</span><span class="score-name">'+escapeHtml(save.nickname)+' <small>Правильных ответов: '+match.correctAnswers+'/'+match.totalAnswers+'</small></span><strong class="score-points">'+match.me+'</strong></div>';
+    return;
+  }
+  const players=[{name:save.nickname,score:match.me,initial:(save.nickname[0]||"И").toUpperCase(),me:true},...match.bots];
+  players.sort((a,b)=>b.score-a.score);
+  $("scoreRows").innerHTML=players.map(player=>
+    '<div class="score-row '+(player.me?"me":"")+'"><span class="score-avatar">'+escapeHtml(player.initial)+'</span><span class="score-name">'+escapeHtml(player.name)+(player.me?" (ты)":"")+'</span><strong class="score-points">'+player.score+'</strong></div>'
+  ).join("");
 }
 function nextRound() {
   if (!match || !match.ended) return;
@@ -522,37 +537,44 @@ function nextRound() {
 }
 function finishMatch() {
   stopTimer();
-  let ranking;
-  let teamResult = null;
-  if (settings.mode === "teams") {
-    const partners = match.bots.filter(b => b.team === "home");
-    const rivals = match.bots.filter(b => b.team === "away");
-    const homeScore = match.me + partners.reduce((sum, b) => sum + b.score, 0);
-    const awayScore = rivals.reduce((sum, b) => sum + b.score, 0);
-    teamResult = { homeScore, awayScore };
-    ranking = [
-      { name: "ТВОЯ КОМАНДА · 4 ИГРОКА", score: homeScore, me: true },
-      { name: "КОМАНДА СОПЕРНИКОВ · 4 ИГРОКА", score: awayScore, me: false }
-    ].sort((a,b) => b.score - a.score);
+  let ranking=[];
+  let teamResult=null;
+  if (settings.mode==="teams") {
+    const partners=match.bots.filter(bot=>bot.team==="home");
+    const rivals=match.bots.filter(bot=>bot.team==="away");
+    const homeScore=match.me+partners.reduce((sum,bot)=>sum+bot.score,0);
+    const awayScore=rivals.reduce((sum,bot)=>sum+bot.score,0);
+    teamResult={homeScore,awayScore};
+    ranking=[
+      {name:"ТВОЯ КОМАНДА · 4 ИГРОКА",score:homeScore,me:true},
+      {name:"КОМАНДА СОПЕРНИКОВ · 4 ИГРОКА",score:awayScore,me:false}
+    ].sort((a,b)=>b.score-a.score);
+  } else if (settings.mode==="choice") {
+    ranking=[{name:save.nickname,score:match.me,me:true}];
   } else {
-    ranking = [{ name: save.nickname, score: match.me, me: true }, ...match.bots.map(b => ({ name: b.name, score: b.score }))].sort((a,b) => b.score - a.score);
+    ranking=[{name:save.nickname,score:match.me,me:true},...match.bots.map(bot=>({name:bot.name,score:bot.score}))].sort((a,b)=>b.score-a.score);
   }
-  save.games += 1;
-  save.total += match.me;
-  save.best = Math.max(save.best, match.me);
+  save.games+=1;
+  save.total+=match.me;
+  save.best=Math.max(save.best,match.me);
   persist();
   refreshHome();
-  $("finalScore").textContent = match.me;
-  const place = ranking.findIndex(p => p.me) + 1;
-  if (settings.mode === "teams" && teamResult) {
-    $("resultTitle").textContent = teamResult.homeScore > teamResult.awayScore ? "Командная победа!" :
-      teamResult.homeScore === teamResult.awayScore ? "Ничья!" : "Команда уступила";
-    $("resultSubtitle").textContent = `4×4 · Счёт команд: ${teamResult.homeScore} : ${teamResult.awayScore}. Твой личный результат — ${match.me}.`;
+  $("finalScore").textContent=match.me;
+  const place=ranking.findIndex(player=>player.me)+1;
+  if (settings.mode==="teams" && teamResult) {
+    $("resultTitle").textContent=teamResult.homeScore>teamResult.awayScore ? "Командная победа!" :
+      teamResult.homeScore===teamResult.awayScore ? "Ничья!" : "Команда уступила";
+    $("resultSubtitle").textContent="4×4 · Счёт команд: "+teamResult.homeScore+" : "+teamResult.awayScore+". Твой личный результат — "+match.me+".";
+  } else if (settings.mode==="choice") {
+    $("resultTitle").textContent="Серия завершена";
+    $("resultSubtitle").textContent="Правильных выборов: "+match.correctAnswers+" из "+match.totalAnswers+". Всего раундов: "+match.totalRounds+".";
   } else {
-    $("resultTitle").textContent = settings.mode === "solo" ? "Тренировка завершена" : place === 1 ? "Ты выиграл матч!" : "Матч завершён";
-    $("resultSubtitle").textContent = settings.mode === "solo" ? "Продолжай улучшать личный результат." : `Твоё место: ${place} из ${ranking.length}.`;
+    $("resultTitle").textContent=settings.mode==="solo" ? "Тренировка завершена" : place===1 ? "Ты выиграл матч!" : "Матч завершён";
+    $("resultSubtitle").textContent=settings.mode==="solo" ? "Продолжай улучшать личный результат." : "Твоё место: "+place+" из "+ranking.length+".";
   }
-  $("finalTable").innerHTML = ranking.map((p,i) => `<div class="final-line ${p.me ? "winner" : ""}"><span class="place">${i+1}</span><span class="who">${escapeHtml(p.name)}${p.me && settings.mode !== "teams" ? " · ты" : ""}</span><strong>${p.score}</strong></div>`).join("");
+  $("finalTable").innerHTML=ranking.map((player,index)=>
+    '<div class="final-line '+(player.me?"winner":"")+'"><span class="place">'+(index+1)+'</span><span class="who">'+escapeHtml(player.name)+(player.me && settings.mode!=="teams" ? " · ты" : "")+'</span><strong>'+player.score+'</strong></div>'
+  ).join("");
   showScreen("resultScreen");
 }
 function leaveGame() {
