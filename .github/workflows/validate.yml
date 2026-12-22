@@ -24,7 +24,12 @@ jobs:
           node --check sw.js
           node --check test-data.mjs
           node --check test-roster.mjs
+          node --check firebase-config.js
+          node --input-type=module --check < firebase-online.js
+          node --check test-firebase.mjs
       - name: Validate curated career dataset
         run: node test-data.mjs
       - name: Validate current 2026/27 squads and crests
         run: node test-roster.mjs
+      - name: Validate private-room security setup
+        run: node test-firebase.mjs
