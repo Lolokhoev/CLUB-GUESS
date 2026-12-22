@@ -20,17 +20,6 @@ jobs:
           node --check app.js
           node --check data.js
           node --check sw.js
-      - name: Validate player database
-        run: |
-          node - <<'NODE'
-          global.window = globalThis;
-          require('./data.js');
-          const players = globalThis.CLUB_GUESS_DATA;
-          if (!Array.isArray(players) || players.length < 50) throw new Error('Player database is missing or too small');
-          const names = players.map(p => p.name);
-          if (new Set(names).size !== names.length) throw new Error('Duplicate player names found');
-          for (const p of players) {
-            if (!p.name || !Array.isArray(p.clubs) || p.clubs.length === 0) throw new Error('Invalid player record: ' + JSON.stringify(p));
-          }
-          console.log('Validated ' + players.length + ' unique player records.');
-          NODE
+          node --check test-data.mjs
+      - name: Validate football dataset
+        run: node test-data.mjs
