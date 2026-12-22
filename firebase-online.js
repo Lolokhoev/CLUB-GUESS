@@ -66,6 +66,7 @@ if (missing.length) {
           status: "lobby",
           maxPlayers: size,
           createdAt: dbSdk.serverTimestamp(),
+          expiresAt: Date.now() + 2 * 60 * 60 * 1000,
           players: { [user.uid]: player }
         });
         await dbSdk.onDisconnect(dbSdk.ref(db, "rooms/" + code + "/players/" + user.uid)).remove();
@@ -83,6 +84,9 @@ if (missing.length) {
       if (!snapshot.exists()) throw new Error("Комната с таким кодом не найдена.");
       const room = snapshot.val();
       if (room.status !== "lobby") throw new Error("Матч в этой комнате уже начался.");
+      if (Number(room.expiresAt || 0) && Date.now() > Number(room.expiresAt)) {
+        throw new Error("Срок действия этой комнаты истёк. Создай новую.");
+      }
       const players = room.players || {};
       if (!players[user.uid] && countPlayers(players) >= Number(room.maxPlayers || 4)) {
         throw new Error("Комната уже заполнена.");
