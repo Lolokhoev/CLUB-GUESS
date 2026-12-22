@@ -95,7 +95,7 @@
             </div>
             <div class="setting-divider"></div>
             <div class="setting-group">
-              <div class="setting-title"><b>Сложность</b><span>Время на один ответ</span></div>
+              <div class="setting-title"><b>Сложность</b><span>Время на раунд</span></div>
               <div class="difficulty-grid" id="difficultyChoices">
                 <button class="difficulty-option" data-difficulty="easy" type="button"><b>Лёгкая</b><small>25 секунд</small></button>
                 <button class="difficulty-option on" data-difficulty="normal" type="button"><b>Средняя</b><small>15 секунд</small></button>
@@ -105,7 +105,7 @@
             <div class="scoring-tip"><span>✦</span><div><b>Как начисляются очки?</b><p>1 совпавший клуб — 1 очко. 2 клуба — 2 очка. Все 3 клуба — 3 очка.</p></div></div>
           </article>
         </div>
-        <div class="launch-row"><span><b>Один ответ за раунд.</b> После выбора раунд завершается.</span><button class="primary-button launch-button" id="launchMatchButton">Запустить матч <span>→</span></button></div>
+        <div class="launch-row"><span><b>Попытки не ограничены.</b> После правильного ответа следующий раунд начнётся автоматически.</span><button class="primary-button launch-button" id="launchMatchButton">Запустить матч <span>→</span></button></div>
       </section>
 
       <section id="gameScreen" class="screen game-screen" data-screen="gameScreen" hidden>
@@ -115,14 +115,14 @@
           <span class="round-label" id="roundNumber">РАУНД 1 / 10</span>
         </div>
         <div class="game-title-row">
-          <div><span class="section-kicker">ОДНА ПОПЫТКА</span><h1>Кто этот <em>футболист?</em></h1><p>Назови одного игрока, который выступал за показанные клубы.</p></div>
+          <div><span class="section-kicker">ПОПЫТКИ НЕ ОГРАНИЧЕНЫ</span><h1>Кто этот <em>футболист?</em></h1><p>Угадывай футболиста по трём клубам. Ошибся — пробуй ещё, пока идёт время.</p></div>
           <div class="timer" id="timer"><strong id="timerValue">25</strong><small>СЕК</small></div>
         </div>
         <div class="round-progress"><div id="progressBar"></div></div>
         <div class="club-grid" id="clubs"></div>
 
         <div class="answer-panel">
-          <div class="answer-header"><div><span class="section-kicker">ТВОЙ ОТВЕТ</span><h2>Введи имя футболиста</h2></div><span class="attempt-pill">1 попытка</span></div>
+          <div class="answer-header"><div><span class="section-kicker">ТВОЙ ОТВЕТ</span><h2>Введи имя футболиста</h2></div><span class="attempt-pill" id="attemptStatus">Попыток: 0</span></div>
           <div class="hint-panel">
             <div class="hint-heading"><b>Подсказки</b><small>каждая снижает награду на 1 очко</small></div>
             <div class="hint-actions">
@@ -206,10 +206,10 @@
         </article>
         <article class="settings-card">
           <div class="settings-card-title"><span class="settings-icon">ⓘ</span><div><b>Правила игры</b><small>Как начисляются очки</small></div></div>
-          <div class="rules-list"><p><b>1 очко</b><span>Футболист выступал за один из трёх клубов.</span></p><p><b>2 очка</b><span>Футболист выступал за два показанных клуба.</span></p><p><b>3 очка</b><span>Футболист выступал за все три клуба.</span></p><p><b>Одна попытка</b><span>На каждый раунд даётся только один ответ.</span></p></div>
+          <div class="rules-list"><p><b>1 очко</b><span>Футболист выступал за один из трёх клубов.</span></p><p><b>2 очка</b><span>Футболист выступал за два показанных клуба.</span></p><p><b>3 очка</b><span>Футболист выступал за все три клуба.</span></p><p><b>Попытки без лимита</b><span>После ошибки можешь пробовать снова до конца таймера. После правильного ответа откроется следующий раунд.</span></p></div>
         </article>
         <article class="settings-card settings-about">
-          <div><b>CLUB GUESS</b><p>Футбольная викторина · Версия 1.1.0</p><p>Неофициальный проект, не связанный с футбольными клубами и лигами.</p></div>
+          <div><b>CLUB GUESS</b><p>Футбольная викторина · Версия 1.3.0</p><p>Неофициальный проект, не связанный с футбольными клубами и лигами.</p></div>
           <a href="./privacy-policy.html">Политика конфиденциальности ↗</a>
         </article>
       </section>
