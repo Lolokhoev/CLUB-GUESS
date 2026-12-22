@@ -382,42 +382,76 @@ function stopTimer() {
 function escapeHtml(text) {
   return String(text).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 }
-function submitAnswer(event) {
-  event.preventDefault();
+function submitAnswer(event,selectedPlayer=null) {
+  if (event) event.preventDefault();
   if (!match || match.ended) return;
-  const raw = $("answerInput").value.trim();
-  if (!raw) return;
-  const player = resolvePlayer(raw);
+  const raw=$("answerInput").value.trim();
+  if (!selectedPlayer && !raw) return;
+  let player=selectedPlayer || resolvePlayer(raw);
+  if (!player && raw) {
+    const suggestions=searchPlayers(raw,2).filter(item=>!match.guessed.has(item.name));
+    if (suggestions.length===1) player=suggestions[0];
+  }
   if (!player) {
-    $("feedback").className = "feedback bad";
-    $("feedback").textContent = "Игрок не найден в базе. Проверь написание имени.";
+    $("feedback").className="feedback bad";
+    $("feedback").textContent="Выбери футболиста из списка подсказок. Можно искать по-русски.";
+    showSuggestions(raw);
     $("answerInput").select();
     return;
   }
   if (match.guessed.has(player.name)) {
-    $("feedback").className = "feedback bad";
-    $("feedback").textContent = "Ты уже называл этого футболиста в текущем раунде.";
+    $("feedback").className="feedback bad";
+    $("feedback").textContent="Ты уже называл этого футболиста в текущем раунде.";
     $("answerInput").select();
     return;
   }
-  const matches = player.clubs.filter(c => match.clubs.includes(c));
+  const matches=player.clubs.filter(club=>match.clubs.includes(club));
   if (!matches.length) {
-    $("feedback").className = "feedback bad";
-    $("feedback").textContent = `${player.name}: в базе нет выступлений за эти клубы. Попробуй другого игрока.`;
+    $("feedback").className="feedback bad";
+    $("feedback").textContent=(player.russianName||player.name)+": в базе нет выступлений за эти клубы. Попробуй другого игрока.";
     $("answerInput").select();
     return;
   }
-  const points = matches.length;
+  const points=matches.length;
   match.guessed.add(player.name);
-  match.me += points;
-  match.roundScore += points;
-  match.roundGuesses.push({ name: player.name, points, clubs: matches });
-  $("feedback").className = "feedback good";
-  $("feedback").textContent = `Верно! ${player.name} — ${matches.length} из 3 клубов: +${points} ${pointsWord(points)}.`;
-  $("guesses").insertAdjacentHTML("beforeend", `<span class="guess-chip">✓ ${escapeHtml(player.name)} · +${points}</span>`);
-  $("answerInput").value = "";
+  match.me+=points;
+  match.roundScore+=points;
+  match.roundGuesses.push({name:player.name,points,clubs:matches});
+  $("feedback").className="feedback good";
+  $("feedback").textContent="Верно! "+(player.russianName||player.name)+" — "+matches.length+" из 3 клубов: +"+points+" "+pointsWord(points)+".";
+  $("guesses").insertAdjacentHTML("beforeend",'<span class="guess-chip">✓ '+escapeHtml(player.russianName||player.name)+' · +'+points+'</span>');
+  $("answerInput").value="";
+  $("playerSuggestions").hidden=true;
+  $("playerSuggestions").innerHTML="";
   renderScoreboard();
-  $("answerInput").focus({ preventScroll: true });
+  $("answerInput").focus({preventScroll:true});
+}
+function submitChoice(player) {
+  if (!match || match.ended || match.choiceAnswered) return;
+  match.choiceAnswered=true;
+  match.totalAnswers+=1;
+  const matches=player.clubs.filter(club=>match.clubs.includes(club));
+  if (matches.length) {
+    const points=matches.length;
+    match.me+=points;
+    match.roundScore+=points;
+    match.correctAnswers+=1;
+    match.guessed.add(player.name);
+    match.roundGuesses.push({name:player.name,points,clubs:matches});
+    $("feedback").className="feedback good";
+    $("feedback").textContent="Верно! "+(player.russianName||player.name)+" — +"+points+" "+pointsWord(points)+".";
+    $("guesses").insertAdjacentHTML("beforeend",'<span class="guess-chip">✓ '+escapeHtml(player.russianName||player.name)+' · +'+points+'</span>');
+  } else {
+    $("feedback").className="feedback bad";
+    $("feedback").textContent="Не угадал. Правильный ответ: "+(match.choiceCorrectPlayer.russianName||match.choiceCorrectPlayer.name)+".";
+  }
+  document.querySelectorAll(".choice-player").forEach(button=>{
+    button.disabled=true;
+    const candidate=data[Number(button.dataset.choiceIndex)];
+    if (candidate===match.choiceCorrectPlayer) button.classList.add("correct");
+    else if (candidate===player) button.classList.add("incorrect");
+  });
+  endRound();
 }
 function pointsWord(n) {
   return n === 1 ? "очко" : n < 5 ? "очка" : "очков";
