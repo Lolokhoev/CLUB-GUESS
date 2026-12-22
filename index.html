@@ -45,6 +45,21 @@
       <p class="hint">Поиск игроков работает по русским и английским буквам.</p>
     </article>
   </div>
+  <section class="online-panel" id="onlinePanel" aria-labelledby="onlineTitle">
+    <div class="online-top"><span class="online-pill"><i></i> ONLINE ROOMS · BETA</span><span class="counter">ПРИГЛАШЕНИЕ ПО КОДУ</span></div>
+    <div class="online-copy"><h2 id="onlineTitle">Комната с друзьями</h2><p id="onlineStatus">Для подключения онлайн-комнат нужно один раз связать игру с Firebase. Обычные режимы уже доступны.</p></div>
+    <div id="onlineControls" hidden>
+      <div class="online-control-row"><label for="onlineMaxPlayers">Игроков в комнате</label><select id="onlineMaxPlayers"><option value="2">2 игрока</option><option value="4" selected>4 игрока</option><option value="8">8 игроков · 4×4</option></select><button class="online-action" id="createOnlineRoom">Создать комнату</button></div>
+      <div class="online-control-row join-row"><label class="sr-only" for="onlineRoomCode">Код приглашения</label><input id="onlineRoomCode" maxlength="8" placeholder="Введи код из 8 символов" autocomplete="off" autocapitalize="characters"><button class="secondary" id="joinOnlineRoom">Войти по коду</button></div>
+    </div>
+    <div id="onlineLobby" hidden>
+      <div class="online-room-code"><span><small>КОД КОМНАТЫ</small><strong id="onlineRoomCodeDisplay">--------</strong></span><button class="secondary" id="copyOnlineRoomCode">Копировать код</button></div>
+      <div class="online-lobby-heading"><b>УЧАСТНИКИ</b><span id="onlinePlayerCount">0 / 4</span></div>
+      <div class="online-player-list" id="onlinePlayers"></div>
+      <p class="online-lobby-note">Комната синхронизирует приглашение и состав участников. Совместные игровые раунды и командный счёт — следующий шаг подключения.</p>
+      <button class="secondary" id="leaveOnlineRoom">Покинуть комнату</button>
+    </div>
+  </section>
   <div class="section-title stats-title"><div><span class="eyebrow muted">YOUR PROGRESS</span><h2>Твоя статистика</h2></div><span class="counter" id="dataUpdatedLabel">СОСТАВЫ 20–22.12.2026</span></div>
   <div class="stats"><article><span>Личный рекорд</span><strong id="bestScore">0</strong><small>очков за матч</small></article><article><span>Сыграно матчей</span><strong id="gamesPlayed">0</strong><small>всего</small></article><article><span>Всего очков</span><strong id="totalPoints">0</strong><small>за все матчи</small></article></div>
   <div class="notice"><b>i</b><p>Это первая версия игры. Профиль и статистика сохраняются в браузере на этом устройстве. Онлайн-комнаты, аккаунты и мировой рейтинг пока не подключены.</p></div>
@@ -80,5 +95,5 @@
 <footer><span>CLUB GUESS <b>v0.3</b></span><span>Футбол — это память.</span></footer>
 </div>
 <dialog id="profileDialog"><form method="dialog" class="dialog-card"><button class="dialog-close" aria-label="Закрыть">×</button><span class="eyebrow muted">PLAYER PROFILE</span><h2>Твой профиль</h2><label for="nicknameInput">Игровой никнейм</label><input id="nicknameInput" maxlength="18" minlength="2" placeholder="Например, Striker10"><p class="hint">Ник сохраняется только на этом устройстве.</p><button class="primary" id="saveProfile" value="save">Сохранить</button></form></dialog>
-<script src="./teams.js"></script><script src="./roster.js"></script><script src="./data.js"></script><script src="./app.js"></script>
+<script src="./teams.js"></script><script src="./roster.js"></script><script src="./data.js"></script><script src="./firebase-config.js"></script><script src="./app.js"></script><script type="module" src="./firebase-online.js"></script>
 </body></html>
