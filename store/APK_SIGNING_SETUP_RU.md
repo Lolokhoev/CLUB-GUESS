@@ -67,20 +67,20 @@ base64 -w 0 club-guess-upload.jks > club-guess-upload-base64.txt
 1. Открой вкладку [Actions в репозитории](https://github.com/Lolokhoev/CLUB-GUESS/actions).
 2. Выбери workflow **Build CLUB GUESS for Android and web**.
 3. Нажми **Run workflow**, ветка — \`main\`.
-4. После успешной сборки открой Artifacts и скачай \`CLUB-GUESS-1.1.0-android-release-candidate\`.
-5. Внутри архива должен появиться \`release/CLUB-GUESS-1.1.0-signed.apk\`.
+4. После успешной сборки открой Artifacts и скачай \`CLUB-GUESS-1.3.0-android-release-candidate\`.
+5. Внутри архива должен появиться \`release/CLUB-GUESS-1.3.0-signed.apk\`.
 
 Если четыре секрета не заданы, workflow соберёт только debug APK и неподписанные Release APK/AAB. Он не должен выдавать их за готовые к публикации.
 
 ## 4. Первый релиз через APK
 
-В RuStore Console выбери загрузку APK и используй **подписанный** \`CLUB-GUESS-1.1.0-signed.apk\`. Не загружай debug APK или файл с названием \`unsigned\`.
+В RuStore Console выбери загрузку APK и используй **подписанный** \`CLUB-GUESS-1.3.0-signed.apk\`. Не загружай debug APK или файл с названием \`unsigned\`.
 
 Проверь, что package ID \`ru.clubguess.game\` свободен до создания карточки. После первой публикации менять package ID нельзя.
 
 ## Если выбираешь AAB
 
-Текущий workflow выдаёт \`CLUB-GUESS-1.1.0-unsigned.aab\` как технический кандидат. Для публикации AAB в RuStore одной подписи AAB недостаточно: RuStore требует отдельный сертификат ключа загрузки и PEPK ZIP с подписью приложения. Создание этих файлов выполняется по команде с уникальным encryption key, который RuStore показывает в форме загрузки подписи.
+Текущий workflow выдаёт \`CLUB-GUESS-1.3.0-unsigned.aab\` как технический кандидат. Для публикации AAB в RuStore одной подписи AAB недостаточно: RuStore требует отдельный сертификат ключа загрузки и PEPK ZIP с подписью приложения. Создание этих файлов выполняется по команде с уникальным encryption key, который RuStore показывает в форме загрузки подписи.
 
 Официальная инструкция: https://www.rustore.ru/help/developers/publishing-and-verifying-apps/app-publication/new-version-app/upload-aab
 
