@@ -142,7 +142,7 @@ window.CLUB_GUESS_DATA = [
 {name:"Kolo Touré",aliases:["коло туре","kolo toure"],clubs:["Arsenal","Manchester City","Liverpool","Celtic"]},
 {name:"Emmanuel Petit",aliases:["пети","petit"],clubs:["Monaco","Arsenal","Barcelona","Chelsea"]},
 {name:"Dennis Bergkamp",aliases:["бергкамп","bergkamp"],clubs:["Ajax","Inter Milan","Arsenal"]},
-{name:"Marc Overmars",aliases:["овер मारс","overmars"],clubs:["Go Ahead Eagles","Willem II","Ajax","Arsenal","Barcelona"]},
+{name:"Marc Overmars",aliases:["овермарс","марк овермарс","overmars"],clubs:["Go Ahead Eagles","Willem II","Ajax","Arsenal","Barcelona"]},
 {name:"Florian Wirtz",aliases:["флориан вирц","вирц","wirtz"],clubs:["Bayer Leverkusen","Liverpool"]},
 {name:"Harry Kane",aliases:["harry kane","харри кейн","кейн","harry"],clubs:["Leyton Orient","Millwall","Norwich City","Leicester City","Tottenham Hotspur","Bayern Munich"]},
 {name:"Paolo Maldini",aliases:["paolo maldini","паоло мальдини","мальдини"],clubs:["AC Milan"]},
@@ -157,7 +157,7 @@ window.CLUB_GUESS_DATA = [
 {name:"Bastian Schweinsteiger",aliases:["bastian schweinsteiger","бастиан швайнштайгер","швайнштайгер"],clubs:["Bayern Munich","Manchester United","Chicago Fire"]},
 {name:"Roberto Baggio",aliases:["roberto baggio","роберто баггио","баджо"],clubs:["Vicenza","Fiorentina","Juventus","AC Milan","Bologna","Inter Milan","Brescia"]},
 {name:"Ansu Fati",aliases:["ansu fati","фати","ансу фати"],clubs:["Barcelona","Brighton & Hove Albion","AS Monaco"]},
-{name:"Ruben Loftus-Cheek",aliases:["ruben loftus-cheek","loftus-cheek","loftus cheek","рубен лофтус чик","лофтус чик","лофтус-чек"],clubs:["Chelsea","Crystal Palace","Fulham","AC Milan"]},
+{name:"Ruben Loftus-Cheek",aliases:["ruben loftus-cheek","loftus-cheek","loftus cheek","рубен лофтус чик","лофтус чик","лофтус-чек","рубен лофтус чек","лофтус чек"],clubs:["Chelsea","Crystal Palace","Fulham","AC Milan"]},
 ];
 
 // Merge the latest registered 2026/27 squads into the career-history database.
