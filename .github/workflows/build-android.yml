@@ -58,12 +58,12 @@ jobs:
         working-directory: android
         run: ./gradlew --no-daemon assembleDebug assembleRelease bundleRelease
       - name: Sign release APK and AAB when private signing secrets are configured
-        if: \${{ secrets.RUSTORE_KEYSTORE_BASE64 != '' && secrets.RUSTORE_KEYSTORE_PASSWORD != '' && secrets.RUSTORE_KEY_ALIAS != '' && secrets.RUSTORE_KEY_PASSWORD != '' }}
+        if: ${{ secrets.RUSTORE_KEYSTORE_BASE64 != '' && secrets.RUSTORE_KEYSTORE_PASSWORD != '' && secrets.RUSTORE_KEY_ALIAS != '' && secrets.RUSTORE_KEY_PASSWORD != '' }}
         env:
-          RUSTORE_KEYSTORE_BASE64: \${{ secrets.RUSTORE_KEYSTORE_BASE64 }}
-          RUSTORE_KEYSTORE_PASSWORD: \${{ secrets.RUSTORE_KEYSTORE_PASSWORD }}
-          RUSTORE_KEY_ALIAS: \${{ secrets.RUSTORE_KEY_ALIAS }}
-          RUSTORE_KEY_PASSWORD: \${{ secrets.RUSTORE_KEY_PASSWORD }}
+          RUSTORE_KEYSTORE_BASE64: ${{ secrets.RUSTORE_KEYSTORE_BASE64 }}
+          RUSTORE_KEYSTORE_PASSWORD: ${{ secrets.RUSTORE_KEYSTORE_PASSWORD }}
+          RUSTORE_KEY_ALIAS: ${{ secrets.RUSTORE_KEY_ALIAS }}
+          RUSTORE_KEY_PASSWORD: ${{ secrets.RUSTORE_KEY_PASSWORD }}
         run: |
           mkdir -p release
           echo "$RUSTORE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/club-guess-upload.jks"
