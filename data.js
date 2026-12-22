@@ -125,7 +125,7 @@ window.CLUB_GUESS_DATA = [
 {name:"Christian Vieri",aliases:["виери","vieri"],clubs:["Inter Milan","Juventus","AC Milan","Atlético Madrid"]},
 {name:"Denzel Dumfries",aliases:["думфрис","dumfries"],clubs:["Inter Milan","PSV"]},
 {name:"Ivan Rakitić",aliases:["ракич","ракиц","rakitic"],clubs:["Barcelona","Sevilla","Schalke 04"]},
-{name:"Ivan Perišić",aliases:["перишич","perisic"],clubs:["Inter Milan","Bayern Munich","Tottenham Hotspur"]},
+{name:"Ivan Perišić",aliases:["перишич","перешич","perisic"],clubs:["Inter Milan","Bayern Munich","Tottenham Hotspur"]},
 {name:"Marcelo",aliases:["марсело","marcelo"],clubs:["Real Madrid","Olympiacos"]},
 {name:"Roberto Carlos",aliases:["роберто карлос","roberto carlos"],clubs:["Real Madrid","Fenerbahçe","Inter Milan"]},
 {name:"Iker Casillas",aliases:["касильяс","casillas"],clubs:["Real Madrid","Porto"]},
