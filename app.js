@@ -615,14 +615,14 @@ function submitChoice(player) {
 function findExampleAnswer() {
   let best=null;
   for(const player of data) {
-    const points=scorePlayer(player,match.clubs).points;
-    if(points>0&&(!best||points>best.points)) best={player,points};
+    const result=scorePlayer(player,match.clubs);
+    if(result.points>0&&(!best||result.points>best.points)) best={player,points:result.points,matches:result.matches};
     if(best?.points===3) break;
   }
   return best;
 }
 function pointsWord(number) {
-  return number===1?"очко":number<5?"очка":"очков";
+  return number===1?"очко":number>=2&&number<=4?"очка":"очков";
 }
 function settleBots() {
   if(!match.bots.length) return;
