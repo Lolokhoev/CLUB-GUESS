@@ -144,6 +144,18 @@ window.CLUB_GUESS_DATA = [
 {name:"Dennis Bergkamp",aliases:["бергкамп","bergkamp"],clubs:["Arsenal","Inter Milan","Ajax"]},
 {name:"Marc Overmars",aliases:["овер मारс","overmars"],clubs:["Arsenal","Barcelona","Ajax"]},
 {name:"Florian Wirtz",aliases:["флориан вирц","вирц","wirtz"],clubs:["FC Cologne","Bayer Leverkusen","Liverpool"]},
+{name:"Harry Kane",aliases:["harry kane","харри кейн","кейн","harry"],clubs:["Tottenham Hotspur","Bayern Munich"]},
+{name:"Paolo Maldini",aliases:["paolo maldini","паоло мальдини","мальдини"],clubs:["AC Milan"]},
+{name:"Xavi",aliases:["xavi hernandez","шави","хави"],clubs:["Barcelona","Al Sadd"]},
+{name:"Andrés Iniesta",aliases:["andres iniesta","андрес иньеста","иньеста"],clubs:["Barcelona","Vissel Kobe","Emirates Club"]},
+{name:"Steven Gerrard",aliases:["steven gerrard","стивен джеррард","джеррард"],clubs:["Liverpool","LA Galaxy"]},
+{name:"Paul Scholes",aliases:["paul scholes","пол сколз","сколз"],clubs:["Manchester United"]},
+{name:"Ryan Giggs",aliases:["ryan giggs","райан гиггз","гиггз"],clubs:["Manchester United"]},
+{name:"Francesco Totti",aliases:["francesco totti","франческо тотти","тотти"],clubs:["Roma"]},
+{name:"Oliver Kahn",aliases:["oliver kahn","оливер кан","кан"],clubs:["Bayern Munich","Karlsruher SC"]},
+{name:"Alessandro Nesta",aliases:["alessandro nesta","алессандро нестa","неста"],clubs:["Lazio","AC Milan"]},
+{name:"Bastian Schweinsteiger",aliases:["bastian schweinsteiger","бастиан швайнштайгер","швайнштайгер"],clubs:["Bayern Munich","Manchester United","Chicago Fire"]},
+{name:"Roberto Baggio",aliases:["roberto baggio","роберто баггио","баджо"],clubs:["Juventus","AC Milan","Inter Milan","Bologna"]},
 ];
 
 // Merge the latest registered 2026/27 squads into the career-history database.
