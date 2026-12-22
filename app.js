@@ -719,12 +719,12 @@ function endRound(timeout=false,fromAnswer=false) {
     const solution=settings.mode==="choice"?match.choiceCorrectPlayer:null;
     const example=solution?{player:solution,points:scorePlayer(solution,match.clubs).points}:findExampleAnswer();
     $("feedback").className="feedback";
-    $("feedback").textContent="Время вышло. Ты не использовал свою попытку.";
+    $("feedback").textContent="Время вышло. Раунд завершён.";
     $("answerReveal").innerHTML=example
       ? "Например, подходил <b>"+escapeHtml(example.player.russianName||example.player.name)+"</b> — "+example.points+" "+pointsWord(example.points)+"."
       : "Для этой комбинации пока нет подходящего игрока в базе.";
     $("answerReveal").hidden=false;
-    $("roundHint").textContent="Время закончилось. В следующем раунде будет новая комбинация клубов.";
+    $("roundHint").textContent="Время закончилось. Ошибок: "+match.wrongGuesses+". Следующий раунд начнётся автоматически.";
   } else if(!match.answerSubmitted) {
     $("feedback").textContent="Раунд завершён.";
   }
