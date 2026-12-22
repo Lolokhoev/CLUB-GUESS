@@ -779,7 +779,7 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 refreshHome();
-if ("serviceWorker" in navigator && location.protocol !== "file:") {
+if ("serviceWorker" in navigator && location.protocol === "https:" && location.hostname === "lolokhoev.github.io") {
   window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
 }
 })();
