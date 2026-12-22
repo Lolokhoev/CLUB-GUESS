@@ -107,4 +107,6 @@ assertCareer("Ronaldinho",["Grêmio","Paris Saint-Germain","Barcelona","AC Milan
 assertCareer("Alessandro Nesta",["Lazio","AC Milan","Montreal Impact"]);
 assertCareer("Roberto Baggio",["Vicenza","Fiorentina","Juventus","AC Milan","Bologna","Inter Milan","Brescia"]);
 assertCareer("Mario Götze",["Borussia Dortmund","Bayern Munich","PSV","Eintracht Frankfurt"]);
-assertCareer("Erling Haaland",["Bryne","Molde","Red Bull Salzburg","Borussia Dortmund","Manchester City"]);\nconsole.log("PASS: " + players.length + " players, " + clubs.size + " clubs, career fixes and Russian names verified.");
+assertCareer("Ivan Perišić",["Hajduk Split","KSV Roeselare","Club Brugge","Borussia Dortmund","Wolfsburg","Inter Milan","Bayern Munich","Tottenham Hotspur","PSV"]);
+assertCareer("Erling Haaland",["Bryne","Molde","Red Bull Salzburg","Borussia Dortmund","Manchester City"]);
+console.log("PASS: " + players.length + " players, " + clubs.size + " clubs, career fixes and Russian names verified.");
