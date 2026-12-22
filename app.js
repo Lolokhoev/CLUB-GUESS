@@ -592,22 +592,20 @@ function submitChoice(player) {
   if(!result.accepted) return;
   match.answerPlayer=player.name;
   match.totalAnswers+=1;
-  match.answerCorrect=result.points>0;
+  match.answerCorrect=result.basePoints>0;
   match.answerPoints=result.points;
   match.answerMatches=result.matches;
-  if(result.points>0) {
-    match.me+=result.points;
-    match.correctAnswers+=1;
-  }
-  setAnswerFeedback(player,result.points>0,result.points,result.matches);
+  if(result.basePoints>0) match.correctAnswers+=1;
+  if(result.points>0) match.me+=result.points;
+  setAnswerFeedback(player,result.basePoints>0,result.points,result.matches,result.basePoints,result.hintsUsed);
   document.querySelectorAll(".choice-player").forEach(button=>{
     button.disabled=true;
     const candidate=data[Number(button.dataset.choiceIndex)];
     if(candidate===match.choiceCorrectPlayer) button.classList.add("correct");
     else if(candidate===player) button.classList.add("incorrect");
   });
-  $("leaderStatus").textContent=result.points>0?"ОТВЕТ ПРИНЯТ":"ОТВЕТ НЕВЕРНЫЙ";
-  $("roundHint").textContent=result.points>0?"За ответ начислено "+result.points+" "+pointsWord(result.points)+".":"Попытка использована. В следующем раунде будет новый вопрос.";
+  $("leaderStatus").textContent=result.basePoints>0?"ОТВЕТ ПРИНЯТ":"ОТВЕТ НЕВЕРНЫЙ";
+  $("roundHint").textContent=result.basePoints>0?"Начислено "+result.points+" "+pointsWord(result.points)+".":"Попытка использована. В следующем раунде будет новый вопрос.";
   $("nextButton").disabled=false;
   renderScoreboard();
   endRound(false,true);
