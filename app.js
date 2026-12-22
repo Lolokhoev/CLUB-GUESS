@@ -756,6 +756,18 @@ $("profileButton").addEventListener("click", editProfile);
 $("saveProfile").addEventListener("click", saveProfile);
 $("profileDialog").addEventListener("click", e => { if (e.target === $("profileDialog")) $("profileDialog").close(); });
 $("profileDialog").querySelector(".dialog-close").addEventListener("click", () => $("profileDialog").close());
+$("createOnlineRoom").addEventListener("click",createOnlineRoom);
+$("joinOnlineRoom").addEventListener("click",joinOnlineRoom);
+$("leaveOnlineRoom").addEventListener("click",leaveOnlineRoom);
+$("copyOnlineRoomCode").addEventListener("click",copyOnlineRoomCode);
+$("onlineRoomCode").addEventListener("input",event=>{
+  event.target.value=event.target.value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,8);
+});
+window.addEventListener("club-guess-online-ready",event=>{
+  const detail=event.detail||{};
+  $("onlineControls").hidden=!detail.configured;
+  setOnlineStatus(detail.message||"Состояние онлайн-комнат неизвестно.",!detail.configured);
+});
 document.addEventListener("visibilitychange", () => {
   // Timers pause when the app is backgrounded to avoid unfairly consuming the round.
   if (!match || match.ended) return;
