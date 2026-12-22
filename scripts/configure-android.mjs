@@ -11,8 +11,8 @@ const variablesFile=path.join(androidDir,"variables.gradle");
 let variables=await readFile(variablesFile,"utf8");
 variables=variables
   .replace(/minSdkVersion\s*=\s*\d+/,"minSdkVersion = 26")
-  .replace(/compileSdkVersion\s*=\s*\d+/,"compileSdkVersion = 37")
-  .replace(/targetSdkVersion\s*=\s*\d+/,"targetSdkVersion = 37");
+  .replace(/compileSdkVersion\s*=\s*\d+/,"compileSdkVersion = 36")
+  .replace(/targetSdkVersion\s*=\s*\d+/,"targetSdkVersion = 36");
 await writeFile(variablesFile,variables,"utf8");
 
 const gradleFile=path.join(appDir,"build.gradle");
