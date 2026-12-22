@@ -8,6 +8,7 @@ let save = loadSave();
 let settings = { mode: "bots", rounds: 10, difficulty: "easy" };
 let match = null;
 let timerId = null;
+let onlineSession = { code: null, uid: null, hostUid: null, room: null, unsubscribe: null };
 
 function loadSave() {
   try {
@@ -198,6 +199,129 @@ function refreshHome() {
       const last = dates[dates.length-1].split("-").reverse().join(".");
       $("dataUpdatedLabel").textContent = first === last ? "СОСТАВЫ: " + first : "СОСТАВЫ: " + first + "–" + last;
     }
+  }
+}
+function setOnlineStatus(message,isError=false) {
+  $("onlineStatus").textContent=message;
+  $("onlineStatus").classList.toggle("error-text",Boolean(isError));
+}
+function renderOnlineRoom(room) {
+  onlineSession.room=room;
+  if (!room) {
+    $("onlineLobby").hidden=true;
+    $("onlineControls").hidden=!(window.CLUB_GUESS_ONLINE && window.CLUB_GUESS_ONLINE.enabled);
+    setOnlineStatus("Комната закрыта или больше не существует.",true);
+    onlineSession.code=null;
+    return;
+  }
+  const players=Object.values(room.players||{});
+  $("onlineRoomCodeDisplay").textContent=room.code||onlineSession.code||"--------";
+  $("onlineRoomCode").value=room.code||onlineSession.code||"";
+  $("onlinePlayerCount").textContent=players.length+" / "+Number(room.maxPlayers||4);
+  $("onlinePlayers").innerHTML=players.map(player=>{
+    const host=player.uid===room.hostUid;
+    const team=Number(room.maxPlayers)===8 ? " · Команда "+(player.team==="B" ? "B" : "A") : "";
+    return '<div class="online-player"><span class="online-player-avatar">'+escapeHtml((player.nickname||"И").slice(0,1).toUpperCase())+'</span><span class="online-player-name">'+escapeHtml(player.nickname||"Игрок")+(host ? ' <b class="host-tag">ХОСТ</b>' : '')+'<small>'+ (player.online===false ? "Не в сети" : "В комнате") + escapeHtml(team) +'</small></span><span class="online-player-check">✓</span></div>';
+  }).join("");
+  $("onlineLobby").hidden=false;
+  $("onlineControls").hidden=true;
+  const host=onlineSession.uid===room.hostUid;
+  setOnlineStatus(host
+    ? "Комната создана. Отправь код друзьям. Ты — организатор."
+    : "Ты в комнате. Ожидай остальных участников.");
+}
+function watchOnlineRoom(code) {
+  if (onlineSession.unsubscribe) onlineSession.unsubscribe();
+  const api=window.CLUB_GUESS_ONLINE;
+  onlineSession.unsubscribe=api.watchRoom(code,room=>{
+    if (room) renderOnlineRoom(room);
+    else renderOnlineRoom(null);
+  },error=>{
+    setOnlineStatus("Ошибка чтения комнаты: "+(error.message||"проверь правила базы данных."),true);
+  });
+}
+async function createOnlineRoom() {
+  const api=window.CLUB_GUESS_ONLINE;
+  if (!api || !api.enabled) {
+    setOnlineStatus("Сначала подключи Firebase Web App config.",true);
+    return;
+  }
+  $("createOnlineRoom").disabled=true;
+  setOnlineStatus("Создаю приватную комнату…");
+  try {
+    const result=await api.createRoom({
+      nickname:save.nickname,
+      maxPlayers:Number($("onlineMaxPlayers").value||4)
+    });
+    onlineSession.code=result.code;
+    onlineSession.uid=result.uid;
+    onlineSession.hostUid=result.hostUid;
+    $("onlineRoomCode").value=result.code;
+    watchOnlineRoom(result.code);
+    setOnlineStatus("Комната создана. Код можно отправить друзьям.");
+  } catch(error) {
+    setOnlineStatus(error.message||"Не удалось создать комнату.",true);
+  } finally {
+    $("createOnlineRoom").disabled=false;
+  }
+}
+async function joinOnlineRoom() {
+  const api=window.CLUB_GUESS_ONLINE;
+  if (!api || !api.enabled) {
+    setOnlineStatus("Сначала подключи Firebase Web App config.",true);
+    return;
+  }
+  $("joinOnlineRoom").disabled=true;
+  setOnlineStatus("Ищу комнату…");
+  try {
+    const result=await api.joinRoom({
+      code:$("onlineRoomCode").value,
+      nickname:save.nickname
+    });
+    onlineSession.code=result.code;
+    onlineSession.uid=result.uid;
+    onlineSession.hostUid=result.hostUid;
+    watchOnlineRoom(result.code);
+    setOnlineStatus("Подключено к комнате.");
+  } catch(error) {
+    setOnlineStatus(error.message||"Не удалось войти в комнату.",true);
+  } finally {
+    $("joinOnlineRoom").disabled=false;
+  }
+}
+async function leaveOnlineRoom() {
+  const api=window.CLUB_GUESS_ONLINE;
+  if (!api || !onlineSession.code) return;
+  $("leaveOnlineRoom").disabled=true;
+  try {
+    if (onlineSession.unsubscribe) onlineSession.unsubscribe();
+    await api.leaveRoom({
+      code:onlineSession.code,
+      uid:onlineSession.uid,
+      hostUid:onlineSession.hostUid
+    });
+    onlineSession={code:null,uid:null,hostUid:null,room:null,unsubscribe:null};
+    $("onlineLobby").hidden=true;
+    $("onlineControls").hidden=false;
+    setOnlineStatus("Ты покинул комнату. Можно создать новую или войти по коду.");
+  } catch(error) {
+    setOnlineStatus(error.message||"Не удалось покинуть комнату.",true);
+  } finally {
+    $("leaveOnlineRoom").disabled=false;
+  }
+}
+async function copyOnlineRoomCode() {
+  const code=onlineSession.code||$("onlineRoomCodeDisplay").textContent;
+  if (!code || code==="--------") return;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(code);
+      setOnlineStatus("Код комнаты скопирован: "+code);
+    } else {
+      window.prompt("Скопируй код комнаты:",code);
+    }
+  } catch {
+    window.prompt("Скопируй код комнаты:",code);
   }
 }
 function setMode(mode) {
