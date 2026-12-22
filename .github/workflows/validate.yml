@@ -19,7 +19,12 @@ jobs:
         run: |
           node --check app.js
           node --check data.js
+          node --check teams.js
+          node --check roster.js
           node --check sw.js
           node --check test-data.mjs
-      - name: Validate football dataset
+          node --check test-roster.mjs
+      - name: Validate curated career dataset
         run: node test-data.mjs
+      - name: Validate current 2026/27 squads and crests
+        run: node test-roster.mjs
