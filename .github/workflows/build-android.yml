@@ -57,32 +57,25 @@ jobs:
       - name: Build debug APK, release APK and AAB
         working-directory: android
         run: ./gradlew --no-daemon assembleDebug assembleRelease bundleRelease
-      - name: Sign release APK and AAB when private signing secrets are configured
-        if: ${{ secrets.RUSTORE_KEYSTORE_BASE64 != '' && secrets.RUSTORE_KEYSTORE_PASSWORD != '' && secrets.RUSTORE_KEY_ALIAS != '' && secrets.RUSTORE_KEY_PASSWORD != '' }}
+      - name: Sign release APK when private signing secrets are configured
+        if: ${{ secrets.RUSTORE_APK_KEYSTORE_BASE64 != '' && secrets.RUSTORE_APK_KEYSTORE_PASSWORD != '' && secrets.RUSTORE_APK_KEY_ALIAS != '' && secrets.RUSTORE_APK_KEY_PASSWORD != '' }}
         env:
-          RUSTORE_KEYSTORE_BASE64: ${{ secrets.RUSTORE_KEYSTORE_BASE64 }}
-          RUSTORE_KEYSTORE_PASSWORD: ${{ secrets.RUSTORE_KEYSTORE_PASSWORD }}
-          RUSTORE_KEY_ALIAS: ${{ secrets.RUSTORE_KEY_ALIAS }}
-          RUSTORE_KEY_PASSWORD: ${{ secrets.RUSTORE_KEY_PASSWORD }}
+          RUSTORE_APK_KEYSTORE_BASE64: ${{ secrets.RUSTORE_APK_KEYSTORE_BASE64 }}
+          RUSTORE_APK_KEYSTORE_PASSWORD: ${{ secrets.RUSTORE_APK_KEYSTORE_PASSWORD }}
+          RUSTORE_APK_KEY_ALIAS: ${{ secrets.RUSTORE_APK_KEY_ALIAS }}
+          RUSTORE_APK_KEY_PASSWORD: ${{ secrets.RUSTORE_APK_KEY_PASSWORD }}
         run: |
           mkdir -p release
-          echo "$RUSTORE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/club-guess-upload.jks"
+          echo "$RUSTORE_APK_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/club-guess-upload.jks"
           APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
           "$APKSIGNER" sign \
             --ks "$RUNNER_TEMP/club-guess-upload.jks" \
-            --ks-key-alias "$RUSTORE_KEY_ALIAS" \
-            --ks-pass env:RUSTORE_KEYSTORE_PASSWORD \
-            --key-pass env:RUSTORE_KEY_PASSWORD \
+            --ks-key-alias "$RUSTORE_APK_KEY_ALIAS" \
+            --ks-pass env:RUSTORE_APK_KEYSTORE_PASSWORD \
+            --key-pass env:RUSTORE_APK_KEY_PASSWORD \
             --out release/CLUB-GUESS-1.0.0-signed.apk \
             android/app/build/outputs/apk/release/app-release-unsigned.apk
           "$APKSIGNER" verify --verbose release/CLUB-GUESS-1.0.0-signed.apk
-          jarsigner -keystore "$RUNNER_TEMP/club-guess-upload.jks" \
-            -storepass:env RUSTORE_KEYSTORE_PASSWORD \
-            -keypass:env RUSTORE_KEY_PASSWORD \
-            -signedjar release/CLUB-GUESS-1.0.0-signed.aab \
-            android/app/build/outputs/bundle/release/app-release.aab \
-            "$RUSTORE_KEY_ALIAS"
-          jarsigner -verify release/CLUB-GUESS-1.0.0-signed.aab
           rm -f "$RUNNER_TEMP/club-guess-upload.jks"
       - name: Collect install and store build artifacts
         run: |
