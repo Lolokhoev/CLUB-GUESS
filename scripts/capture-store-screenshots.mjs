@@ -96,11 +96,13 @@ try {
 
   await page.locator('.nav-item[data-nav="settingsScreen"]').click();
   await page.locator('[data-theme-choice="light"]').click();
+  await page.waitForTimeout(350);
   const theme=await page.evaluate(()=>document.body.dataset.theme);
   if(theme!=="light") throw new Error("Light theme did not activate.");
   await page.screenshot({path:path.join(shotsDir,"08-light-theme-settings.png")});
 
   await page.locator('[data-theme-choice="dark"]').click();
+  await page.waitForTimeout(350);
   const darkTheme=await page.evaluate(()=>document.body.dataset.theme);
   if(darkTheme!=="dark") throw new Error("Dark theme did not activate.");
 
@@ -109,6 +111,7 @@ try {
   await page.locator('[data-mode="choice"]').click();
   await page.locator("#launchMatchButton").click();
   if(await page.locator("#choiceOptions .choice-player").count()!==4) throw new Error("Four-choice mode must show exactly four players.");
+  await page.screenshot({path:path.join(shotsDir,"09-four-choice-mode.png")});
   await page.locator("#choiceOptions .choice-player").first().click();
   const choiceLocked=await page.evaluate(()=>window.CLUB_GUESS_DEBUG.getMatch().answerSubmitted);
   if(!choiceLocked || !(await page.locator("#nextButton").isEnabled())) throw new Error("Four-choice answer did not consume the attempt.");
