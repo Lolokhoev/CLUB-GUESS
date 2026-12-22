@@ -21,16 +21,13 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - name: Install Android 17 SDK
+      - name: Install Android 16 SDK
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME"
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
           if [ -z "$SDKMANAGER" ]; then echo "sdkmanager was not found in Android SDK"; exit 1; fi
-          "$SDKMANAGER" "cmdline-tools;latest"
-          SDKMANAGER_LATEST="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
-          echo "Using SDK manager: $SDKMANAGER_LATEST"
-          yes | "$SDKMANAGER_LATEST" --licenses
-          "$SDKMANAGER_LATEST" "platforms;android-37" "build-tools;37.0.0" "platform-tools"
+          yes | "$SDKMANAGER" --licenses
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
       - name: Install JavaScript dependencies
         run: npm install --no-audit --no-fund
       - name: Run game and data tests
