@@ -259,44 +259,119 @@ function pickClubs() {
   }
   return shuffle(allClubs).slice(0, 3);
 }
+function imageFallbacks(root) {
+  if (!root) return;
+  root.querySelectorAll("img[data-fallback]").forEach(img=>{
+    img.addEventListener("error",()=>{
+      img.hidden=true;
+      if (img.nextElementSibling) img.nextElementSibling.hidden=false;
+    },{once:true});
+  });
+}
+function renderClubTile(club,index) {
+  const team=getTeamByClubName(club);
+  const color=/^[0-9a-f]{6}$/i.test(team?.color||"") ? "#"+team.color : "#26384f";
+  const logo=team?.logo||"";
+  let badge="";
+  if (logo) {
+    badge='<img class="club-logo" data-fallback src="'+escapeHtml(logo)+'" alt="" loading="eager"><span class="club-badge fallback-badge" hidden>'+escapeHtml(initials(club))+'</span>';
+  } else {
+    badge='<span class="club-badge">'+escapeHtml(initials(club))+'</span>';
+  }
+  return '<article class="club" style="--club-color:'+color+'"><span class="club-index">КЛУБ 0'+(index+1)+'</span><span class="club-emblem">'+badge+'</span><b class="club-name">'+escapeHtml(club)+'</b></article>';
+}
+function showSuggestions(query) {
+  const panel=$("playerSuggestions");
+  if (!match || match.ended || settings.mode==="choice" || normalize(query).length<2) {
+    panel.hidden=true; panel.innerHTML=""; return;
+  }
+  const key=normalize(query);
+  const found=searchPlayers(query,8).filter(player=>!match.guessed.has(player.name));
+  if (!found.length) {
+    panel.innerHTML='<div class="suggestion-empty">Ничего не найдено. Попробуй другую часть имени.</div>';
+    panel.hidden=false; return;
+  }
+  panel.innerHTML=found.map(player=>{
+    const index=data.indexOf(player);
+    const team=getTeamByClubName(player.currentClub||"");
+    const logo=player.currentClubLogo || team?.logo || "";
+    const emblem=logo
+      ? '<img data-fallback src="'+escapeHtml(logo)+'" alt="" loading="lazy"><span class="suggestion-fallback" hidden>'+escapeHtml(initials(player.currentClub||""))+'</span>'
+      : '<span class="suggestion-fallback">'+escapeHtml(initials(player.currentClub||""))+'</span>';
+    const detail=[player.currentClub,player.position ? positionRu(player.position) : ""].filter(Boolean).join(" · ") || "Футболист";
+    return '<button type="button" class="player-suggestion" data-player-index="'+index+'"><span class="suggestion-emblem">'+emblem+'</span><span class="suggestion-copy"><strong>'+escapeHtml(player.russianName||player.name)+'</strong><small>'+escapeHtml(player.name)+' · '+escapeHtml(detail)+'</small></span><span class="suggestion-arrow">↗</span></button>';
+  }).join("");
+  panel.hidden=false;
+  imageFallbacks(panel);
+}
+function positionRu(position) {
+  return ({Goalkeeper:"Вратарь",Defender:"Защитник",Midfielder:"Полузащитник",Forward:"Нападающий"})[position] || position || "";
+}
+function buildChoiceOptions() {
+  const valid=data.filter(player=>player.clubs.some(club=>match.clubs.includes(club)));
+  const invalid=data.filter(player=>!player.clubs.some(club=>match.clubs.includes(club)));
+  if (!valid.length || invalid.length<3) {
+    $("choicePrompt").textContent="Не удалось подготовить варианты. Попробуй следующий раунд.";
+    $("choiceOptions").innerHTML="";
+    return;
+  }
+  const answer=valid[Math.floor(Math.random()*valid.length)];
+  match.choiceCorrectPlayer=answer;
+  const options=shuffle([answer,...shuffle(invalid).slice(0,3)]);
+  $("choicePrompt").textContent="Кто из этих футболистов выступал хотя бы за один из показанных клубов?";
+  $("choiceOptions").innerHTML=options.map((player,index)=>{
+    const subtitle=[player.name,positionRu(player.position)].filter(Boolean).join(" · ");
+    return '<button type="button" class="choice-player" data-choice-index="'+data.indexOf(player)+'"><span class="choice-player-number">0'+(index+1)+'</span><span class="choice-player-name">'+escapeHtml(player.russianName||player.name)+'</span><small>'+escapeHtml(subtitle)+'</small></button>';
+  }).join("");
+}
 function beginRound() {
   stopTimer();
-  match.seconds = 15;
-  match.clubs = pickClubs();
-  match.guessed = new Set();
-  match.roundScore = 0;
-  match.roundGuesses = [];
-  match.ended = false;
-  match.revealed = false;
-  $("roundNumber").textContent = `РАУНД ${match.round} / ${match.totalRounds}`;
-  $("timerValue").textContent = "15";
+  match.roundDuration=settings.difficulty==="easy" ? 25 : settings.difficulty==="hard" ? 10 : 15;
+  match.seconds=match.roundDuration;
+  match.clubs=pickClubs();
+  match.guessed=new Set();
+  match.roundScore=0;
+  match.roundGuesses=[];
+  match.ended=false;
+  match.choiceCorrectPlayer=null;
+  match.choiceAnswered=false;
+  $("roundNumber").textContent="РАУНД "+match.round+" / "+match.totalRounds;
+  $("timerValue").textContent=String(match.roundDuration);
   $("timer").classList.remove("warning");
-  $("progressBar").style.width = `${((match.round - 1) / match.totalRounds) * 100}%`;
-  $("clubs").innerHTML = match.clubs.map((club, i) => `
-    <article class="club"><span class="club-index">CLUB 0${i + 1}</span><span class="club-badge">${escapeHtml(initials(club))}</span><b class="club-name">${escapeHtml(club)}</b></article>`).join("");
-  $("answerInput").value = "";
-  $("answerInput").disabled = false;
-  $("answerButton").disabled = false;
-  $("nextButton").disabled = true;
-  $("nextButton").textContent = match.round === match.totalRounds ? "Итоги матча →" : "Следующий раунд →";
-  $("feedback").className = "feedback";
-  $("feedback").textContent = "За одного совпавшего клуба — 1 очко, за два — 2, за три — 3.";
-  $("guesses").innerHTML = "";
-  $("roundHint").textContent = "Можно назвать несколько разных игроков за раунд.";
-  $("leaderStatus").textContent = "ИГРА ИДЁТ";
+  $("progressBar").style.width=((match.round-1)/match.totalRounds*100)+"%";
+  $("clubs").innerHTML=match.clubs.map(renderClubTile).join("");
+  imageFallbacks($("clubs"));
+  $("answerInput").value="";
+  $("answerInput").disabled=false;
+  $("answerButton").disabled=false;
+  $("nextButton").disabled=true;
+  $("nextButton").textContent=match.round===match.totalRounds ? "Итоги матча →" : "Следующий раунд →";
+  $("feedback").className="feedback";
+  $("feedback").textContent="За одного совпавшего клуба — 1 очко, за два — 2, за три — 3.";
+  $("guesses").innerHTML="";
+  $("playerSuggestions").hidden=true;
+  $("playerSuggestions").innerHTML="";
+  $("freeAnswerPanel").hidden=settings.mode==="choice";
+  $("choicePanel").hidden=settings.mode!=="choice";
+  if (settings.mode==="choice") buildChoiceOptions();
+  $("roundHint").textContent=settings.mode==="choice"
+    ? "Просто нажми на одного из четырёх игроков."
+    : "Введи первые буквы имени по-русски или по-английски и выбери игрока.";
+  $("leaderStatus").textContent=settings.mode==="choice" ? "ВЫБОР ИЗ 4" : "ИГРА ИДЁТ";
   renderScoreboard();
   startTimer();
-  $("answerInput").focus({ preventScroll: true });
+  if (settings.mode!=="choice") $("answerInput").focus({preventScroll:true});
 }
 function startTimer() {
-  timerId = window.setInterval(() => {
+  timerId=window.setInterval(()=>{
     if (!match || match.ended) return;
-    match.seconds -= 1;
-    $("timerValue").textContent = String(Math.max(0, match.seconds));
-    $("progressBar").style.width = `${((match.round - 1 + (15 - match.seconds) / 15) / match.totalRounds) * 100}%`;
-    if (match.seconds <= 5) $("timer").classList.add("warning");
-    if (match.seconds <= 0) endRound();
-  }, 1000);
+    match.seconds-=1;
+    $("timerValue").textContent=String(Math.max(0,match.seconds));
+    const elapsed=match.roundDuration-match.seconds;
+    $("progressBar").style.width=((match.round-1+elapsed/match.roundDuration)/match.totalRounds*100)+"%";
+    if (match.seconds<=5) $("timer").classList.add("warning");
+    if (match.seconds<=0) endRound();
+  },1000);
 }
 function stopTimer() {
   if (timerId !== null) {
