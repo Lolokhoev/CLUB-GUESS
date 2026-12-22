@@ -19,3 +19,7 @@ This initial release is not an online multiplayer service. Private rooms, real-t
 
 ## Run locally
 Open `index.html` through a local static web server. For deployment, publish the repository as a static site using a hosting provider that supports HTTPS.
+
+
+## Local team mode
+The current browser version includes a simulated 4-vs-4 team match: the user and three virtual teammates play against four virtual opponents. It is local simulation only and does not connect remote users. Real private rooms, team matchmaking, synchronized rounds, persistent accounts, anti-cheat, and global leaderboards require a live backend.
