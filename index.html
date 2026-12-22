@@ -1,99 +1,224 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" data-theme="dark">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#101522">
-<meta name="description" content="CLUB GUESS — футбольная викторина. Угадай игроков по клубам.">
-<title>CLUB GUESS</title>
-<link rel="icon" href="./icon.svg" type="image/svg+xml">
-<link rel="manifest" href="./manifest.webmanifest">
-<link rel="stylesheet" href="./styles.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101722">
+  <meta name="description" content="CLUB GUESS — футбольная викторина. Угадай одного игрока по трём клубам.">
+  <meta name="color-scheme" content="dark light">
+  <title>CLUB GUESS — Футбольная викторина</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
 </head>
-<body>
-<div class="app">
-<header class="topbar">
-  <button class="brand" id="homeBrand" aria-label="На главную"><span class="brand-mark">CG</span><span>CLUB<span class="brand-light">GUESS</span></span></button>
-  <div class="top-actions"><span class="profile-name" id="profileName">Игрок</span><button class="avatar" id="profileButton" aria-label="Профиль">И</button></div>
-</header>
-<main>
-<section id="homeScreen" class="screen">
-  <section class="hero">
-    <div class="hero-copy"><div class="eyebrow"><i></i> FOOTBALL TRIVIA</div>
-      <h1>Три клуба.<br><em>Один игрок.</em></h1>
-      <p>Проверь свою футбольную память. Находи игроков, которые выступали за показанные клубы, и набирай очки.</p>
-      <button class="primary" id="startButton">Начать матч <span>↗</span></button>
-      <div class="hero-note">15 секунд на раунд · Без регистрации</div>
-    </div>
-    <div class="hero-graphic" aria-hidden="true"><div class="ring r1"></div><div class="ring r2"></div><div class="ball">⚽</div><span class="float-label l1">CLUB 01</span><span class="float-label l2">CLUB 02</span><span class="float-label l3">CLUB 03</span><div class="graphic-caption">THINK FAST<br><b>PLAY SMART</b></div></div>
-  </section>
-  <div class="section-title"><div><span class="eyebrow muted">GAME SETUP</span><h2>Настрой матч</h2></div><span class="counter">01 / 03</span></div>
-  <div class="setup">
-    <article class="panel"><div class="panel-label">РЕЖИМ</div><h3>Как будешь играть?</h3>
-      <div class="choices" id="modeChoices">
-        <button class="choice selected" data-mode="bots"><span class="choice-symbol">⚔</span><span><b>Против ИИ</b><small>Соревнуйся с тремя соперниками</small></span><i>✓</i></button>
-        <button class="choice" data-mode="solo"><span class="choice-symbol">◎</span><span><b>Тренировка</b><small>Играй в своём темпе и улучшай результат</small></span><i>✓</i></button>
-        <button class="choice" data-mode="teams"><span class="choice-symbol">♟</span><span><b>Командный матч 4×4</b><small>Ты и три партнёра против команды ИИ</small></span><i>✓</i></button>
-        <button class="choice" data-mode="choice"><span class="choice-symbol">▦</span><span><b>Выбор из 4 вариантов</b><small>Никакого набора имён — только нажатия</small></span><i>✓</i></button>
+<body data-theme="dark">
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="brand" id="homeBrand" aria-label="На главную">
+        <span class="brand-mark">CG</span>
+        <span class="brand-word">CLUB<span>GUESS</span></span>
+      </button>
+      <div class="topbar-right">
+        <span class="profile-name" id="profileName">Игрок</span>
+        <button class="icon-button avatar-button" id="profileButton" aria-label="Профиль"><span id="avatarLetter">И</span></button>
+        <button class="icon-button theme-top" id="themeToggleTop" aria-label="Переключить тему" title="Переключить тему"><span id="themeTopIcon">☼</span></button>
       </div>
-    </article>
-    <article class="panel"><div class="panel-label">ПАРАМЕТРЫ</div><h3>Длительность матча</h3>
-      <div class="segments" id="roundChoices"><button data-rounds="5">5</button><button class="on" data-rounds="10">10</button><button data-rounds="15">15</button></div>
-      <div class="rule"></div><div class="panel-label">СЛОЖНОСТЬ СОПЕРНИКОВ</div>
-      <div class="segments difficulty" id="difficultyChoices"><button class="on" data-difficulty="easy">Лёгкая</button><button data-difficulty="normal">Средняя</button><button data-difficulty="hard">Сложная</button></div>
-      <p class="hint">Лёгкая — 25 секунд, средняя — 15, сложная — 10. Подсказки и поиск по-русски доступны во всех уровнях.</p>
-      <p class="hint">Поиск игроков работает по русским и английским буквам.</p>
-    </article>
+    </header>
+
+    <main class="main-content">
+      <section id="homeScreen" class="screen" data-screen="homeScreen">
+        <div class="home-hero">
+          <div class="hero-copy">
+            <span class="eyebrow"><span class="eyebrow-dot"></span> FOOTBALL KNOWLEDGE GAME</span>
+            <h1>Три клуба.<br><em>Один ответ.</em></h1>
+            <p>Узнай футболиста по его футбольному пути. Чем больше показанных клубов он представлял, тем больше очков получишь.</p>
+            <div class="hero-actions">
+              <button class="primary-button" id="startButton">Начать игру <span>→</span></button>
+              <button class="quiet-button" id="openPlayButton">Настроить матч</button>
+            </div>
+            <div class="hero-footnote"><span>●</span> Один игрок на раунд <i></i> 1–3 очка за ответ</div>
+          </div>
+          <div class="hero-visual" aria-hidden="true">
+            <div class="visual-orbit orbit-outer"></div>
+            <div class="visual-orbit orbit-inner"></div>
+            <div class="visual-card visual-card-one"><span>01</span><b>3 CLUBS</b></div>
+            <div class="visual-card visual-card-two"><span>02</span><b>1 PLAYER</b></div>
+            <div class="visual-card visual-card-three"><span>03</span><b>3 POINTS</b></div>
+            <div class="visual-core"><span>CG</span><b>GUESS</b></div>
+            <div class="visual-caption">THINK<br><strong>FOOTBALL</strong></div>
+          </div>
+        </div>
+
+        <div class="home-section-heading">
+          <div><span class="section-kicker">ТВОЙ ПРОГРЕСС</span><h2>Личная статистика</h2></div>
+          <button class="text-link" data-nav="statsScreen">Все результаты <span>→</span></button>
+        </div>
+        <div class="stat-grid">
+          <article class="stat-card"><span class="stat-label">Личный рекорд</span><strong id="bestScore">0</strong><small>очков за матч</small></article>
+          <article class="stat-card"><span class="stat-label">Сыграно матчей</span><strong id="gamesPlayed">0</strong><small>всего</small></article>
+          <article class="stat-card"><span class="stat-label">Всего очков</span><strong id="totalPoints">0</strong><small>за все матчи</small></article>
+        </div>
+        <div class="home-section-heading recent-heading">
+          <div><span class="section-kicker">ПОСЛЕДНИЕ МАТЧИ</span><h2>История игр</h2></div>
+        </div>
+        <div class="history-list" id="homeHistory"><div class="empty-state">Здесь появятся результаты твоих матчей.</div></div>
+        <div class="data-note"><span class="note-icon">i</span><span>Футбольные составы сезона 2026/27. Данные в приложении обновлены в декабре 2026 года.</span><span id="dataUpdatedLabel">22.12.2026</span></div>
+      </section>
+
+      <section id="playScreen" class="screen" data-screen="playScreen" hidden>
+        <div class="page-heading">
+          <span class="section-kicker">ПОДГОТОВКА К МАТЧУ</span>
+          <h1>Выбери свой <em>режим</em></h1>
+          <p>Настрой игру перед стартом. В каждом раунде будет только один ответ.</p>
+        </div>
+        <div class="setup-layout">
+          <article class="setup-panel">
+            <div class="panel-heading"><span class="panel-index">01</span><div><h2>Режим игры</h2><p>Как хочешь играть?</p></div></div>
+            <div class="mode-grid" id="modeChoices">
+              <button class="mode-card selected" data-mode="bots" type="button">
+                <span class="mode-icon">⚔</span><span class="mode-copy"><b>Против ИИ</b><small>Соревнуйся с тремя соперниками</small></span><span class="mode-check">✓</span>
+              </button>
+              <button class="mode-card" data-mode="solo" type="button">
+                <span class="mode-icon">◎</span><span class="mode-copy"><b>Тренировка</b><small>Играй без соперников</small></span><span class="mode-check">✓</span>
+              </button>
+              <button class="mode-card" data-mode="teams" type="button">
+                <span class="mode-icon">♟</span><span class="mode-copy"><b>Командный 4×4</b><small>Ты и три партнёра против ИИ</small></span><span class="mode-check">✓</span>
+              </button>
+              <button class="mode-card" data-mode="choice" type="button">
+                <span class="mode-icon">▦</span><span class="mode-copy"><b>Варианты ответа</b><small>Выбери игрока из четырёх карточек</small></span><span class="mode-check">✓</span>
+              </button>
+            </div>
+          </article>
+          <article class="setup-panel settings-panel">
+            <div class="panel-heading"><span class="panel-index">02</span><div><h2>Параметры матча</h2><p>Выбери продолжительность и сложность</p></div></div>
+            <div class="setting-group">
+              <div class="setting-title"><b>Количество раундов</b><span>Выбери длину матча</span></div>
+              <div class="segmented-control" id="roundChoices">
+                <button data-rounds="5" type="button">5</button>
+                <button class="on" data-rounds="10" type="button">10</button>
+                <button data-rounds="15" type="button">15</button>
+              </div>
+            </div>
+            <div class="setting-divider"></div>
+            <div class="setting-group">
+              <div class="setting-title"><b>Сложность</b><span>Время на один ответ</span></div>
+              <div class="difficulty-grid" id="difficultyChoices">
+                <button class="difficulty-option on" data-difficulty="easy" type="button"><b>Лёгкая</b><small>25 секунд</small></button>
+                <button class="difficulty-option" data-difficulty="normal" type="button"><b>Средняя</b><small>15 секунд</small></button>
+                <button class="difficulty-option" data-difficulty="hard" type="button"><b>Сложная</b><small>10 секунд</small></button>
+              </div>
+            </div>
+            <div class="scoring-tip"><span>✦</span><div><b>Как начисляются очки?</b><p>1 совпавший клуб — 1 очко. 2 клуба — 2 очка. Все 3 клуба — 3 очка.</p></div></div>
+          </article>
+        </div>
+        <div class="launch-row"><span><b>Один ответ за раунд.</b> После выбора раунд завершается.</span><button class="primary-button launch-button" id="launchMatchButton">Запустить матч <span>→</span></button></div>
+      </section>
+
+      <section id="gameScreen" class="screen game-screen" data-screen="gameScreen" hidden>
+        <div class="game-topline">
+          <button class="back-button" id="exitButton"><span>←</span> В меню</button>
+          <span class="match-tag" id="modeTag">ПРОТИВ ИИ</span>
+          <span class="round-label" id="roundNumber">РАУНД 1 / 10</span>
+        </div>
+        <div class="game-title-row">
+          <div><span class="section-kicker">ОДНА ПОПЫТКА</span><h1>Кто этот <em>футболист?</em></h1><p>Назови одного игрока, который выступал за показанные клубы.</p></div>
+          <div class="timer" id="timer"><strong id="timerValue">25</strong><small>СЕК</small></div>
+        </div>
+        <div class="round-progress"><div id="progressBar"></div></div>
+        <div class="club-grid" id="clubs"></div>
+
+        <div class="answer-panel">
+          <div class="answer-header"><div><span class="section-kicker">ТВОЙ ОТВЕТ</span><h2>Введи имя футболиста</h2></div><span class="attempt-pill">1 попытка</span></div>
+          <div id="freeAnswerPanel">
+            <form id="answerForm" autocomplete="off">
+              <div class="input-wrap"><span class="input-search">⌕</span><input id="answerInput" type="text" maxlength="60" placeholder="Например, Роналду…" autocomplete="off" autocapitalize="words" aria-label="Имя футболиста"><button type="button" class="clear-input" id="clearAnswer" aria-label="Очистить">×</button></div>
+              <button class="submit-button" id="answerButton" type="submit">Ответить <span>→</span></button>
+            </form>
+            <div id="playerSuggestions" class="player-suggestions" hidden></div>
+            <p class="input-assist">Начни вводить имя на русском или английском и выбери футболиста из подсказок.</p>
+          </div>
+          <div id="choicePanel" hidden>
+            <p class="choice-prompt" id="choicePrompt">Выбери одного футболиста из четырёх вариантов.</p>
+            <div class="choice-options" id="choiceOptions"></div>
+          </div>
+          <div class="feedback" id="feedback" aria-live="polite">Подумай, за сколько из трёх клубов выступал игрок.</div>
+          <div class="answer-reveal" id="answerReveal" hidden></div>
+        </div>
+
+        <div class="game-bottom">
+          <div class="leaderboard" id="leaderboard"><div class="leaderboard-head"><b>ТАБЛО МАТЧА</b><span id="leaderStatus">ИГРА ИДЁТ</span></div><div id="scoreRows"></div></div>
+          <div class="round-footer"><span id="roundHint">Только один футболист за раунд.</span><button class="next-button" id="nextButton" disabled>Следующий раунд <span>→</span></button></div>
+        </div>
+      </section>
+
+      <section id="resultScreen" class="screen result-screen" data-screen="resultScreen" hidden>
+        <div class="result-mark">✓</div>
+        <span class="section-kicker">МАТЧ ЗАВЕРШЁН</span>
+        <h1 id="resultTitle">Матч завершён</h1>
+        <p id="resultSubtitle">Результаты матча</p>
+        <div class="result-score-card"><span>ТВОЙ РЕЗУЛЬТАТ</span><strong id="finalScore">0</strong><small>очков</small></div>
+        <div class="final-table" id="finalTable"></div>
+        <div class="result-actions"><button class="primary-button" id="againButton">Сыграть ещё <span>→</span></button><button class="secondary-button" id="menuButton">На главную</button></div>
+      </section>
+
+      <section id="statsScreen" class="screen" data-screen="statsScreen" hidden>
+        <div class="page-heading"><span class="section-kicker">ТВОИ РЕЗУЛЬТАТЫ</span><h1>Статистика <em>игрока</em></h1><p>Результаты сохраняются на этом устройстве.</p></div>
+        <div class="stat-grid stats-page-grid">
+          <article class="stat-card"><span class="stat-label">Личный рекорд</span><strong id="bestScoreStats">0</strong><small>очков за матч</small></article>
+          <article class="stat-card"><span class="stat-label">Матчи</span><strong id="gamesPlayedStats">0</strong><small>сыграно всего</small></article>
+          <article class="stat-card"><span class="stat-label">Всего очков</span><strong id="totalPointsStats">0</strong><small>за все матчи</small></article>
+        </div>
+        <div class="history-heading"><div><span class="section-kicker">ИСТОРИЯ</span><h2>Последние матчи</h2></div><button class="text-link" id="clearHistoryButton">Очистить историю</button></div>
+        <div class="history-list" id="statsHistory"><div class="empty-state">Пока нет сыгранных матчей.</div></div>
+      </section>
+
+      <section id="profileScreen" class="screen" data-screen="profileScreen" hidden>
+        <div class="page-heading"><span class="section-kicker">ЛИЧНЫЙ КАБИНЕТ</span><h1>Твой <em>профиль</em></h1><p>Задай имя, которое будет отображаться в матчах.</p></div>
+        <article class="profile-card">
+          <div class="profile-card-avatar" id="profileAvatarLarge">И</div>
+          <div class="profile-card-info"><span class="section-kicker">ИГРОВОЙ ПРОФИЛЬ</span><h2 id="profileNameLarge">Игрок</h2><p>Локальный профиль · без регистрации</p></div>
+        </article>
+        <article class="setup-panel profile-edit-panel">
+          <label for="nicknameInput">Игровой никнейм</label>
+          <input id="nicknameInput" class="profile-input" maxlength="18" minlength="2" placeholder="Например, Striker10">
+          <p class="form-help">От 2 до 18 символов. Никнейм хранится только на этом устройстве.</p>
+          <button class="primary-button" id="saveProfile">Сохранить профиль <span>→</span></button>
+        </article>
+      </section>
+
+      <section id="settingsScreen" class="screen" data-screen="settingsScreen" hidden>
+        <div class="page-heading"><span class="section-kicker">ПРИЛОЖЕНИЕ</span><h1>Настройки</h1><p>Настрой внешний вид и ознакомься с правилами.</p></div>
+        <article class="settings-card">
+          <div class="settings-card-title"><span class="settings-icon">◐</span><div><b>Внешний вид</b><small>Выбери оформление игры</small></div></div>
+          <div class="theme-options" id="themeOptions">
+            <button type="button" class="theme-option" data-theme-choice="light"><span class="theme-preview light-preview">☼</span><b>Светлая</b><span class="theme-check">✓</span></button>
+            <button type="button" class="theme-option selected" data-theme-choice="dark"><span class="theme-preview dark-preview">☾</span><b>Тёмная</b><span class="theme-check">✓</span></button>
+          </div>
+        </article>
+        <article class="settings-card">
+          <div class="settings-card-title"><span class="settings-icon">ⓘ</span><div><b>Правила игры</b><small>Как начисляются очки</small></div></div>
+          <div class="rules-list"><p><b>1 очко</b><span>Футболист выступал за один из трёх клубов.</span></p><p><b>2 очка</b><span>Футболист выступал за два показанных клуба.</span></p><p><b>3 очка</b><span>Футболист выступал за все три клуба.</span></p><p><b>Одна попытка</b><span>На каждый раунд даётся только один ответ.</span></p></div>
+        </article>
+        <article class="settings-card settings-about">
+          <div><b>CLUB GUESS</b><p>Футбольная викторина · Версия 1.0.0</p><p>Неофициальный проект, не связанный с футбольными клубами и лигами.</p></div>
+          <a href="./privacy-policy.html" target="_blank" rel="noopener">Политика конфиденциальности ↗</a>
+        </article>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" id="bottomNav" aria-label="Основная навигация">
+      <button class="nav-item active" type="button" data-nav="homeScreen"><span class="nav-icon">⌂</span><small>Главная</small></button>
+      <button class="nav-item" type="button" data-nav="playScreen"><span class="nav-icon">⚽</span><small>Играть</small></button>
+      <button class="nav-item" type="button" data-nav="statsScreen"><span class="nav-icon">▥</span><small>Статистика</small></button>
+      <button class="nav-item" type="button" data-nav="profileScreen"><span class="nav-icon">◉</span><small>Профиль</small></button>
+      <button class="nav-item" type="button" data-nav="settingsScreen"><span class="nav-icon">⚙</span><small>Настройки</small></button>
+    </nav>
   </div>
-  <section class="online-panel" id="onlinePanel" aria-labelledby="onlineTitle">
-    <div class="online-top"><span class="online-pill"><i></i> ONLINE ROOMS · BETA</span><span class="counter">ПРИГЛАШЕНИЕ ПО КОДУ</span></div>
-    <div class="online-copy"><h2 id="onlineTitle">Комната с друзьями</h2><p id="onlineStatus">Для подключения онлайн-комнат нужно один раз связать игру с Firebase. Обычные режимы уже доступны.</p></div>
-    <div id="onlineControls" hidden>
-      <div class="online-control-row"><label for="onlineMaxPlayers">Игроков в комнате</label><select id="onlineMaxPlayers"><option value="2">2 игрока</option><option value="4" selected>4 игрока</option><option value="8">8 игроков · 4×4</option></select><button class="online-action" id="createOnlineRoom">Создать комнату</button></div>
-      <div class="online-control-row join-row"><label class="sr-only" for="onlineRoomCode">Код приглашения</label><input id="onlineRoomCode" maxlength="8" placeholder="Введи код из 8 символов" autocomplete="off" autocapitalize="characters"><button class="secondary" id="joinOnlineRoom">Войти по коду</button></div>
-    </div>
-    <div id="onlineLobby" hidden>
-      <div class="online-room-code"><span><small>КОД КОМНАТЫ</small><strong id="onlineRoomCodeDisplay">--------</strong></span><button class="secondary" id="copyOnlineRoomCode">Копировать код</button></div>
-      <div class="online-lobby-heading"><b>УЧАСТНИКИ</b><span id="onlinePlayerCount">0 / 4</span></div>
-      <div class="online-player-list" id="onlinePlayers"></div>
-      <p class="online-lobby-note">Комната синхронизирует приглашение и состав участников. Совместные игровые раунды и командный счёт — следующий шаг подключения.</p>
-      <button class="secondary" id="leaveOnlineRoom">Покинуть комнату</button>
-    </div>
-  </section>
-  <div class="section-title stats-title"><div><span class="eyebrow muted">YOUR PROGRESS</span><h2>Твоя статистика</h2></div><span class="counter" id="dataUpdatedLabel">СОСТАВЫ 20–22.12.2026</span></div>
-  <div class="stats"><article><span>Личный рекорд</span><strong id="bestScore">0</strong><small>очков за матч</small></article><article><span>Сыграно матчей</span><strong id="gamesPlayed">0</strong><small>всего</small></article><article><span>Всего очков</span><strong id="totalPoints">0</strong><small>за все матчи</small></article></div>
-  <div class="notice"><b>i</b><p>Это первая версия игры. Профиль и статистика сохраняются в браузере на этом устройстве. Онлайн-комнаты, аккаунты и мировой рейтинг пока не подключены.</p></div>
-</section>
-<section id="gameScreen" class="screen" hidden>
-  <div class="game-nav"><button class="back" id="exitButton">← <span>В меню</span></button><span class="match-tag" id="modeTag">ПРОТИВ ИИ</span><span id="roundNumber">РАУНД 1 / 10</span></div>
-  <div class="game-head"><div><span class="eyebrow muted">КТО ИГРАЛ В ЭТИХ КЛУБАХ?</span><h1>Угадай <em>игрока</em></h1></div><div class="timer" id="timer"><strong id="timerValue">15</strong><small>СЕК</small></div></div>
-  <div class="progress"><div id="progressBar"></div></div>
-  <div class="clubs" id="clubs"></div>
-  <div class="answer-card">
-    <label for="answerInput">Введи имя футболиста</label>
-    <div id="freeAnswerPanel">
-      <form id="answerForm"><input id="answerInput" type="text" maxlength="60" placeholder="Пиши по-русски или по-английски…" autocomplete="off" autocapitalize="words" aria-label="Имя футболиста"><button class="submit" id="answerButton">Ответить <span>↗</span></button></form>
-      <div id="playerSuggestions" class="player-suggestions" hidden></div>
-      <p class="input-tip">Не нужно писать полностью: введи 2–3 буквы и выбери игрока из списка.</p>
-    </div>
-    <div id="choicePanel" hidden>
-      <p class="choice-prompt" id="choicePrompt">Выбери футболиста, который выступал в нужном числе клубов.</p>
-      <div class="choice-options" id="choiceOptions"></div>
-    </div>
-    <div class="feedback" id="feedback" aria-live="polite">За одного совпавшего клуба — 1 очко, за два — 2, за три — 3.</div>
-    <div class="guesses" id="guesses"></div>
-  </div>
-  <div class="leaderboard"><div class="leader-head"><b>ТАБЛО МАТЧА</b><span id="leaderStatus">ИГРА ИДЁТ</span></div><div id="scoreRows"></div></div>
-  <div class="game-footer"><span id="roundHint">Можно назвать несколько разных игроков за раунд.</span><button class="next" id="nextButton" disabled>Следующий раунд <b>→</b></button></div>
-</section>
-<section id="resultScreen" class="screen result-screen" hidden>
-  <div class="trophy">🏆</div><span class="eyebrow muted">MATCH COMPLETE</span><h1 id="resultTitle">Матч завершён</h1><p id="resultSubtitle">Результаты матча</p>
-  <div class="final-score"><strong id="finalScore">0</strong><span>ТВОИ ОЧКИ</span></div><div class="final-table" id="finalTable"></div>
-  <div class="result-actions"><button class="primary" id="againButton">Сыграть ещё <span>↗</span></button><button class="secondary" id="menuButton">В меню</button></div>
-</section>
-</main>
-<footer><span>CLUB GUESS <b>v0.3</b></span><span>Футбол — это память.</span></footer>
-</div>
-<dialog id="profileDialog"><form method="dialog" class="dialog-card"><button class="dialog-close" aria-label="Закрыть">×</button><span class="eyebrow muted">PLAYER PROFILE</span><h2>Твой профиль</h2><label for="nicknameInput">Игровой никнейм</label><input id="nicknameInput" maxlength="18" minlength="2" placeholder="Например, Striker10"><p class="hint">Ник сохраняется только на этом устройстве.</p><button class="primary" id="saveProfile" value="save">Сохранить</button></form></dialog>
-<script src="./teams.js"></script><script src="./roster.js"></script><script src="./data.js"></script><script src="./firebase-config.js"></script><script src="./app.js"></script><script type="module" src="./firebase-online.js"></script>
-</body></html>
+
+  <script src="./teams.js"></script>
+  <script src="./roster.js"></script>
+  <script src="./data.js"></script>
+  <script src="./game-logic.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
