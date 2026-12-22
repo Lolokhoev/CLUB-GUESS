@@ -65,28 +65,46 @@ try {
   await page.waitForTimeout(800);
   await page.screenshot({path:path.join(shotsDir,"03-round-three-clubs.png")});
 
-  const validPlayer=await page.evaluate(()=>{
-    const debug=window.CLUB_GUESS_DEBUG;
-    const match=debug.getMatch();
-    const candidate=debug.data.find(player=>debug.scorePlayer(player,match.clubs).points>0);
-    return candidate ? {name:candidate.name,russianName:candidate.russianName} : null;
+  const testPlayers=await page.evaluate(()=>{
+    const debug=window.CLUB_GUESS_DEBUG,match=debug.getMatch();
+    const wrong=debug.data.find(player=>debug.scorePlayer(player,match.clubs).points===0);
+    const correct=debug.data.find(player=>debug.scorePlayer(player,match.clubs).points>0);
+    return {
+      wrong:wrong?{name:wrong.name,russianName:wrong.russianName}:null,
+      correct:correct?{name:correct.name,russianName:correct.russianName}:null
+    };
   });
-  if(!validPlayer) throw new Error("No valid answer found for the current round.");
-  await page.locator("#answerInput").fill(validPlayer.russianName||validPlayer.name);
+  if(!testPlayers.wrong||!testPlayers.correct) throw new Error("Could not prepare both wrong and correct candidates.");
+  await page.locator("#answerInput").fill(testPlayers.wrong.russianName||testPlayers.wrong.name);
   await page.waitForTimeout(350);
-  if(!(await page.locator(".player-suggestion").count())) throw new Error("Player autocomplete returned no suggestion.");
+  if(!(await page.locator(".player-suggestion").count())) throw new Error("Wrong-player autocomplete returned no suggestion.");
+  await page.locator(".player-suggestion").first().click();
+  const afterWrong=await page.evaluate(()=>({
+    submitted:window.CLUB_GUESS_DEBUG.getMatch().answerSubmitted,
+    wrong:window.CLUB_GUESS_DEBUG.getMatch().wrongGuesses,
+    attempts:window.CLUB_GUESS_DEBUG.getMatch().totalAnswers,
+    disabled:document.querySelector("#answerInput").disabled
+  }));
+  if(afterWrong.submitted||afterWrong.wrong!==1||afterWrong.attempts!==1||afterWrong.disabled) {
+    throw new Error("A wrong answer must keep the round open and allow another attempt.");
+  }
+  await page.locator("#answerInput").fill(testPlayers.correct.russianName||testPlayers.correct.name);
+  await page.waitForTimeout(350);
+  if(!(await page.locator(".player-suggestion").count())) throw new Error("Correct player autocomplete returned no suggestion.");
   await page.screenshot({path:path.join(shotsDir,"04-player-search.png")});
   await page.locator(".player-suggestion").first().click();
-  const submitted=await page.evaluate(()=>window.CLUB_GUESS_DEBUG.getMatch().answerSubmitted);
-  const answerPoints=await page.evaluate(()=>window.CLUB_GUESS_DEBUG.getMatch().answerPoints);
-  if(!submitted) throw new Error("Answer was not locked after selection.");
-  if(![1,2,3].includes(answerPoints)) throw new Error("A correct single answer must award 1, 2 or 3 points.");
-  const inputDisabled=await page.locator("#answerInput").isDisabled();
-  if(!inputDisabled) throw new Error("A second attempt is still available after the first answer.");
+  const answerState=await page.evaluate(()=>({
+    match:window.CLUB_GUESS_DEBUG.getMatch(),
+    inputDisabled:document.querySelector("#answerInput").disabled
+  }));
+  if(!answerState.match.answerSubmitted) throw new Error("Correct answer did not finish the round.");
+  if(![1,2,3].includes(answerState.match.answerPoints)) throw new Error("A correct answer must award 1, 2 or 3 points.");
+  if(answerState.match.totalAnswers!==2) throw new Error("Attempts counter must include the first wrong guess and the correct guess.");
+  if(!answerState.inputDisabled) throw new Error("Input must lock after a correct answer.");
   await page.screenshot({path:path.join(shotsDir,"05-answer-feedback.png")});
   await page.evaluate(()=>{const match=window.CLUB_GUESS_DEBUG.getMatch();match.round=match.totalRounds;});
-  await page.locator("#nextButton").click();
-  if(!(await page.locator("#resultScreen").isVisible())) throw new Error("Result screen did not open.");
+  await page.waitForTimeout(1250);
+  if(!(await page.locator("#resultScreen").isVisible())) throw new Error("A correct answer must automatically advance to the result after the final round.");
   await page.screenshot({path:path.join(shotsDir,"06-result.png")});
 
   await page.locator("#menuButton").click();
@@ -132,7 +150,8 @@ try {
   const penalizedScore=await page.evaluate(()=>window.CLUB_GUESS_DEBUG.getMatch().answerPoints);
   if(penalizedScore!==Math.max(0,dailyAnswer.base-1)) throw new Error("One hint must reduce the answer reward by exactly one point.");
   await page.evaluate(()=>{const match=window.CLUB_GUESS_DEBUG.getMatch();match.round=match.totalRounds;});
-  await page.locator("#nextButton").click();
+  await page.waitForTimeout(1250);
+  if(!(await page.locator("#resultScreen").isVisible())) throw new Error("Daily challenge must advance automatically after the correct answer.");
   const dailySave=await page.evaluate(()=>window.CLUB_GUESS_DEBUG.getSave().daily);
   if(dailySave.completed!==1||dailySave.streak!==1) throw new Error("Daily completion and streak were not saved.");
   await page.screenshot({path:path.join(shotsDir,"10-daily-challenge.png")});
@@ -150,12 +169,27 @@ try {
   await page.locator("#launchMatchButton").click();
   if(await page.locator("#choiceOptions .choice-player").count()!==4) throw new Error("Four-choice mode must show exactly four players.");
   await page.screenshot({path:path.join(shotsDir,"09-four-choice-mode.png")});
-  await page.locator("#choiceOptions .choice-player").first().click();
+  const choiceIds=await page.evaluate(()=>{
+    const debug=window.CLUB_GUESS_DEBUG,match=debug.getMatch();
+    return {
+      correct:debug.data.indexOf(match.choiceCorrectPlayer),
+      wrong:[...document.querySelectorAll("#choiceOptions .choice-player")].map(button=>Number(button.dataset.choiceIndex)).find(index=>debug.data[index]!==match.choiceCorrectPlayer)
+    };
+  });
+  await page.locator('#choiceOptions [data-choice-index="'+choiceIds.wrong+'"]').click();
+  const choiceAfterWrong=await page.evaluate(()=>({
+    submitted:window.CLUB_GUESS_DEBUG.getMatch().answerSubmitted,
+    wrong:window.CLUB_GUESS_DEBUG.getMatch().wrongGuesses
+  }));
+  if(choiceAfterWrong.submitted||choiceAfterWrong.wrong!==1) throw new Error("Wrong four-choice answer must allow another selection.");
+  await page.locator('#choiceOptions [data-choice-index="'+choiceIds.correct+'"]').click();
   const choiceLocked=await page.evaluate(()=>window.CLUB_GUESS_DEBUG.getMatch().answerSubmitted);
-  if(!choiceLocked || !(await page.locator("#nextButton").isEnabled())) throw new Error("Four-choice answer did not consume the attempt.");
+  if(!choiceLocked) throw new Error("Correct four-choice selection did not finish the round.");
+  await page.evaluate(()=>{const match=window.CLUB_GUESS_DEBUG.getMatch();match.round=match.totalRounds;});
+  await page.waitForTimeout(1250);
+  if(!(await page.locator("#resultScreen").isVisible())) throw new Error("Four-choice mode must auto-advance after a correct selection.");
 
-  page.once("dialog",dialog=>dialog.accept());
-  await page.locator("#exitButton").click();
+  await page.locator("#menuButton").click();
   if(pageErrors.length) throw new Error("Browser errors: "+pageErrors.join(" | "));
   console.log("PASS: home, setup, game, autocomplete, single-answer scoring/lockout, choice mode, daily challenge, streaks, hint penalties, results, stats and both themes.");
   console.log("Screenshots saved to store/screenshots.");
