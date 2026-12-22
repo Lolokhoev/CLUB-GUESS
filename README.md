@@ -33,3 +33,18 @@ Open `index.html` through a local static web server. For installation as a PWA, 
 
 ## Important limitations
 This version is a local browser game. AI opponents and the 4v4 team mode are simulations, not remote users. Private rooms, friend invitations, real-time matches between people, persistent accounts, global leaderboards, server-side anti-cheat and tournaments require a trusted online backend and are not yet enabled. Local profiles and statistics are stored in the browser on the current device.
+
+
+## Private rooms — next online stage
+The repository now includes a Firebase Realtime Database room-lobby scaffold:
+- Anonymous sign-in (players do not need to register to join a room).
+- Private 8-character room codes.
+- Room size options: 2, 4 or 8 players.
+- Live participant list and host identification.
+- Per-player write rules and host-only room-level writes.
+
+The lobby is inactive until a Firebase Web App config is added to `firebase-config.js`, Anonymous Authentication is enabled, and the rules from `database.rules.json` are published in Realtime Database. Follow [FIREBASE_SETUP.md](./FIREBASE_SETUP.md).
+
+Firebase lists a no-cost Realtime Database allowance on Spark of 1 GB stored data and 10 GB/month downloads. This is a quota, not unlimited hosting. Do not upgrade to Blaze for this setup.
+
+The current online milestone is the room lobby only. Shared rounds, synchronized timers, team scoring and server-verified answers are not yet implemented. The current client-managed score model is not cheat-proof and must not be used for official rankings or prize competitions.
