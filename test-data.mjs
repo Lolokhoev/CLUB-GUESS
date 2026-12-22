@@ -98,7 +98,7 @@ const fatiScore=globalThis.CLUB_GUESS_RULES.scorePlayer(fati.clubs,["Barcelona",
 if(fatiScore.points!==3) fail("Ansu Fati must match Barcelona, Monaco and Brighton.");
 const loftusScore=globalThis.CLUB_GUESS_RULES.scorePlayer(loftus.clubs,["Chelsea","Milan","Crystal Palace"]);
 if(loftusScore.points!==3) fail("Loftus-Cheek must match Chelsea, AC Milan and Crystal Palace.");
-\nassertCareer("Kaká",["São Paulo","AC Milan","Real Madrid","Orlando City"]);
+assertCareer("Kaká",["São Paulo","AC Milan","Real Madrid","Orlando City"]);
 assertCareer("Zlatan Ibrahimović",["Malmö FF","Ajax","Juventus","Inter Milan","Barcelona","AC Milan","Paris Saint-Germain","Manchester United","LA Galaxy"]);
 assertCareer("Luis Suárez",["Groningen","Ajax","Liverpool","Barcelona","Atlético Madrid","Inter Miami"]);
 assertCareer("Ángel Di María",["Rosario Central","Real Madrid","Manchester United","Paris Saint-Germain","Juventus","Benfica"]);
@@ -107,4 +107,4 @@ assertCareer("Ronaldinho",["Grêmio","Paris Saint-Germain","Barcelona","AC Milan
 assertCareer("Alessandro Nesta",["Lazio","AC Milan","Montreal Impact"]);
 assertCareer("Roberto Baggio",["Vicenza","Fiorentina","Juventus","AC Milan","Bologna","Inter Milan","Brescia"]);
 assertCareer("Mario Götze",["Borussia Dortmund","Bayern Munich","PSV","Eintracht Frankfurt"]);
-\nconsole.log("PASS: " + players.length + " players, " + clubs.size + " clubs, career fixes and Russian names verified.");
+console.log("PASS: " + players.length + " players, " + clubs.size + " clubs, career fixes and Russian names verified.");
