@@ -15,7 +15,8 @@ const staticFiles = [
   "roster.js",
   "manifest.webmanifest",
   "icon.svg",
-  "privacy-policy.html"
+  "privacy-policy.html",
+  "sw.js"
 ];
 for (const file of staticFiles) {
   await copyFile(path.join(root, file), path.join(webDir, file));
