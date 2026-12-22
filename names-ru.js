@@ -94,7 +94,7 @@ window.CLUB_GUESS_RU_NAMES = {
   "christian vieri":["кристиан вьери","вьери"],
   "denzel dumfries":["дензел дюмфрис","дюмфрис"],
   "ivan rakitic":["иван ракич","ракич"],
-  "ivan perisic":["иван перишич","перишич"],
+  "ivan perisic":["иван перешич","перешич","перишич"],
   "marcelo":["марсело"],
   "roberto carlos":["роберто карлос"],
   "iker casillas":["икер касильяс","касильяс"],
