@@ -602,7 +602,6 @@ function submitAnswer(event,selectedPlayer=null) {
   $("playerSuggestions").hidden=true;
   $("playerSuggestions").innerHTML="";
   if(!result.correct) {
-    match.wrongGuesses+=1;
     $("feedback").className="feedback bad";
     $("feedback").textContent="Не угадал. Попробуй ещё — время ещё есть.";
     $("answerReveal").hidden=true;
@@ -639,7 +638,6 @@ function submitChoice(player,button=null) {
   match.totalAnswers+=1;
   $("attemptStatus").textContent="Попыток: "+match.totalAnswers;
   if(!result.correct) {
-    match.wrongGuesses+=1;
     if(button) {
       button.disabled=true;
       button.classList.add("incorrect","wrong-shake");
