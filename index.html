@@ -34,16 +34,19 @@
         <button class="choice selected" data-mode="bots"><span class="choice-symbol">⚔</span><span><b>Против ИИ</b><small>Соревнуйся с тремя соперниками</small></span><i>✓</i></button>
         <button class="choice" data-mode="solo"><span class="choice-symbol">◎</span><span><b>Тренировка</b><small>Играй в своём темпе и улучшай результат</small></span><i>✓</i></button>
         <button class="choice" data-mode="teams"><span class="choice-symbol">♟</span><span><b>Командный матч 4×4</b><small>Ты и три партнёра против команды ИИ</small></span><i>✓</i></button>
+        <button class="choice" data-mode="choice"><span class="choice-symbol">▦</span><span><b>Выбор из 4 вариантов</b><small>Никакого набора имён — только нажатия</small></span><i>✓</i></button>
       </div>
     </article>
     <article class="panel"><div class="panel-label">ПАРАМЕТРЫ</div><h3>Длительность матча</h3>
       <div class="segments" id="roundChoices"><button data-rounds="5">5</button><button class="on" data-rounds="10">10</button><button data-rounds="15">15</button></div>
       <div class="rule"></div><div class="panel-label">СЛОЖНОСТЬ СОПЕРНИКОВ</div>
-      <div class="segments difficulty" id="difficultyChoices"><button data-difficulty="easy">Лёгкая</button><button class="on" data-difficulty="normal">Средняя</button><button data-difficulty="hard">Сложная</button></div>
-      <p class="hint">Сложность влияет на результат виртуальных соперников.</p>
+      <div class="segments difficulty" id="difficultyChoices"><button class="on" data-difficulty="easy">Лёгкая</button><button data-difficulty="normal">Средняя</button><button data-difficulty="hard">Сложная</button></div>
+      <p class="hint">Лёгкая — 25 секунд, средняя — 15, сложная — 10. Подсказки и поиск по-русски доступны во всех уровнях.</p>
+      <div class="rule"></div><div class="panel-label">ЕЩЁ ОДИН РЕЖИМ</div>
+      <div class="choice compact-choice" style="margin-top:9px"><span class="choice-symbol">▦</span><span><b>Выбор из 4 вариантов</b><small>Без ввода текста — просто нажми на футболиста</small></span><i>✓</i></div>
     </article>
   </div>
-  <div class="section-title stats-title"><div><span class="eyebrow muted">YOUR PROGRESS</span><h2>Твоя статистика</h2></div><span class="counter">НА ЭТОМ УСТРОЙСТВЕ</span></div>
+  <div class="section-title stats-title"><div><span class="eyebrow muted">YOUR PROGRESS</span><h2>Твоя статистика</h2></div><span class="counter" id="dataUpdatedLabel">СОСТАВЫ 20–22.12.2026</span></div>
   <div class="stats"><article><span>Личный рекорд</span><strong id="bestScore">0</strong><small>очков за матч</small></article><article><span>Сыграно матчей</span><strong id="gamesPlayed">0</strong><small>всего</small></article><article><span>Всего очков</span><strong id="totalPoints">0</strong><small>за все матчи</small></article></div>
   <div class="notice"><b>i</b><p>Это первая версия игры. Профиль и статистика сохраняются в браузере на этом устройстве. Онлайн-комнаты, аккаунты и мировой рейтинг пока не подключены.</p></div>
 </section>
@@ -54,7 +57,15 @@
   <div class="clubs" id="clubs"></div>
   <div class="answer-card">
     <label for="answerInput">Введи имя футболиста</label>
-    <form id="answerForm"><input id="answerInput" type="text" maxlength="60" placeholder="Например, Lionel Messi" autocomplete="off" autocapitalize="words"><button class="submit" id="answerButton">Ответить <span>↗</span></button></form>
+    <div id="freeAnswerPanel">
+      <form id="answerForm"><input id="answerInput" type="text" maxlength="60" placeholder="Пиши по-русски или по-английски…" autocomplete="off" autocapitalize="words" aria-label="Имя футболиста"><button class="submit" id="answerButton">Ответить <span>↗</span></button></form>
+      <div id="playerSuggestions" class="player-suggestions" hidden></div>
+      <p class="input-tip">Не нужно писать полностью: введи 2–3 буквы и выбери игрока из списка.</p>
+    </div>
+    <div id="choicePanel" hidden>
+      <p class="choice-prompt" id="choicePrompt">Выбери футболиста, который выступал в нужном числе клубов.</p>
+      <div class="choice-options" id="choiceOptions"></div>
+    </div>
     <div class="feedback" id="feedback" aria-live="polite">За одного совпавшего клуба — 1 очко, за два — 2, за три — 3.</div>
     <div class="guesses" id="guesses"></div>
   </div>
