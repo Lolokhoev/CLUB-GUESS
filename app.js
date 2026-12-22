@@ -67,7 +67,7 @@ function showScreen(name) {
 }
 function refreshHome() {
   $("profileName").textContent = save.nickname;
-  $("avatar").textContent = save.nickname.trim().charAt(0).toUpperCase() || "И";
+  $("profileButton").textContent = save.nickname.trim().charAt(0).toUpperCase() || "И";
   $("bestScore").textContent = save.best;
   $("gamesPlayed").textContent = save.games;
   $("totalPoints").textContent = save.total;
