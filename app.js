@@ -786,7 +786,7 @@ refreshHome();
 renderStats();
 renderProfile();
 showScreen("homeScreen");
-if("serviceWorker" in navigator && location.protocol==="https:" && !/capacitor/i.test(location.host)) {
+if("serviceWorker" in navigator && location.protocol==="https:" && location.hostname==="lolokhoev.github.io") {
   window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 }
 window.CLUB_GUESS_DEBUG={
