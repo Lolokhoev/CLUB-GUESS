@@ -1,7 +1,7 @@
 {
   "name": "CLUB GUESS — Football Trivia",
   "short_name": "CLUB GUESS",
-  "description": "Угадай футболиста по клубам",
+  "description": "Футбольная викторина: угадывай игроков по клубам",
   "lang": "ru",
   "start_url": "./",
   "scope": "./",
@@ -9,6 +9,11 @@
   "background_color": "#101522",
   "theme_color": "#101522",
   "icons": [
-    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
   ]
 }
