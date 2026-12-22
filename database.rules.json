@@ -1,0 +1,18 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$code": {
+        ".read": "auth != null && data.child('status').val() === 'lobby'",
+        ".write": "auth != null && ((!data.exists() && newData.child('hostUid').val() === auth.uid) || (data.exists() && data.child('hostUid').val() === auth.uid))",
+        "players": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('rooms').child($code).exists() && (!data.exists() ? root.child('rooms').child($code).child('players').numChildren() < root.child('rooms').child($code).child('maxPlayers').val() : true)",
+            ".validate": "newData.hasChildren(['uid','nickname','score','team']) && newData.child('uid').val() === auth.uid && newData.child('nickname').isString() && newData.child('nickname').val().length >= 2 && newData.child('nickname').val().length <= 18 && newData.child('score').isNumber() && newData.child('score').val() >= 0 && newData.child('score').val() <= 100000 && (newData.child('team').val() === 'A' || newData.child('team').val() === 'B')"
+          }
+        }
+      }
+    }
+  }
+}
