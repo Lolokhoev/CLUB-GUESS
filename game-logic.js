@@ -1,13 +1,40 @@
 (() => {
   "use strict";
-  const normalizeClub = value => String(value || "")
-    .toLocaleLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/ё/g, "е")
-    .replace(/[^a-zа-я0-9]+/gi, " ")
-    .trim()
-    .replace(/\s+/g, " ");
+  const CLUB_ALIASES = new Map([
+    ["inter milan","internazionale"],
+    ["inter","internazionale"],
+    ["internazionale","internazionale"],
+    ["ajax","ajax amsterdam"],
+    ["ajax amsterdam","ajax amsterdam"],
+    ["psg","paris saint germain"],
+    ["paris saint germain","paris saint germain"],
+    ["man city","manchester city"],
+    ["man utd","manchester united"],
+    ["manchester utd","manchester united"],
+    ["spurs","tottenham hotspur"],
+    ["tottenham","tottenham hotspur"],
+    ["athletic bilbao","athletic club"],
+    ["athletic club","athletic club"],
+    ["porto","fc porto"],
+    ["fc porto","fc porto"],
+    ["bayern","bayern munich"],
+    ["atletico","atletico madrid"],
+    ["sporting lisbon","sporting cp"],
+    ["sporting cp","sporting cp"],
+    ["wolves","wolverhampton wanderers"],
+    ["wolverhampton","wolverhampton wanderers"]
+  ]);
+  const normalizeClub = value => {
+    const normalized=String(value || "")
+      .toLocaleLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/ё/g, "е")
+      .replace(/[^a-zа-я0-9]+/gi, " ")
+      .trim()
+      .replace(/\s+/g, " ");
+    return CLUB_ALIASES.get(normalized) || normalized;
+  };
 
   function scorePlayer(playerClubs, displayedClubs) {
     const career = new Set((Array.isArray(playerClubs) ? playerClubs : []).map(normalizeClub));
