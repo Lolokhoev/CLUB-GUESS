@@ -503,9 +503,12 @@ function revealHint(index) {
     const first=clean(parts[0]||full);
     message=first?"Имя начинается на «"+first[0].toLocaleUpperCase()+"».":"Имя игрока указано в одном слове.";
   } else if(index===1) {
-    const surname=clean(parts.length>1?parts[parts.length-1]:parts[0]||full);
-    const letter=surname.length>1?surname[0]:surname[1];
-    message=letter?"Фамилия начинается на «"+letter.toLocaleUpperCase()+"».":"Фамилия игрока указана в одном слове.";
+    if(parts.length>1) {
+      const surname=clean(parts[parts.length-1]);
+      message=surname?"Фамилия начинается на «"+surname[0].toLocaleUpperCase()+"».":"Не удалось определить первую букву фамилии.";
+    } else {
+      message="В записи этого игрока указано одно имя без фамилии.";
+    }
   } else {
     const lengths=parts.map(clean).map(part=>part.length);
     message=lengths.length>1
