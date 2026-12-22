@@ -191,7 +191,7 @@ try {
 
   await page.locator("#menuButton").click();
   if(pageErrors.length) throw new Error("Browser errors: "+pageErrors.join(" | "));
-  console.log("PASS: home, setup, game, autocomplete, single-answer scoring/lockout, choice mode, daily challenge, streaks, hint penalties, results, stats and both themes.");
+  console.log("PASS: home, setup, game, autocomplete, retry attempts and automatic progression, choice mode, daily challenge, streaks, hint penalties, results, stats and both themes.");
   console.log("Screenshots saved to store/screenshots.");
 } finally {
   if(browser) await browser.close();
