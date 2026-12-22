@@ -88,11 +88,11 @@ try {
   await page.screenshot({path:path.join(shotsDir,"06-result.png")});
 
   await page.locator("#menuButton").click();
-  await page.locator('[data-nav="statsScreen"]').click();
+  await page.locator('.nav-item[data-nav="statsScreen"]').click();
   if(!(await page.locator("#statsScreen").isVisible())) throw new Error("Stats navigation failed.");
   await page.screenshot({path:path.join(shotsDir,"07-statistics.png")});
 
-  await page.locator('[data-nav="settingsScreen"]').click();
+  await page.locator('.nav-item[data-nav="settingsScreen"]').click();
   await page.locator('[data-theme-choice="light"]').click();
   const theme=await page.evaluate(()=>document.body.dataset.theme);
   if(theme!=="light") throw new Error("Light theme did not activate.");
