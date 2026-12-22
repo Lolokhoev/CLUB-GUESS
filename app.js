@@ -25,29 +25,147 @@ function normalize(value) {
     .replace(/[^a-zа-я0-9]+/gi, " ")
     .trim().replace(/\s+/g, " ");
 }
+const MANUAL_RUSSIAN = {
+  "cristiano ronaldo":["криштиану роналду","роналду"],
+  "lionel messi":["лионель месси","месси"],
+  "neymar":["неймар"],
+  "luis suarez":["луис суарес","суарес"],
+  "kylian mbappe":["килиан мбаппе","мбаппе"],
+  "erling haaland":["эрлинг холанд","холанд","хааланд"],
+  "mohamed salah":["мохамед салах","салах"],
+  "kevin de bruyne":["кевин де брёйне","де брюйне"],
+  "vinicius junior":["винисиус жуниор","винисиус"],
+  "jude bellingham":["джуд беллингем","беллингем"],
+  "lamine yamal":["ламин ямаль","ямаль"],
+  "robert lewandowski":["роберт левандовски","левандовски"],
+  "sadio mane":["садьо мане","мане"],
+  "harry kane":["харри кейн","кейн"],
+  "bukayo saka":["букайо сака","сака"],
+  "cole palmer":["коул палмер","палмер"],
+  "son heung min":["сон хын мин","сон"],
+  "virgil van dijk":["вирджил ван дейк","ван дейк"],
+  "bruno fernandes":["бруну фернандеш","бруно фернандеш"],
+  "luka modric":["лука модрич","модрич"],
+  "toni kroos":["тони кроос","кроос"],
+  "karim benzema":["карим бензема","бензема"],
+  "sergio ramos":["серхио рамос","рамос"],
+  "zlatan ibrahimovic":["златан ибрагимович","ибрагимович"],
+  "thierry henry":["тьерри анри","анри"],
+  "ronaldinho":["роналдиньо"],
+  "gareth bale":["гарет бейл","бэйл"],
+  "eden hazard":["эдэн азар","азар"],
+  "paulo dybala":["пауло дыбала","дыбала"],
+  "andriy shevchenko":["андрей шевченко","шевченко"],
+  "david beckham":["дэвид бэкхем","бэкхем"],
+  "xabi alonso":["чаби алонсо"],
+  "sergio aguero":["серхио агуэро","агуэро"],
+  "andres iniesta":["андрес иньеста","иньеста"],
+  "pedri":["педри"],
+  "gavi":["гави"],
+  "rodri":["родри"]
+};
+function transliterateToRussian(value) {
+  let s = normalize(value);
+  const pairs = [
+    ["shch","щ"],["sch","щ"],["zh","ж"],["kh","х"],["ch","ч"],["sh","ш"],
+    ["ts","ц"],["yu","ю"],["ya","я"],["yo","ё"],["jo","йо"],["ye","е"],
+    ["ph","ф"],["th","т"],["qu","кв"],["ck","к"],["ee","и"],["oo","у"],
+    ["ow","ау"],["ou","ау"],["a","а"],["b","б"],["c","к"],["d","д"],
+    ["e","е"],["f","ф"],["g","г"],["h","х"],["i","и"],["j","дж"],
+    ["k","к"],["l","л"],["m","м"],["n","н"],["o","о"],["p","п"],
+    ["q","к"],["r","р"],["s","с"],["t","т"],["u","у"],["v","в"],
+    ["w","в"],["x","кс"],["y","й"],["z","з"]
+  ];
+  let output = "";
+  for (let i=0;i<s.length;) {
+    if (s[i] === " ") { output += " "; i++; continue; }
+    let found = false;
+    for (const pair of pairs) {
+      if (s.startsWith(pair[0],i)) {
+        output += pair[1]; i += pair[0].length; found = true; break;
+      }
+    }
+    if (!found) { output += s[i]; i++; }
+  }
+  return output.replace(/\s+/g," ").trim();
+}
+function titleCase(value) {
+  return String(value || "").split(" ").map(part => part ? part[0].toLocaleUpperCase()+part.slice(1) : "").join(" ");
+}
 const playersByName = new Map();
+const ambiguousPlayerKeys = new Set();
 const surnameIndex = new Map();
 data.forEach(player => {
-  const keys = [player.name, ...(player.aliases || [])];
+  const manual = MANUAL_RUSSIAN[normalize(player.name)] || [];
+  const generated = transliterateToRussian(player.name);
+  player.russianName = manual[0] || titleCase(generated);
+  const keys = [player.name, ...(player.aliases || []), generated, player.russianName, ...manual];
   keys.forEach(key => {
     const normalized = normalize(key);
-    if (normalized) playersByName.set(normalized, player);
+    if (!normalized || ambiguousPlayerKeys.has(normalized)) return;
+    if (playersByName.has(normalized) && playersByName.get(normalized) !== player) {
+      playersByName.delete(normalized);
+      ambiguousPlayerKeys.add(normalized);
+    } else {
+      playersByName.set(normalized, player);
+    }
   });
   const parts = normalize(player.name).split(" ");
-  const surname = parts[parts.length - 1];
-  if (surname && surname.length > 3) {
-    if (!surnameIndex.has(surname)) surnameIndex.set(surname, []);
-    surnameIndex.get(surname).push(player);
+  const surname = parts[parts.length-1];
+  if (surname && surname.length>3) {
+    if (!surnameIndex.has(surname)) surnameIndex.set(surname,[]);
+    if (!surnameIndex.get(surname).includes(player)) surnameIndex.get(surname).push(player);
   }
+  player.searchFields = [...new Set(keys.map(normalize).filter(Boolean))];
 });
 function resolvePlayer(value) {
   const key = normalize(value);
   if (!key) return null;
   if (playersByName.has(key)) return playersByName.get(key);
-  const matches = surnameIndex.get(key);
-  return matches && matches.length === 1 ? matches[0] : null;
+  const canonical = data.filter(player => normalize(player.name) === key);
+  if (canonical.length === 1) return canonical[0];
+  const matches = surnameIndex.get(key) || [];
+  return matches.length === 1 ? matches[0] : null;
 }
-const allClubs = [...new Set(data.flatMap(p => p.clubs))].sort();
+function searchPlayers(value,limit=7) {
+  const key = normalize(value);
+  if (key.length<2) return [];
+  const found = [];
+  for (const player of data) {
+    let score = 0;
+    for (const field of player.searchFields || []) {
+      if (field === key) score = Math.max(score,100);
+      else if (field.startsWith(key)) score = Math.max(score,80);
+      else if (field.split(" ").some(word=>word.startsWith(key))) score = Math.max(score,60);
+      else if (field.includes(key)) score = Math.max(score,30);
+    }
+    if (score) found.push({player,score});
+  }
+  found.sort((a,b)=>b.score-a.score || a.player.name.localeCompare(b.player.name));
+  return found.slice(0,limit).map(item=>item.player);
+}
+const teams = Array.isArray(window.CLUB_GUESS_TEAMS) ? window.CLUB_GUESS_TEAMS : [];
+const teamsByName = new Map();
+teams.forEach(team=>{
+  [team.name,team.short,team.code].filter(Boolean).forEach(name=>{
+    const key=normalize(name);
+    if (key && !teamsByName.has(key)) teamsByName.set(key,team);
+  });
+});
+const TEAM_ALIASES = {
+  "inter milan":"internazionale","inter":"internazionale","ajax":"ajax amsterdam",
+  "porto":"fc porto","athletic bilbao":"athletic club","union berlin":"1 fc union berlin",
+  "koln":"fc cologne","1 fc koln":"fc cologne","man city":"manchester city",
+  "man united":"manchester united","spurs":"tottenham hotspur","psg":"paris saint germain",
+  "atletico":"atletico madrid","bayern":"bayern munich"
+};
+function getTeamByClubName(club) {
+  const key = normalize(club);
+  if (teamsByName.has(key)) return teamsByName.get(key);
+  const alias = TEAM_ALIASES[key];
+  return alias ? teamsByName.get(alias) || null : null;
+}
+const allClubs = [...new Set(data.flatMap(p=>p.clubs || []))].filter(Boolean).sort();
 function shuffle(list) {
   const result = [...list];
   for (let i = result.length - 1; i > 0; i--) {
