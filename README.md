@@ -64,3 +64,6 @@ GitHub Actions выполняет эти шаги автоматически п�
 
 ## Ограничения первой версии
 Реальные онлайн-комнаты, синхронизация игровых раундов между людьми, глобальные рейтинги, турниры, реклама и платежи не входят в версию 1.0.0. Не заявляйте эти функции в карточке RuStore до их реализации и отдельного тестирования.
+
+## Android release signing
+For a store-ready APK, add the four private GitHub Actions secrets documented in [store/APK_SIGNING_SETUP_RU.md](./store/APK_SIGNING_SETUP_RU.md). The build workflow will then generate a signed Release APK in addition to the test APK and unsigned AAB candidate. Keep the keystore and its passwords backed up; do not commit them to the repository.
