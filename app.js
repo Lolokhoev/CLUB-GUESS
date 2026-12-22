@@ -488,10 +488,10 @@ function submitAnswer(event,selectedPlayer=null) {
     $("answerInput").select();
     return;
   }
-  match.answerSubmitted=true;
+  const result=window.CLUB_GUESS_RULES.submitOneAnswer(match,player.clubs,match.clubs);
+  if(!result.accepted) return;
   match.answerPlayer=player.name;
   match.totalAnswers+=1;
-  const result=scorePlayer(player,match.clubs);
   match.answerCorrect=result.points>0;
   match.answerPoints=result.points;
   match.answerMatches=result.matches;
@@ -510,10 +510,10 @@ function submitAnswer(event,selectedPlayer=null) {
 }
 function submitChoice(player) {
   if(!match||match.ended||match.answerSubmitted||!player) return;
-  match.answerSubmitted=true;
+  const result=window.CLUB_GUESS_RULES.submitOneAnswer(match,player.clubs,match.clubs);
+  if(!result.accepted) return;
   match.answerPlayer=player.name;
   match.totalAnswers+=1;
-  const result=scorePlayer(player,match.clubs);
   match.answerCorrect=result.points>0;
   match.answerPoints=result.points;
   match.answerMatches=result.matches;
