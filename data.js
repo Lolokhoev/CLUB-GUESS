@@ -143,7 +143,7 @@ window.CLUB_GUESS_DATA = [
 {name:"Emmanuel Petit",aliases:["пети","petit"],clubs:["Monaco","Arsenal","Barcelona","Chelsea"]},
 {name:"Dennis Bergkamp",aliases:["бергкамп","bergkamp"],clubs:["Ajax","Inter Milan","Arsenal"]},
 {name:"Marc Overmars",aliases:["овер मारс","overmars"],clubs:["Ajax","Arsenal","Barcelona","PSV"]},
-{name:"Florian Wirtz",aliases:["флориан вирц","вирц","wirtz"],clubs:["FC Cologne","Bayer Leverkusen","Liverpool"]},
+{name:"Florian Wirtz",aliases:["флориан вирц","вирц","wirtz"],clubs:["Bayer Leverkusen","Liverpool"]},
 {name:"Harry Kane",aliases:["harry kane","харри кейн","кейн","harry"],clubs:["Leyton Orient","Millwall","Norwich City","Leicester City","Tottenham Hotspur","Bayern Munich"]},
 {name:"Paolo Maldini",aliases:["paolo maldini","паоло мальдини","мальдини"],clubs:["AC Milan"]},
 {name:"Xavi",aliases:["xavi hernandez","шави","хави"],clubs:["Barcelona","Al Sadd"]},
