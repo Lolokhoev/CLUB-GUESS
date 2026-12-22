@@ -20,6 +20,7 @@ jobs:
           node --check app.js
           node --check game-logic.js
           node --check data.js
+          node --check names-ru.js
           node --check teams.js
           node --check roster.js
           node --check sw.js
