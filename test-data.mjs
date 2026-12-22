@@ -60,4 +60,42 @@ if (wirtzScore.points !== 2) fail("Florian Wirtz must match Bayer Leverkusen and
 const russianNames = globalThis.CLUB_GUESS_RU_NAMES || {};
 if (russianNames[normalize("Ivan Perišić")]?.[0] !== "иван перешич") fail("Ivan Perišić must display with the requested Russian spelling Иван Перешич.");
 if (russianNames[normalize("Florian Wirtz")]?.[0] !== "флориан вирц") fail("Florian Wirtz must display with the Russian name Флориан Вирц.");
-console.log("PASS: " + players.length + " players, " + clubs.size + " clubs, career fixes and Russian names verified.");
+
+const assertCareer = (name, expectedClubs) => {
+  const player=players.find(item=>normalize(item.name)===normalize(name));
+  if(!player) fail("Missing career record: "+name);
+  for(const club of expectedClubs) {
+    if(!player.clubs.some(item=>normalize(item)===normalize(club))) {
+      fail(name+" is missing career club "+club+".");
+    }
+  }
+  return player;
+};
+const fati=assertCareer("Ansu Fati",["Barcelona","Brighton & Hove Albion","AS Monaco"]);
+const loftus=assertCareer("Ruben Loftus-Cheek",["Chelsea","Crystal Palace","Fulham","AC Milan"]);
+assertCareer("Harry Kane",["Leyton Orient","Millwall","Norwich City","Leicester City","Tottenham Hotspur","Bayern Munich"]);
+assertCareer("Zinédine Zidane",["AS Cannes","Bordeaux","Juventus","Real Madrid"]);
+assertCareer("Andrea Pirlo",["Brescia","Inter Milan","Reggina","AC Milan","Juventus","New York City"]);
+assertCareer("Thierry Henry",["Monaco","Juventus","Arsenal","Barcelona","New York Red Bulls"]);
+assertCareer("Mohamed Salah",["Basel","Chelsea","Fiorentina","Roma","Liverpool"]);
+assertCareer("Kevin De Bruyne",["Genk","Chelsea","Werder Bremen","Wolfsburg","Manchester City","Napoli"]);
+assertCareer("Achraf Hakimi",["Real Madrid","Borussia Dortmund","Inter Milan","Paris Saint-Germain"]);
+assertCareer("Luka Modrić",["Dinamo Zagreb","Tottenham Hotspur","Real Madrid","AC Milan"]);
+assertCareer("Robert Lewandowski",["Lech Poznań","Borussia Dortmund","Bayern Munich","Barcelona"]);
+assertCareer("Ivan Rakitić",["Basel","Schalke 04","Sevilla","Barcelona","Hajduk Split"]);
+assertCareer("Yaya Touré",["Barcelona","Manchester City","Olympiacos"]);
+assertCareer("Kolo Touré",["Arsenal","Manchester City","Liverpool","Celtic"]);
+assertCareer("Samuel Eto'o",["Real Madrid","Barcelona","Inter Milan","Chelsea"]);
+assertCareer("Alex Sandro",["Athletico Paranaense","Santos","FC Porto","Juventus","Flamengo"]);
+const wirtzSenior=players.find(player=>normalize(player.name)===normalize("Florian Wirtz"));
+if(!wirtzSenior || wirtzSenior.clubs.some(club=>normalize(club)==="fc cologne")) fail("Florian Wirtz's youth-only Cologne academy must not be listed as a senior first-team club.");
+if(!fati.aliases.some(alias=>normalize(alias)==="фати")) fail("Ansu Fati must be searchable by the Russian surname Фати.");
+if(!loftus.aliases.some(alias=>normalize(alias)==="лофтус чик")) fail("Ruben Loftus-Cheek must be searchable by Лофтус Чик.");
+const ruNames=globalThis.CLUB_GUESS_RU_NAMES||{};
+if(ruNames[normalize("Ansu Fati")]?.[0]!=="ансу фати") fail("Ansu Fati Russian display name is missing.");
+if(ruNames[normalize("Ruben Loftus-Cheek")]?.[0]!=="рубен лофтус-чек") fail("Ruben Loftus-Cheek Russian display name is missing.");
+const fatiScore=globalThis.CLUB_GUESS_RULES.scorePlayer(fati.clubs,["Barcelona","Monaco","Brighton"]);
+if(fatiScore.points!==3) fail("Ansu Fati must match Barcelona, Monaco and Brighton.");
+const loftusScore=globalThis.CLUB_GUESS_RULES.scorePlayer(loftus.clubs,["Chelsea","Milan","Crystal Palace"]);
+if(loftusScore.points!==3) fail("Loftus-Cheek must match Chelsea, AC Milan and Crystal Palace.");
+\nconsole.log("PASS: " + players.length + " players, " + clubs.size + " clubs, career fixes and Russian names verified.");
