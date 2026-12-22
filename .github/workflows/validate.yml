@@ -29,6 +29,7 @@ jobs:
           node --check test-roster.mjs
           node --check test-firebase.mjs
           node --check scripts/prepare-web.mjs
+          node --check scripts/capture-store-screenshots.mjs
           node --check scripts/configure-android.mjs
       - name: Test single-answer scoring and attempt lockout
         run: node test-game-logic.mjs
