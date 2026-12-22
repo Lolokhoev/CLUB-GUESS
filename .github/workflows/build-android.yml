@@ -1,0 +1,68 @@
+name: Build CLUB GUESS for Android and web
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android 17 SDK
+        run: |
+          sdkmanager "platforms;android-37" "build-tools;37.0.0"
+      - name: Install JavaScript dependencies
+        run: npm install --no-audit --no-fund
+      - name: Run game and data tests
+        run: npm test
+      - name: Check JavaScript syntax
+        run: |
+          node --check app.js
+          node --check game-logic.js
+          node --check data.js
+          node --check teams.js
+          node --check roster.js
+          node --check sw.js
+          node --check scripts/prepare-web.mjs
+          node --check scripts/configure-android.mjs
+      - name: Build offline web assets and bundle crests
+        run: npm run build:web
+      - name: Add Capacitor Android project
+        run: npx cap add android
+      - name: Configure app identity, version, orientation and icons
+        run: npm run prepare:android
+      - name: Sync packaged web content
+        run: npx cap sync android
+      - name: Build debug APK and release AAB
+        working-directory: android
+        run: ./gradlew --no-daemon assembleDebug bundleRelease
+      - name: Collect install and store build artifacts
+        run: |
+          mkdir -p release
+          cp android/app/build/outputs/apk/debug/app-debug.apk release/CLUB-GUESS-1.0.0-debug.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab release/CLUB-GUESS-1.0.0-unsigned.aab
+          zip -qr release/CLUB-GUESS-1.0.0-web.zip www
+          ls -lh release
+      - name: Upload Android and web artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: CLUB-GUESS-1.0.0-android-release-candidate
+          path: release/*
+          retention-days: 14
