@@ -3,6 +3,7 @@ const require = createRequire(import.meta.url);
 globalThis.window = globalThis;
 require("./data.js");
 require("./names-ru.js");
+require("./game-logic.js");
 
 const players = globalThis.CLUB_GUESS_DATA;
 const fail = message => { console.error("DATA TEST FAILED:", message); process.exit(1); };
@@ -45,8 +46,11 @@ const wirtz = players.find(player => normalize(player.name) === normalize("Flori
 if (!wirtz || !wirtz.clubs.some(club => normalize(club) === normalize("Bayer Leverkusen"))) fail("Florian Wirtz must include Bayer Leverkusen in his career clubs.");
 if (!wirtz.clubs.some(club => normalize(club) === normalize("Liverpool"))) fail("Florian Wirtz must include Liverpool in his career clubs.");
 const perisic = players.find(player => normalize(player.name) === normalize("Ivan Perišić"));
-if (!perisic || !perisic.aliases.some(alias => normalize(alias) === normalize("перишич"))) fail("Ivan Perišić must be searchable by the correct Russian surname.");
+if (!perisic || !perisic.aliases.some(alias => normalize(alias) === normalize("перешич"))) fail("Ivan Perišić must be searchable by the user's requested Russian spelling.");
+if (!perisic.aliases.some(alias => normalize(alias) === normalize("перишич"))) fail("Ivan Perišić must retain the standard Russian spelling as an alternate search alias.");
+const wirtzScore = globalThis.CLUB_GUESS_RULES.scorePlayer(wirtz.clubs,["Bayer 04 Leverkusen","Liverpool","Real Madrid"]);
+if (wirtzScore.points !== 2) fail("Florian Wirtz must match Bayer Leverkusen and Liverpool in a real round.");
 const russianNames = globalThis.CLUB_GUESS_RU_NAMES || {};
-if (russianNames[normalize("Ivan Perišić")]?.[0] !== "иван перишич") fail("Ivan Perišić must display with the Russian name Иван Перишич.");
+if (russianNames[normalize("Ivan Perišić")]?.[0] !== "иван перешич") fail("Ivan Perišić must display with the Russian name Иван Перишич.");
 if (russianNames[normalize("Florian Wirtz")]?.[0] !== "флориан вирц") fail("Florian Wirtz must display with the Russian name Флориан Вирц.");
 console.log("PASS: " + players.length + " players, " + clubs.size + " clubs, career fixes and Russian names verified.");
