@@ -113,8 +113,8 @@ try {
   const choiceLocked=await page.evaluate(()=>window.CLUB_GUESS_DEBUG.getMatch().answerSubmitted);
   if(!choiceLocked || !(await page.locator("#nextButton").isEnabled())) throw new Error("Four-choice answer did not consume the attempt.");
 
-  await page.locator("#exitButton").click();
   page.once("dialog",dialog=>dialog.accept());
+  await page.locator("#exitButton").click();
   if(pageErrors.length) throw new Error("Browser errors: "+pageErrors.join(" | "));
   console.log("PASS: home, setup, game, autocomplete, single-answer scoring/lockout, choice mode, results, stats and both themes.");
   console.log("Screenshots saved to store/screenshots.");
