@@ -51,6 +51,6 @@ if (!perisic.aliases.some(alias => normalize(alias) === normalize("периши�
 const wirtzScore = globalThis.CLUB_GUESS_RULES.scorePlayer(wirtz.clubs,["Bayer 04 Leverkusen","Liverpool","Real Madrid"]);
 if (wirtzScore.points !== 2) fail("Florian Wirtz must match Bayer Leverkusen and Liverpool in a real round.");
 const russianNames = globalThis.CLUB_GUESS_RU_NAMES || {};
-if (russianNames[normalize("Ivan Perišić")]?.[0] !== "иван перешич") fail("Ivan Perišić must display with the Russian name Иван Перишич.");
+if (russianNames[normalize("Ivan Perišić")]?.[0] !== "иван перешич") fail("Ivan Perišić must display with the requested Russian spelling Иван Перешич.");
 if (russianNames[normalize("Florian Wirtz")]?.[0] !== "флориан вирц") fail("Florian Wirtz must display with the Russian name Флориан Вирц.");
 console.log("PASS: " + players.length + " players, " + clubs.size + " clubs, career fixes and Russian names verified.");
