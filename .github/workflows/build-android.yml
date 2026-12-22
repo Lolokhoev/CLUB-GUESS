@@ -21,11 +21,11 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
       - name: Install Android 17 SDK
         run: |
-          sdkmanager "platforms;android-37" "build-tools;37.0.0"
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          yes | sdkmanager --licenses
+          sdkmanager "platforms;android-37" "build-tools;37.0.0" "platform-tools"
       - name: Install JavaScript dependencies
         run: npm install --no-audit --no-fund
       - name: Run game and data tests
