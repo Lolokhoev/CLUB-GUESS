@@ -321,12 +321,21 @@ function setDifficulty(difficulty) {
   document.querySelectorAll("[data-difficulty]").forEach(button=>button.classList.toggle("on",button.dataset.difficulty===settings.difficulty));
 }
 function pickClubs(random=Math.random) {
-  for(let attempt=0;attempt<220;attempt++) {
-    const clubs=shuffle(allClubs,random).slice(0,3);
-    const candidates=data.reduce((count,player)=>count+(scorePlayer(player,clubs).points>0?1:0),0);
-    if(candidates>=8) return clubs;
-  }
-  return shuffle(allClubs,random).slice(0,3);
+  // Build most rounds around a real career: at least two of the three clubs
+  // belong to one eligible player, so 2- and 3-point answers are common.
+  const eligible=data.filter(player=>{
+    const career=[...new Set((player.clubs||[]).filter(Boolean))];
+    return career.length>=2;
+  });
+  if(!eligible.length) return shuffle(allClubs,random).slice(0,3);
+  const featured=eligible[Math.floor(random()*eligible.length)];
+  const career=[...new Set((featured.clubs||[]).filter(Boolean))];
+  const careerClubs=shuffle(career,random);
+  if(careerClubs.length>=3 && random()<0.72) return careerClubs.slice(0,3);
+  const matching=careerClubs.slice(0,2);
+  const distractors=allClubs.filter(club=>!matching.some(item=>scorePlayer({clubs:[item]},[club]).points>0));
+  const extra=shuffle(distractors.length?distractors:allClubs.filter(club=>!matching.includes(club)),random)[0];
+  return shuffle([...matching,extra].filter(Boolean),random).slice(0,3);
 }
 function clubTile(club,index) {
   const team=getTeamByClubName(club);
