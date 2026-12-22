@@ -19,8 +19,8 @@ const gradleFile=path.join(appDir,"build.gradle");
 let gradle=await readFile(gradleFile,"utf8");
 gradle=gradle
   .replace(/applicationId\s*=?\s*["'][^"']+["']/, 'applicationId "ru.clubguess.game"')
-  .replace(/versionCode\s*=?\s*\d+/, "versionCode 2")
-  .replace(/versionName\s*=?\s*["'][^"']+["']/, 'versionName "1.1.0"');
+  .replace(/versionCode\s*=?\s*\d+/, "versionCode 3")
+  .replace(/versionName\s*=?\s*["'][^"']+["']/, 'versionName "1.3.0"');
 if (!gradle.includes('applicationId "ru.clubguess.game"')) {
   throw new Error("Could not set the Android applicationId. Inspect android/app/build.gradle.");
 }
@@ -55,4 +55,4 @@ await mkdir(valuesDir,{recursive:true});
 await writeFile(path.join(valuesDir,"ic_launcher_background.xml"),
   '<resources><color name="ic_launcher_background">#C8F169</color></resources>');
 
-console.log("Configured ru.clubguess.game, version 1.1.0 (versionCode 2), portrait, min API 26, target API 37.");
+console.log("Configured ru.clubguess.game, version 1.3.0 (versionCode 3), portrait, min API 26, target API 36.");
