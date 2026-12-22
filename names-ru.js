@@ -112,5 +112,17 @@ window.CLUB_GUESS_RU_NAMES = {
   "emmanuel petit":["эмманюэль пети","пети"],
   "dennis bergkamp":["деннис бергкамп","бергкамп"],
   "marc overmars":["марк овермарс","овермарс"],
+  "harry kane":["харри кейн","кейн"],
+  "paolo maldini":["паоло мальдини","мальдини"],
+  "xavi":["шави","хави"],
+  "andres iniesta":["андрес иньеста","иньеста"],
+  "steven gerrard":["стивен джеррард","джеррард"],
+  "paul scholes":["пол сколз","сколз"],
+  "ryan giggs":["райан гиггз","гиггз"],
+  "francesco totti":["франческо тотти","тотти"],
+  "oliver kahn":["оливер кан","кан"],
+  "alessandro nesta":["алессандро неста","неста"],
+  "bastian schweinsteiger":["бастиан швайнштайгер","швайнштайгер"],
+  "roberto baggio":["роберто баггио","баджо"],
   "florian wirtz":["флориан вирц","вирц","wirtz"]
 };
