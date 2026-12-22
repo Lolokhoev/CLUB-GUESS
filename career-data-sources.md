@@ -39,3 +39,23 @@
 - Для игроков из динамического снимка состава может быть известен только текущий клуб. Их полный список предыдущих команд нельзя считать подтверждённым автоматически.
 - Историческая карьера обновляется по мере проверки источников; поэтому этот файл — журнал проверенных опорных профилей, а не утверждение, что вся история каждого игрока из всех текущих составов уже полностью собрана.
 - Если официальный источник показывает только европейские турниры, это не означает, что другие клубы карьеры отсутствуют: используются также страницы клубов и биографии с полной карьерой.
+
+## Дополнительная сверка: расширенные карьеры
+
+| Яя Туре | [Manchester City — клубная биография: Beveren, Metalurh Donetsk, Olympiacos, Monaco, Barcelona и City](https://www.mancity.com/mancitylegends/toure-yaya) |
+| Самир Насри | [Manchester City — клубная биография: Marseille, Arsenal, City, аренда в Sevilla, затем Antalyaspor, West Ham и Anderlecht](https://www.mancity.com/news/mens/samir-nasri-retires-63768277) |
+| Н'Голо Канте | [Leicester City — ранняя карьера в Boulogne и Caen, затем Leicester и Chelsea](https://www.lcfc.com/media-article/Leicester-City-In-100-Players%3A-N%27Golo-Kante); [Premier League — переход в Al-Ittihad](https://www.premierleague.com/en/news/3546919) |
+| Мейсон Маунт | [Manchester United — Vitesse и Derby в аренде, затем Chelsea и Manchester United](https://www.manutd.com/en/news/mason-mount-career-to-date-after-transfer-from-chelsea-to-man-utd) |
+| Марко Асенсио | [PSG — Mallorca, Espanyol (аренда), Real Madrid, PSG, Aston Villa (аренда) и Fenerbahçe](https://www.psg.fr/en/content/pr-marco-asensio-signs-for-fenerbahce-sk) |
+| Кларенс Зеедорф | [UEFA — Ajax, Sampdoria, Real Madrid, Inter, Milan и Botafogo](https://www.uefa.com/uefachampionsleague/news/0250-0e886c882ffd-36cd0c025d66-1000--happy-birthday-clarence-seedorf-celebrate-his-four-uefa-champio/) |
+| Фабио Каннаваро | [UEFA — Napoli, Parma, Inter, Juventus, Real Madrid и Al-Ahli](https://www.uefa.com/news/01ed-0ea28499bbcb-ecf590e93e22-1000--fabio-cannavaro/) |
+| Кристиан Вьери | [Treccani — ранняя карьера: Prato, Torino, Pisa, Ravenna, Venezia, Atalanta, Juventus, Atlético, Lazio и Inter](https://www.treccani.it/enciclopedia/christian-vieri_%28Enciclopedia-dello-Sport%29/) |
+| Денцел Думфрис | [Real Madrid — Sparta Rotterdam, Heerenveen, PSV, Inter и Real Madrid](https://www.realmadrid.com/en-US/football/first-team/players/denzel-dumfries) |
+| Николя Анелька | [Французская федерация футбола — PSG, Arsenal, Real Madrid, Liverpool, Manchester City, Fenerbahçe, Chelsea, Bolton, Shanghai, Juventus, Mumbai и West Brom](https://www.fff.fr/equipe-nationale/joueur/9782-anelka/fiche.html) |
+| Роберто Карлос | [UOL — União São João, Palmeiras, Inter, Real Madrid, Fenerbahçe, Corinthians и Anzhi](https://www.uol.com.br/esporte/futebol/biografias/476/roberto-carlos/) |
+| Марк Овермарс | [FC Barcelona — Go Ahead Eagles, Willem II, Ajax, Arsenal, Barcelona и возвращение в Go Ahead Eagles](https://players.fcbarcelona.com/en/player/635-overmars-marc-overmars) |
+| Фернандо Льоренте | [Athletic Club — клубная статистика: Sevilla, Juventus, Swansea, Tottenham, Napoli, Udinese и Eibar](https://www.athletic-club.eus/en/players/fernando-llorente-torres/) |
+| Марио Манджукич | [AC Milan — Marsonia, NK Zagreb, Dinamo, Wolfsburg, Bayern, Atlético, Juventus и Al-Duhail](https://www.acmilan.com/en/news/articles/media/2021-01-19/official-statement-mario-mandzukic) |
+| Артуро Видаль | [FC Barcelona — Colo-Colo, Leverkusen, Juventus, Bayern, Barcelona, Inter, Flamengo и Athletico Paranaense](https://players.fcbarcelona.com/en/player/2723-arturo-vidal-arturo-vidal) |
+| Оливье Жиру | [Ligue 1 — Grenoble, Istres, Tours, Montpellier, Arsenal, Chelsea, Milan, LAFC и Lille](https://ligue1.com/en/articles/l1_article_2833-olivier-giroud-joins-lille) |
+
