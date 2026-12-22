@@ -608,6 +608,22 @@ $("modeChoices").addEventListener("click", e => { const b = e.target.closest("[d
 $("roundChoices").addEventListener("click", e => { const b = e.target.closest("[data-rounds]"); if (b) setRounds(b.dataset.rounds); });
 $("difficultyChoices").addEventListener("click", e => { const b = e.target.closest("[data-difficulty]"); if (b) setDifficulty(b.dataset.difficulty); });
 $("answerForm").addEventListener("submit", submitAnswer);
+$("answerInput").addEventListener("input", e => showSuggestions(e.target.value));
+$("playerSuggestions").addEventListener("click", e => {
+  const button = e.target.closest("[data-player-index]");
+  if (!button) return;
+  const player = data[Number(button.dataset.playerIndex)];
+  if (player) {
+    $("answerInput").value = player.russianName || player.name;
+    submitAnswer(null, player);
+  }
+});
+$("choiceOptions").addEventListener("click", e => {
+  const button = e.target.closest("[data-choice-index]");
+  if (!button || !match || match.ended) return;
+  const player = data[Number(button.dataset.choiceIndex)];
+  if (player) submitChoice(player);
+});
 $("nextButton").addEventListener("click", nextRound);
 $("exitButton").addEventListener("click", leaveGame);
 $("againButton").addEventListener("click", startMatch);
