@@ -27,7 +27,8 @@ jobs:
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
           if [ -z "$SDKMANAGER" ]; then echo "sdkmanager was not found in Android SDK"; exit 1; fi
           "$SDKMANAGER" "cmdline-tools;latest"
-          SDKMANAGER_LATEST="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          SDKMANAGER_LATEST="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          echo "Using SDK manager: $SDKMANAGER_LATEST"
           yes | "$SDKMANAGER_LATEST" --licenses
           "$SDKMANAGER_LATEST" "platforms;android-37" "build-tools;37.0.0" "platform-tools"
       - name: Install JavaScript dependencies
