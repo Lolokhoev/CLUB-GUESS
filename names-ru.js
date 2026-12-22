@@ -124,5 +124,8 @@ window.CLUB_GUESS_RU_NAMES = {
   "alessandro nesta":["алессандро неста","неста"],
   "bastian schweinsteiger":["бастиан швайнштайгер","швайнштайгер"],
   "roberto baggio":["роберто баггио","баджо"],
+  "harry kane":["харри кейн","кейн"],
+  "ansu fati":["ансу фати","ансу","фати"],
+  "ruben loftus cheek":["рубен лофтус-чек","рубен лофтус чик","лофтус-чек","лофтус чик"],
   "florian wirtz":["флориан вирц","вирц","wirtz"]
 };
