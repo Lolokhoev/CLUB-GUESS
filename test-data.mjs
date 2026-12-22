@@ -93,7 +93,7 @@ if(!fati.aliases.some(alias=>normalize(alias)==="фати")) fail("Ansu Fati mus
 if(!loftus.aliases.some(alias=>normalize(alias)==="лофтус чик")) fail("Ruben Loftus-Cheek must be searchable by Лофтус Чик.");
 const ruNames=globalThis.CLUB_GUESS_RU_NAMES||{};
 if(ruNames[normalize("Ansu Fati")]?.[0]!=="ансу фати") fail("Ansu Fati Russian display name is missing.");
-if(ruNames[normalize("Ruben Loftus-Cheek")]?.[0]!=="рубен лофтус-чек") fail("Ruben Loftus-Cheek Russian display name is missing.");
+if(ruNames[normalize("Ruben Loftus-Cheek")]?.[0]!=="рубен лофтус-чик") fail("Ruben Loftus-Cheek Russian display name is missing.");
 const fatiScore=globalThis.CLUB_GUESS_RULES.scorePlayer(fati.clubs,["Barcelona","Monaco","Brighton"]);
 if(fatiScore.points!==3) fail("Ansu Fati must match Barcelona, Monaco and Brighton.");
 const loftusScore=globalThis.CLUB_GUESS_RULES.scorePlayer(loftus.clubs,["Chelsea","Milan","Crystal Palace"]);
