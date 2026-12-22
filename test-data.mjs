@@ -2,6 +2,7 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 globalThis.window = globalThis;
 require("./data.js");
+require("./names-ru.js");
 
 const players = globalThis.CLUB_GUESS_DATA;
 const fail = message => { console.error("DATA TEST FAILED:", message); process.exit(1); };
@@ -37,7 +38,15 @@ for (const player of players) {
     aliasOwners.set(alias, player.name);
   }
 }
-for (const mustExist of ["Lionel Messi", "Cristiano Ronaldo", "Kylian Mbappé"]) {
+for (const mustExist of ["Lionel Messi", "Cristiano Ronaldo", "Kylian Mbappé", "Florian Wirtz", "Ivan Perišić"]) {
   if (!players.some(player => normalize(player.name) === normalize(mustExist))) fail("Missing key player: " + mustExist);
 }
-console.log("PASS: " + players.length + " players, " + clubs.size + " clubs, no duplicate names or ambiguous aliases.");
+const wirtz = players.find(player => normalize(player.name) === normalize("Florian Wirtz"));
+if (!wirtz || !wirtz.clubs.some(club => normalize(club) === normalize("Bayer Leverkusen"))) fail("Florian Wirtz must include Bayer Leverkusen in his career clubs.");
+if (!wirtz.clubs.some(club => normalize(club) === normalize("Liverpool"))) fail("Florian Wirtz must include Liverpool in his career clubs.");
+const perisic = players.find(player => normalize(player.name) === normalize("Ivan Perišić"));
+if (!perisic || !perisic.aliases.some(alias => normalize(alias) === normalize("перишич"))) fail("Ivan Perišić must be searchable by the correct Russian surname.");
+const russianNames = globalThis.CLUB_GUESS_RU_NAMES || {};
+if (russianNames[normalize("Ivan Perišić")]?.[0] !== "иван перишич") fail("Ivan Perišić must display with the Russian name Иван Перишич.");
+if (russianNames[normalize("Florian Wirtz")]?.[0] !== "флориан вирц") fail("Florian Wirtz must display with the Russian name Флориан Вирц.");
+console.log("PASS: " + players.length + " players, " + clubs.size + " clubs, career fixes and Russian names verified.");
