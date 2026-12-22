@@ -18,6 +18,12 @@
     ["porto","fc porto"],
     ["fc porto","fc porto"],
     ["bayern","bayern munich"],
+    ["bayer 04 leverkusen","bayer leverkusen"],
+    ["bayer leverkusen","bayer leverkusen"],
+    ["bayer 04","bayer leverkusen"],
+    ["leverkusen","bayer leverkusen"],
+    ["fc koln","fc cologne"],
+    ["1 fc koln","fc cologne"],
     ["atletico","atletico madrid"],
     ["sporting lisbon","sporting cp"],
     ["sporting cp","sporting cp"],
@@ -46,13 +52,17 @@
   // A round accepts exactly one resolved player. Wrong answers still consume the attempt.
   function submitOneAnswer(roundState, playerClubs, displayedClubs) {
     if (!roundState || roundState.answerSubmitted) {
-      return { accepted: false, points: 0, matches: [] };
+      return { accepted: false, points: 0, basePoints: 0, hintsUsed: 0, matches: [] };
     }
     const result = scorePlayer(playerClubs, displayedClubs);
+    const hintsUsed = Math.min(3, Math.max(0, Math.trunc(Number(roundState.hintsUsed) || 0)));
+    const points = Math.max(0, result.points - hintsUsed);
     roundState.answerSubmitted = true;
-    roundState.answerPoints = result.points;
+    roundState.answerPoints = points;
+    roundState.answerBasePoints = result.points;
     roundState.answerMatches = result.matches;
-    return { accepted: true, ...result };
+    roundState.answerHintsUsed = hintsUsed;
+    return { accepted: true, ...result, basePoints: result.points, hintsUsed, points };
   }
 
   window.CLUB_GUESS_RULES = { normalizeClub, scorePlayer, submitOneAnswer };
