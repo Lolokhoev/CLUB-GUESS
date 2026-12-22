@@ -87,6 +87,7 @@ try {
   if(!(await page.locator("#resultScreen").isVisible())) throw new Error("Result screen did not open.");
   await page.screenshot({path:path.join(shotsDir,"06-result.png")});
 
+  await page.locator("#menuButton").click();
   await page.locator('[data-nav="statsScreen"]').click();
   if(!(await page.locator("#statsScreen").isVisible())) throw new Error("Stats navigation failed.");
   await page.screenshot({path:path.join(shotsDir,"07-statistics.png")});
