@@ -57,8 +57,22 @@ jobs:
       - name: Build debug APK, release APK and AAB
         working-directory: android
         run: ./gradlew --no-daemon assembleDebug assembleRelease bundleRelease
+      - name: Check whether private APK signing secrets are configured
+        id: signing-secrets
+        env:
+          RUSTORE_APK_KEYSTORE_BASE64: ${{ secrets.RUSTORE_APK_KEYSTORE_BASE64 }}
+          RUSTORE_APK_KEYSTORE_PASSWORD: ${{ secrets.RUSTORE_APK_KEYSTORE_PASSWORD }}
+          RUSTORE_APK_KEY_ALIAS: ${{ secrets.RUSTORE_APK_KEY_ALIAS }}
+          RUSTORE_APK_KEY_PASSWORD: ${{ secrets.RUSTORE_APK_KEY_PASSWORD }}
+        run: |
+          if [ -n "$RUSTORE_APK_KEYSTORE_BASE64" ] && [ -n "$RUSTORE_APK_KEYSTORE_PASSWORD" ] && [ -n "$RUSTORE_APK_KEY_ALIAS" ] && [ -n "$RUSTORE_APK_KEY_PASSWORD" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Private signing secrets are not configured; only unsigned release candidates will be packaged."
+          fi
       - name: Sign release APK when private signing secrets are configured
-        if: ${{ secrets.RUSTORE_APK_KEYSTORE_BASE64 != '' && secrets.RUSTORE_APK_KEYSTORE_PASSWORD != '' && secrets.RUSTORE_APK_KEY_ALIAS != '' && secrets.RUSTORE_APK_KEY_PASSWORD != '' }}
+        if: steps.signing-secrets.outputs.enabled == 'true'
         env:
           RUSTORE_APK_KEYSTORE_BASE64: ${{ secrets.RUSTORE_APK_KEYSTORE_BASE64 }}
           RUSTORE_APK_KEYSTORE_PASSWORD: ${{ secrets.RUSTORE_APK_KEYSTORE_PASSWORD }}
