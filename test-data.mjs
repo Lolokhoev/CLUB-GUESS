@@ -42,6 +42,13 @@ for (const player of players) {
 for (const mustExist of ["Lionel Messi", "Cristiano Ronaldo", "Kylian Mbappé", "Florian Wirtz", "Ivan Perišić"]) {
   if (!players.some(player => normalize(player.name) === normalize(mustExist))) fail("Missing key player: " + mustExist);
 }
+const kane = players.find(player => normalize(player.name) === normalize("Harry Kane"));
+if (!kane || !kane.clubs.some(club => normalize(club) === normalize("Tottenham Hotspur"))) fail("Harry Kane must include Tottenham Hotspur in his career.");
+if (!kane.clubs.some(club => normalize(club) === normalize("Bayern Munich"))) fail("Harry Kane must include Bayern Munich in his career.");
+for (const [name, club] of [["Paolo Maldini","AC Milan"],["Xavi","Barcelona"],["Andrés Iniesta","Barcelona"],["Steven Gerrard","Liverpool"],["Paul Scholes","Manchester United"],["Ryan Giggs","Manchester United"],["Francesco Totti","Roma"],["Oliver Kahn","Bayern Munich"],["Alessandro Nesta","AC Milan"],["Bastian Schweinsteiger","Bayern Munich"],["Roberto Baggio","Juventus"]]) {
+  const legend=players.find(player=>normalize(player.name)===normalize(name));
+  if(!legend || !legend.clubs.some(item=>normalize(item)===normalize(club))) fail(name+" must include "+club+" in the career database.");
+}
 const wirtz = players.find(player => normalize(player.name) === normalize("Florian Wirtz"));
 if (!wirtz || !wirtz.clubs.some(club => normalize(club) === normalize("Bayer Leverkusen"))) fail("Florian Wirtz must include Bayer Leverkusen in his career clubs.");
 if (!wirtz.clubs.some(club => normalize(club) === normalize("Liverpool"))) fail("Florian Wirtz must include Liverpool in his career clubs.");
