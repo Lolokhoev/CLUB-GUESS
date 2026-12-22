@@ -28,6 +28,9 @@ if(result.basePoints!==3||result.points!==2) fail("One hint must reduce a three-
 const hintedTwo={answerSubmitted:false,hintsUsed:2};
 result=rules.submitOneAnswer(hintedTwo,career,["Manchester United","Real Madrid","Chelsea"]);
 if(result.basePoints!==2||result.points!==0) fail("Two hints must reduce a two-point answer to zero points.");
+const threeHints={answerSubmitted:false,hintsUsed:3};
+result=rules.submitOneAnswer(threeHints,["Manchester United"],["Manchester United","Real Madrid","Juventus"]);
+if(result.basePoints!==1||result.points!==0) fail("Three hints must never produce a negative score.");
 const noHints={answerSubmitted:false,hintsUsed:0};
 result=rules.submitOneAnswer(noHints,career,["Manchester United","Real Madrid","Juventus"]);
 if(result.points!==3||result.hintsUsed!==0) fail("No hints must preserve the full score.");
