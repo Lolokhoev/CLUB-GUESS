@@ -12,6 +12,7 @@ const staticFiles = [
   "app.js",
   "game-logic.js",
   "data.js",
+  "names-ru.js",
   "roster.js",
   "manifest.webmanifest",
   "icon.svg",
