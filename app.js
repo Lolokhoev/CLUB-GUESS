@@ -2,10 +2,10 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const data = Array.isArray(window.CLUB_GUESS_DATA) ? window.CLUB_GUESS_DATA : [];
-const STORAGE_KEY = "clubGuessSave_v2";
+const STORAGE_KEY = "clubGuessSave_v3";
 const DEFAULT_SAVE = { nickname: "Игрок", best: 0, games: 0, total: 0 };
 let save = loadSave();
-let settings = { mode: "bots", rounds: 10, difficulty: "normal" };
+let settings = { mode: "bots", rounds: 10, difficulty: "easy" };
 let match = null;
 let timerId = null;
 
@@ -190,6 +190,15 @@ function refreshHome() {
   $("gamesPlayed").textContent = save.games;
   $("totalPoints").textContent = save.total;
   $("nicknameInput").value = save.nickname;
+  const status = window.CLUB_GUESS_DATA_STATUS;
+  if (status && status.updatedByLeague) {
+    const dates = Object.values(status.updatedByLeague).filter(Boolean).map(value => value.slice(0,10)).sort();
+    if (dates.length) {
+      const first = dates[0].split("-").reverse().join(".");
+      const last = dates[dates.length-1].split("-").reverse().join(".");
+      $("dataUpdatedLabel").textContent = first === last ? "СОСТАВЫ: " + first : "СОСТАВЫ: " + first + "–" + last;
+    }
+  }
 }
 function setMode(mode) {
   settings.mode = mode;
@@ -210,32 +219,34 @@ function startMatch() {
   }
   stopTimer();
   const botList = settings.mode === "teams" ? [
-    { name: "Партнёр 1", initial: "П", team: "home" },
-    { name: "Партнёр 2", initial: "П", team: "home" },
-    { name: "Партнёр 3", initial: "П", team: "home" },
-    { name: "Соперник 1", initial: "С", team: "away" },
-    { name: "Соперник 2", initial: "С", team: "away" },
-    { name: "Соперник 3", initial: "С", team: "away" },
-    { name: "Соперник 4", initial: "С", team: "away" }
-  ].map(bot => ({ ...bot, score: 0, level: settings.difficulty })) :
+    { name:"Партнёр 1",initial:"П",team:"home" },
+    { name:"Партнёр 2",initial:"П",team:"home" },
+    { name:"Партнёр 3",initial:"П",team:"home" },
+    { name:"Соперник 1",initial:"С",team:"away" },
+    { name:"Соперник 2",initial:"С",team:"away" },
+    { name:"Соперник 3",initial:"С",team:"away" },
+    { name:"Соперник 4",initial:"С",team:"away" }
+  ].map(bot=>({...bot,score:0,level:settings.difficulty})) :
   settings.mode === "bots" ? [
-    { name: "GoalMachine", score: 0, level: "normal", initial: "G" },
-    { name: "TikiTaka", score: 0, level: "normal", initial: "T" },
-    { name: "Counter", score: 0, level: "normal", initial: "C" }
+    {name:"GoalMachine",score:0,level:settings.difficulty,initial:"G"},
+    {name:"TikiTaka",score:0,level:settings.difficulty,initial:"T"},
+    {name:"Counter",score:0,level:settings.difficulty,initial:"C"}
   ] : [];
+  const duration = settings.difficulty === "easy" ? 25 : settings.difficulty === "hard" ? 10 : 15;
   match = {
-    round: 1, totalRounds: settings.rounds, seconds: 15,
-    me: 0, bots: botList,
-    clubs: [], guessed: new Set(), roundScore: 0, roundGuesses: [],
-    ended: false, revealed: false
+    round:1,totalRounds:settings.rounds,seconds:duration,roundDuration:duration,
+    me:0,bots:botList,clubs:[],guessed:new Set(),roundScore:0,roundGuesses:[],
+    ended:false,correctAnswers:0,totalAnswers:0,choiceCorrectPlayer:null,choiceAnswered:false
   };
-  match.bots.forEach((bot, index) => {
+  match.bots.forEach((bot,index)=>{
     if (settings.difficulty === "easy") bot.level = index % 3 === 2 ? "normal" : "easy";
     else if (settings.difficulty === "hard") bot.level = index % 3 === 1 ? "normal" : "hard";
     else bot.level = "normal";
   });
-  $("modeTag").textContent = settings.mode === "teams" ? "КОМАНДНЫЙ МАТЧ 4×4" :
-    settings.mode === "bots" ? "ПРОТИВ ИИ" : "ТРЕНИРОВКА";
+  const labels = {
+    bots:"ПРОТИВ ИИ",solo:"ТРЕНИРОВКА",teams:"КОМАНДНЫЙ МАТЧ 4×4",choice:"ВЫБОР ИЗ 4"
+  };
+  $("modeTag").textContent = labels[settings.mode] || labels.bots;
   showScreen("gameScreen");
   beginRound();
 }
