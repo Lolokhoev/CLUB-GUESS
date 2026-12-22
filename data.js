@@ -156,6 +156,8 @@ window.CLUB_GUESS_DATA = [
 {name:"Alessandro Nesta",aliases:["alessandro nesta","алессандро нестa","неста"],clubs:["Lazio","AC Milan","Montreal Impact"]},
 {name:"Bastian Schweinsteiger",aliases:["bastian schweinsteiger","бастиан швайнштайгер","швайнштайгер"],clubs:["Bayern Munich","Manchester United","Chicago Fire"]},
 {name:"Roberto Baggio",aliases:["roberto baggio","роберто баггио","баджо"],clubs:["Vicenza","Fiorentina","Juventus","AC Milan","Bologna","Inter Milan","Brescia"]},
+{name:"Ansu Fati",aliases:["ansu fati","фати","ансу фати"],clubs:["Barcelona","Brighton & Hove Albion","AS Monaco"]},
+{name:"Ruben Loftus-Cheek",aliases:["ruben loftus-cheek","loftus-cheek","loftus cheek","рубен лофтус чик","лофтус чик","лофтус-чек"],clubs:["Chelsea","Crystal Palace","Fulham","AC Milan"]},
 ];
 
 // Merge the latest registered 2026/27 squads into the career-history database.
@@ -220,5 +222,3 @@ window.CLUB_GUESS_DATA = [
     currentSquadsUpdated: window.CLUB_GUESS_DATA_STATUS?.updatedByLeague || {}
   };
 })();
-{name:"Ansu Fati",aliases:["ansu fati","фати","ансу фати"],clubs:["Barcelona","Brighton & Hove Albion","AS Monaco"]},
-{name:"Ruben Loftus-Cheek",aliases:["ruben loftus-cheek","loftus-cheek","loftus cheek","рубен лофтус чик","лофтус чик","лофтус-чек"],clubs:["Chelsea","Crystal Palace","Fulham","AC Milan"]},
