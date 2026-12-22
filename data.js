@@ -143,6 +143,7 @@ window.CLUB_GUESS_DATA = [
 {name:"Emmanuel Petit",aliases:["пети","petit"],clubs:["Arsenal","Barcelona","Chelsea"]},
 {name:"Dennis Bergkamp",aliases:["бергкамп","bergkamp"],clubs:["Arsenal","Inter Milan","Ajax"]},
 {name:"Marc Overmars",aliases:["овер मारс","overmars"],clubs:["Arsenal","Barcelona","Ajax"]},
+{name:"Florian Wirtz",aliases:["флориан вирц","вирц","wirtz"],clubs:["FC Cologne","Bayer Leverkusen","Liverpool"]},
 ];
 
 // Merge the latest registered 2026/27 squads into the career-history database.
