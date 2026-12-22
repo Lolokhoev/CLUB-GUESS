@@ -67,3 +67,11 @@ GitHub Actions выполняет эти шаги автоматически п�
 
 ## Android release signing
 For a store-ready APK, add the four private GitHub Actions secrets documented in [store/APK_SIGNING_SETUP_RU.md](./store/APK_SIGNING_SETUP_RU.md). The build workflow will then generate a signed Release APK in addition to the test APK and unsigned AAB candidate. Keep the keystore and its passwords backed up; do not commit them to the repository.
+
+## RuStore publication pack
+- [Russian store listing text](./store/STORE_LISTING_RU.md)
+- [RuStore publication checklist](./store/RUSTORE_CHECKLIST_RU.md)
+- [Android APK signing instructions](./store/APK_SIGNING_SETUP_RU.md)
+- [Privacy policy](./privacy-policy.html)
+
+The Android build workflow produces a debug APK for device testing, unsigned release candidates, a web preview ZIP, a 512×512 icon and eight portrait store screenshots. A signed release APK is produced only after the owner creates a permanent keystore and configures the four private GitHub Actions secrets. The successful build run from 22 December 2026 is linked in the repository Actions tab.
