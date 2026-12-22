@@ -78,7 +78,9 @@ try {
   await page.screenshot({path:path.join(shotsDir,"04-player-search.png")});
   await page.locator(".player-suggestion").first().click();
   const submitted=await page.evaluate(()=>window.CLUB_GUESS_DEBUG.getMatch().answerSubmitted);
+  const answerPoints=await page.evaluate(()=>window.CLUB_GUESS_DEBUG.getMatch().answerPoints);
   if(!submitted) throw new Error("Answer was not locked after selection.");
+  if(![1,2,3].includes(answerPoints)) throw new Error("A correct single answer must award 1, 2 or 3 points.");
   const inputDisabled=await page.locator("#answerInput").isDisabled();
   if(!inputDisabled) throw new Error("A second attempt is still available after the first answer.");
   await page.screenshot({path:path.join(shotsDir,"05-answer-feedback.png")});
@@ -102,8 +104,19 @@ try {
   const darkTheme=await page.evaluate(()=>document.body.dataset.theme);
   if(darkTheme!=="dark") throw new Error("Dark theme did not activate.");
 
+  await page.locator("#homeBrand").click();
+  await page.locator("#openPlayButton").click();
+  await page.locator('[data-mode="choice"]').click();
+  await page.locator("#launchMatchButton").click();
+  if(await page.locator("#choiceOptions .choice-player").count()!==4) throw new Error("Four-choice mode must show exactly four players.");
+  await page.locator("#choiceOptions .choice-player").first().click();
+  const choiceLocked=await page.evaluate(()=>window.CLUB_GUESS_DEBUG.getMatch().answerSubmitted);
+  if(!choiceLocked || !(await page.locator("#nextButton").isEnabled())) throw new Error("Four-choice answer did not consume the attempt.");
+
+  await page.locator("#exitButton").click();
+  page.once("dialog",dialog=>dialog.accept());
   if(pageErrors.length) throw new Error("Browser errors: "+pageErrors.join(" | "));
-  console.log("PASS: home, setup, game, autocomplete, one-answer lockout, results, stats and both themes.");
+  console.log("PASS: home, setup, game, autocomplete, single-answer scoring/lockout, choice mode, results, stats and both themes.");
   console.log("Screenshots saved to store/screenshots.");
 } finally {
   if(browser) await browser.close();
