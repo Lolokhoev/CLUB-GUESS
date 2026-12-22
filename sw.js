@@ -1,5 +1,5 @@
-const CACHE_NAME = "club-guess-v02";
-const APP_FILES = ["./", "./index.html", "./styles.css", "./data.js", "./app.js", "./manifest.webmanifest", "./icon.svg"];
+const CACHE_NAME = "club-guess-v03";
+const APP_FILES = ["./", "./index.html", "./styles.css", "./data.js", "./app.js", "./manifest.webmanifest", "./icon.svg", "./teams.js", "./roster.js"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_FILES)));
   self.skipWaiting();
