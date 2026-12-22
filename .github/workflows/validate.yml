@@ -1,0 +1,36 @@
+name: Validate CLUB GUESS
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check JavaScript syntax
+        run: |
+          node --check app.js
+          node --check data.js
+          node --check sw.js
+      - name: Validate player database
+        run: |
+          node - <<'NODE'
+          global.window = globalThis;
+          require('./data.js');
+          const players = globalThis.CLUB_GUESS_DATA;
+          if (!Array.isArray(players) || players.length < 50) throw new Error('Player database is missing or too small');
+          const names = players.map(p => p.name);
+          if (new Set(names).size !== names.length) throw new Error('Duplicate player names found');
+          for (const p of players) {
+            if (!p.name || !Array.isArray(p.clubs) || p.clubs.length === 0) throw new Error('Invalid player record: ' + JSON.stringify(p));
+          }
+          console.log('Validated ' + players.length + ' unique player records.');
+          NODE
