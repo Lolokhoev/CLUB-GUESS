@@ -1,14 +1,8 @@
 {
-  "appId": "com.axiom.arcade",
-  "appName": "AXIOM",
+  "appId": "com.parkshift.puzzle",
+  "appName": "PARKSHIFT",
   "webDir": "dist",
-  "backgroundColor": "#05070d",
-  "server": {
-    "androidScheme": "https",
-    "hostname": "localhost"
-  },
-  "android": {
-    "allowMixedContent": false,
-    "captureInput": true
-  }
+  "backgroundColor": "#f5f5f1",
+  "server": {"androidScheme": "https", "hostname": "localhost"},
+  "android": {"allowMixedContent": false, "captureInput": true}
 }
