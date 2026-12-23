@@ -1,39 +1,36 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import { createRng, getDailyKey, getModeTarget, hashSeed, nearestLane, wrapLane } from '../src/game-logic.js';
+import test from "node:test";
+import assert from "node:assert/strict";
+import { LEVELS, getLevel, isBoardValid, canExit, getLegalMoves, solvePuzzle, moveCar } from "../src/game-logic.js";
 
-test('wrapLane keeps lane indices in the 0..3 range', () => {
-  assert.equal(wrapLane(0), 0);
-  assert.equal(wrapLane(4), 0);
-  assert.equal(wrapLane(-1), 3);
-  assert.equal(wrapLane(9), 1);
+test("all PARKSHIFT levels are valid and solvable", () => {
+  assert.ok(LEVELS.length >= 10);
+  LEVELS.forEach((level, index) => {
+    assert.equal(isBoardValid(level.cars), true, "level " + (index + 1) + " should have no overlapping cars");
+    assert.ok(solvePuzzle(level.cars), "level " + (index + 1) + " should be solvable");
+  });
 });
-
-test('nearestLane maps quarter-turn angles to the four tunnel faces', () => {
-  assert.equal(nearestLane(0), 0);
-  assert.equal(nearestLane(Math.PI / 2), 1);
-  assert.equal(nearestLane(Math.PI), 2);
-  assert.equal(nearestLane(Math.PI * 1.5), 3);
+test("getLevel returns an independent copy", () => {
+  const first = getLevel(0);
+  first.cars[0].col = 4;
+  assert.equal(getLevel(0).cars[0].col, 0);
 });
-
-test('seeded random generators reproduce the same sequence', () => {
-  const first = createRng(12345);
-  const second = createRng(12345);
-  assert.deepEqual(Array.from({ length: 8 }, first), Array.from({ length: 8 }, second));
+test("legal moves keep every car inside the board without overlaps", () => {
+  for (const move of getLegalMoves(getLevel(0).cars)) assert.equal(isBoardValid(move.cars), true);
 });
-
-test('different daily identifiers create different seeds', () => {
-  assert.notEqual(hashSeed('2026-12-23'), hashSeed('2026-12-24'));
+test("a car cannot move outside the board", () => {
+  assert.equal(moveCar(getLevel(0).cars, 1, -2), null);
 });
-
-test('mode targets match their rules', () => {
-  assert.equal(getModeTarget('levels'), 8);
-  assert.equal(getModeTarget('daily'), 12);
-  assert.equal(getModeTarget('sprint'), 45);
-  assert.equal(getModeTarget('survival'), Infinity);
+test("the target can exit only when the row to the right is clear", () => {
+  const cars = getLevel(0).cars;
+  assert.equal(canExit(cars), false);
+  const clearMove = getLegalMoves(cars).find((move) => move.index === 1 && move.row === 0);
+  assert.ok(clearMove);
+  assert.equal(canExit(clearMove.cars), true);
 });
-
-test('daily key uses local calendar date in YYYY-MM-DD format', () => {
-  const date = new Date(2026, 11, 23, 12, 0, 0);
-  assert.equal(getDailyKey(date), '2026-12-23');
+test("solver finds a solution and reports its first move", () => {
+  const result = solvePuzzle(getLevel(2).cars);
+  assert.ok(result);
+  assert.ok(result.moves > 0);
+  assert.ok(result.first);
+  assert.ok(Number.isInteger(result.first.index));
 });
