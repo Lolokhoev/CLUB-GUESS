@@ -1,8 +1,8 @@
 {
-  "name": "axiom-game",
+  "name": "parkshift-game",
   "version": "0.1.0",
   "private": true,
-  "description": "AXIOM minimalist 3D gravity arcade game",
+  "description": "PARKSHIFT mobile parking puzzle game",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
