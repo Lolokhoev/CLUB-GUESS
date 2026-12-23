@@ -260,8 +260,9 @@ function finishLevel() {
   state.bestMoves[index] = previous ? Math.min(Number(previous), state.moves) : state.moves;
   if (!state.completed.includes(index)) state.completed.push(index);
   state.completed.sort((a, b) => a - b);
-  saveProgress();
   const next = index === LEVELS.length - 1 ? 0 : index + 1;
+  state.level = next;
+  saveProgress();
   $("#result-level").textContent = "УРОВЕНЬ " + String(index + 1).padStart(2, "0") + " ПРОЙДЕН";
   $("#result-moves").textContent = String(state.moves);
   $("#result-best").textContent = "ЛУЧШЕЕ: " + String(state.bestMoves[index]);
