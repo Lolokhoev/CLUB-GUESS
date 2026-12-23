@@ -6,37 +6,87 @@ const palette = {
 function car(id, name, axis, row, col, len, color, target = false) {
   return { id, name, axis, row, col, len, color: palette[color] || color, target };
 }
+function buildPuzzle(targetCol, blockers, extras = []) {
+  const cars = [car("target","Твоя машина","h",2,targetCol,2,"target",true)];
+  const colors = ["blue","mint","lilac","pink"];
+  const names = ["Синяя машина","Зелёная машина","Фиолетовая машина","Розовая машина"];
+  blockers.forEach((col, index) => {
+    cars.push(car("blocker-" + index,names[index % names.length],"v",1,col,2,colors[index % colors.length]));
+  });
+  const spans = [...new Set(blockers.map((col) => Math.floor(col / 2) * 2))].sort((a,b) => a - b);
+  spans.forEach((col, index) => {
+    cars.push(car("top-" + index,"Верхняя машина " + (index + 1),"h",0,col,2,"teal"));
+    cars.push(car("bottom-" + index,"Нижняя машина " + (index + 1),"h",3,col,2,"yellow"));
+  });
+  extras.forEach((item) => cars.push(car(item.id,item.name,item.axis,item.row,item.col,item.len || 2,item.color)));
+  return cars;
+}
 export const LEVELS = [
-  { name: "Первый выезд", hint: "Сдвинь синюю машину вверх — она перекрывает проезд.", cars: [
-    car("target","Твоя машина","h",2,0,2,"target",true), car("blue","Синяя машина","v",1,3,2,"blue")
-  ]},
-  { name: "Два препятствия", hint: "Освободи обе полосы: синюю машину подними, зелёную опусти.", cars: [
-    car("target","Твоя машина","h",2,0,2,"target",true), car("blue","Синяя машина","v",1,3,2,"blue"), car("mint","Зелёная машина","v",2,5,2,"mint")
-  ]},
-  { name: "Свободный верх", hint: "Передвинь фиолетовую машину вправо, затем освободи синюю.", cars: [
-    car("target","Твоя машина","h",2,0,2,"target",true), car("blue","Синяя машина","v",1,2,2,"blue"), car("mint","Зелёная машина","v",2,4,2,"mint"), car("lilac","Фиолетовая машина","h",0,1,2,"lilac")
-  ]},
-  { name: "Нижний ряд", hint: "Передвинь фиолетовую машину вправо, а жёлтую — влево.", cars: [
-    car("target","Твоя машина","h",2,0,2,"target",true), car("blue","Синяя машина","v",1,2,2,"blue"), car("mint","Зелёная машина","v",2,4,2,"mint"), car("lilac","Фиолетовая машина","h",0,1,2,"lilac"), car("yellow","Жёлтая машина","h",4,4,2,"yellow")
-  ]},
-  { name: "Плотный поток", hint: "Не спеши: сначала освободи верхний и нижний ряды.", cars: [
-    car("target","Твоя машина","h",2,0,2,"target",true), car("blue","Синяя машина","v",1,2,2,"blue"), car("mint","Зелёная машина","v",2,4,2,"mint"), car("lilac","Фиолетовая машина","h",0,1,2,"lilac"), car("yellow","Жёлтая машина","h",4,4,2,"yellow"), car("pink","Розовая машина","v",3,0,2,"pink"), car("teal","Бирюзовая машина","h",5,0,2,"teal")
-  ]},
-  { name: "Встречное движение", hint: "Передвинь бирюзовую машину вправо, чтобы поднять синюю.", cars: [
-    car("target","Твоя машина","h",2,0,2,"target",true), car("blue","Синяя машина","v",1,3,2,"blue"), car("mint","Зелёная машина","v",2,5,2,"mint"), car("teal","Бирюзовая машина","h",0,2,2,"teal"), car("yellow","Жёлтая машина","h",4,4,2,"yellow"), car("pink","Розовая машина","v",3,0,2,"pink")
-  ]},
-  { name: "Узкий коридор", hint: "Двигай машины только вдоль их полос. Начни с верхней.", cars: [
-    car("target","Твоя машина","h",2,1,2,"target",true), car("blue","Синяя машина","v",1,3,2,"blue"), car("mint","Зелёная машина","v",2,5,2,"mint"), car("lilac","Фиолетовая машина","h",0,2,2,"lilac"), car("yellow","Жёлтая машина","h",4,4,2,"yellow"), car("pink","Розовая машина","v",3,0,2,"pink")
-  ]},
-  { name: "Двойная блокировка", hint: "Сдвинь машины, которые мешают вертикальным автомобилям менять ряд.", cars: [
-    car("target","Твоя машина","h",2,0,2,"target",true), car("blue","Синяя машина","v",1,2,2,"blue"), car("mint","Зелёная машина","v",2,4,2,"mint"), car("lilac","Фиолетовая машина","h",0,1,2,"lilac"), car("yellow","Жёлтая машина","h",4,4,2,"yellow"), car("pink","Розовая машина","v",0,5,2,"pink"), car("teal","Бирюзовая машина","h",5,0,2,"teal")
-  ]},
-  { name: "Последний поворот", hint: "Проверь, какие машины блокируют ход синей и зелёной.", cars: [
-    car("target","Твоя машина","h",2,0,2,"target",true), car("blue","Синяя машина","v",1,3,2,"blue"), car("mint","Зелёная машина","v",2,5,2,"mint"), car("lilac","Фиолетовая машина","h",0,2,2,"lilac"), car("yellow","Жёлтая машина","h",4,4,2,"yellow"), car("pink","Розовая машина","v",3,0,2,"pink"), car("teal","Бирюзовая машина","h",5,1,2,"teal")
-  ]},
-  { name: "Большой затор", hint: "Освободи обе вертикальные машины, затем выезжай.", cars: [
-    car("target","Твоя машина","h",2,1,2,"target",true), car("blue","Синяя машина","v",1,3,2,"blue"), car("mint","Зелёная машина","v",2,5,2,"mint"), car("lilac","Фиолетовая машина","h",0,2,2,"lilac"), car("yellow","Жёлтая машина","h",4,4,2,"yellow"), car("pink","Розовая машина","v",3,0,2,"pink"), car("teal","Бирюзовая машина","h",5,1,2,"teal")
-  ]}
+  {
+    name: "Первый выезд",
+    hint: "Сдвинь синюю машину вверх или вниз — она перекрывает проезд.",
+    cars: [car("target","Твоя машина","h",2,0,2,"target",true), car("blue","Синяя машина","v",1,3,2,"blue")]
+  },
+  {
+    name: "Два препятствия",
+    hint: "Освободи обе полосы, чтобы открыть путь к выезду.",
+    cars: [car("target","Твоя машина","h",2,0,2,"target",true), car("blue","Синяя машина","v",1,3,2,"blue"), car("mint","Зелёная машина","v",2,5,2,"mint")]
+  },
+  {
+    name: "Свободный верх",
+    hint: "Первые машины мешают друг другу менять ряд. Найди свободное место.",
+    cars: buildPuzzle(0,[2,4])
+  },
+  {
+    name: "Три препятствия",
+    hint: "Освободи верхние и нижние полосы, затем сдвинь вертикальные машины.",
+    cars: buildPuzzle(0,[2,4,5])
+  },
+  {
+    name: "Полная парковка",
+    hint: "На поле четыре машины перекрывают выезд. Двигай их по очереди.",
+    cars: buildPuzzle(0,[2,3,4,5])
+  },
+  {
+    name: "Смещённый выезд",
+    hint: "Твоя машина стоит не у края. Сначала освободи весь коридор справа.",
+    cars: buildPuzzle(1,[3,4,5])
+  },
+  {
+    name: "Плотный поток",
+    hint: "Дополнительные машины мешают манёврам. Освобождай пространство постепенно.",
+    cars: buildPuzzle(0,[2,3,4,5],[
+      {id:"extra-pink",name:"Розовая машина",axis:"v",row:3,col:0,color:"pink"},
+      {id:"extra-teal",name:"Бирюзовая машина",axis:"h",row:5,col:0,color:"teal"}
+    ])
+  },
+  {
+    name: "Сложный манёвр",
+    hint: "Некоторые машины нужно сдвинуть прежде, чем освободятся главные препятствия.",
+    cars: buildPuzzle(1,[3,4,5],[
+      {id:"extra-pink",name:"Розовая машина",axis:"v",row:3,col:0,color:"pink"},
+      {id:"extra-teal",name:"Бирюзовая машина",axis:"h",row:5,col:0,color:"teal"},
+      {id:"extra-yellow",name:"Жёлтая машина",axis:"h",row:1,col:0,color:"yellow"}
+    ])
+  },
+  {
+    name: "Большая пробка",
+    hint: "Не пытайся двигать всё сразу. Смотри, какие машины открывают путь другим.",
+    cars: buildPuzzle(0,[2,4,5],[
+      {id:"extra-pink",name:"Розовая машина",axis:"v",row:3,col:0,color:"pink"},
+      {id:"extra-teal",name:"Бирюзовая машина",axis:"h",row:5,col:0,color:"teal"},
+      {id:"extra-yellow",name:"Жёлтая машина",axis:"h",row:1,col:0,color:"yellow"}
+    ])
+  },
+  {
+    name: "Финальный выезд",
+    hint: "Последняя парковка. Используй подсказку, если застрянешь.",
+    cars: buildPuzzle(1,[3,4,5],[
+      {id:"extra-pink",name:"Розовая машина",axis:"v",row:3,col:0,color:"pink"},
+      {id:"extra-teal",name:"Бирюзовая машина",axis:"h",row:5,col:0,color:"teal"},
+      {id:"extra-blue",name:"Голубая машина",axis:"v",row:3,col:1,color:"blue"}
+    ])
+  }
 ];
 export function getLevel(index) {
   const source = LEVELS[Math.max(0, Math.min(LEVELS.length - 1, index))];
@@ -134,8 +184,15 @@ function stateKey(cars) {
 export function moveCar(cars, index, delta) {
   const current = cars[index];
   if (!current || !Number.isInteger(delta) || delta === 0) return null;
-  const row = current.row + (current.axis === "v" ? delta : 0);
-  const col = current.col + (current.axis === "h" ? delta : 0);
-  const next = cars.map((item, itemIndex) => itemIndex === index ? { ...item, row, col } : { ...item });
-  return isBoardValid(next) ? next : null;
+  const direction = Math.sign(delta);
+  let next = cars.map((item) => ({ ...item }));
+  for (let step = 0; step < Math.abs(delta); step += 1) {
+    const item = next[index];
+    const row = item.row + (item.axis === "v" ? direction : 0);
+    const col = item.col + (item.axis === "h" ? direction : 0);
+    const candidate = next.map((carItem, carIndex) => carIndex === index ? { ...carItem, row, col } : { ...carItem });
+    if (!isBoardValid(candidate)) return null;
+    next = candidate;
+  }
+  return next;
 }
