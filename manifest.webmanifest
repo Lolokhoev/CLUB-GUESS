@@ -1,19 +1,12 @@
 {
-  "name": "AXIOM",
-  "short_name": "AXIOM",
-  "description": "Поверни гравитацию. Измени пространство.",
+  "name": "PARKSHIFT",
+  "short_name": "PARKSHIFT",
+  "description": "Освободи проезд и выведи свою машину с парковки.",
   "lang": "ru",
   "start_url": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#05070d",
-  "theme_color": "#05070d",
-  "icons": [
-    {
-      "src": "./icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
-  ]
+  "background_color": "#f5f5f1",
+  "theme_color": "#f5f5f1",
+  "icons": [{"src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}]
 }
