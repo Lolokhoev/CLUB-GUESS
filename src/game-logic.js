@@ -141,14 +141,14 @@ export function getLegalMoves(cars) {
         const row = item.row + (item.axis === "v" ? direction * distance : 0);
         const col = item.col + (item.axis === "h" ? direction * distance : 0);
         if (row < 0 || col < 0 || (item.axis === "h" && col + item.len > BOARD_SIZE) || (item.axis === "v" && row + item.len > BOARD_SIZE)) break;
-        let blocked = false;
-        for (let offset = 0; offset < item.len; offset += 1) {
-          const cellRow = row + (item.axis === "v" ? offset : 0);
-          const cellCol = col + (item.axis === "h" ? offset : 0);
-          const owner = map.get(cellRow + ":" + cellCol);
-          if (owner !== undefined && owner !== index) { blocked = true; break; }
-        }
-        if (blocked) break;
+        const checkRow = item.axis === "v"
+          ? item.row + (direction > 0 ? item.len - 1 + distance : -distance)
+          : item.row;
+        const checkCol = item.axis === "h"
+          ? item.col + (direction > 0 ? item.len - 1 + distance : -distance)
+          : item.col;
+        const owner = map.get(checkRow + ":" + checkCol);
+        if (owner !== undefined && owner !== index) break;
         const next = cars.map((carItem, carIndex) => carIndex === index ? { ...carItem, row, col } : { ...carItem });
         moves.push({ index, delta: direction * distance, row, col, cars: next });
       }
