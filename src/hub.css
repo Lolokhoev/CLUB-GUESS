@@ -82,3 +82,60 @@ body.reduced-effects #axiom-hub *{animation:none!important;transition-duration:.
 @media(min-width:700px){.hub-header{left:34px;right:34px}.hub-scroll{padding-left:34px;padding-right:34px}.hub-hero{min-height:310px;padding-left:28px}.hub-artifact-stage{right:25px;width:42%;max-width:260px}.hub-hero-copy{width:57%}.hub-stat{min-height:96px}.hub-nav{left:50%;right:auto;width:min(560px,calc(100% - 68px));transform:translateX(-50%)}.inventory-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:370px){.hub-scroll{padding-left:14px;padding-right:14px}.hub-hero{min-height:270px;padding:20px 15px}.hub-hero-copy{width:65%}.hub-hero h1{font-size:34px}.hub-artifact-stage{right:-22px;width:48%}.artifact-core{width:68px;height:68px}.hub-stat{padding:10px 8px}.hub-stat strong{font-size:21px}.hub-stat small{font-size:5px}.mode-glyph{flex-basis:42px;width:42px;height:42px}}
 @media(max-height:700px){.hub-scroll{inset-top:66px;inset:66px 0 calc(70px + env(safe-area-inset-bottom))}.hub-hero{min-height:245px;margin-top:8px}.hub-artifact-stage{width:43%}.hub-hero h1{font-size:38px}.hub-nav{height:52px}.hub-stat{min-height:76px}}
+
+
+/* Cohesive minimal HUD for the actual 3D run */
+.game-screen .game-hud{
+  left:14px;right:14px;gap:8px;padding:8px;
+  border:1px solid rgba(176,218,229,.13);border-radius:16px;
+  background:rgba(5,13,21,.58);backdrop-filter:blur(16px);
+  box-shadow:0 12px 35px rgba(0,0,0,.2)
+}
+.game-screen .hud-button{
+  width:40px;height:40px;border-radius:12px;
+  border-color:rgba(180,221,231,.16);background:rgba(12,25,35,.76);
+  color:#e4f4f7;transition:background .18s ease,border-color .18s ease,transform .18s ease
+}
+.game-screen .hud-button:active{transform:scale(.94);border-color:rgba(105,232,238,.5);background:rgba(23,61,69,.85)}
+.game-screen .run-info{padding-left:2px}
+.game-screen .score-readout{
+  min-width:66px;padding:6px 10px;border:1px solid rgba(105,232,238,.16);
+  border-radius:11px;background:rgba(105,232,238,.055)
+}
+.game-screen .score-readout strong{color:#f3fbfd;font:700 22px 'DM Mono',monospace}
+.game-screen .game-status span{
+  padding:6px 9px;border:1px solid rgba(255,255,255,.09);
+  border-radius:20px;background:rgba(5,12,19,.58);backdrop-filter:blur(10px)
+}
+.game-screen .control-dock{
+  gap:9px;padding:15px 0 max(12px,env(safe-area-inset-bottom));
+  border-top:1px solid rgba(125,208,218,.08);
+  background:linear-gradient(180deg,transparent,rgba(3,8,14,.58) 26%,rgba(3,8,14,.78))
+}
+.game-screen .control-heading span{font-size:8px;letter-spacing:.18em}
+.game-screen .twist-pad{
+  width:116px;height:116px;
+  background:radial-gradient(circle,rgba(105,232,238,.12) 0 30%,rgba(105,232,238,.035) 31% 64%,transparent 65%);
+  filter:drop-shadow(0 0 16px rgba(105,232,238,.08))
+}
+.game-screen .dial-outline{inset:5px;border-color:rgba(105,232,238,.58);box-shadow:inset 0 0 18px rgba(98,229,238,.07),0 0 24px rgba(98,229,238,.12)}
+.game-screen .dial-dash{inset:19px;border-color:rgba(160,205,216,.3)}
+.game-screen .dial-needle{left:52px;transform-origin:6px 59px}
+.game-screen .dial-center{inset:37px;border-color:rgba(255,255,255,.16);background:rgba(7,18,27,.94)}
+.game-screen .control-hint{font-size:7px;letter-spacing:.12em}
+.modal-screen{background:rgba(2,7,12,.72);backdrop-filter:blur(13px)}
+.modal-card{
+  border-color:rgba(105,232,238,.24);border-radius:20px;
+  background:linear-gradient(145deg,rgba(12,25,36,.97),rgba(5,12,20,.98));
+  box-shadow:0 24px 90px rgba(0,0,0,.56),inset 0 1px rgba(255,255,255,.035)
+}
+.modal-card .primary-button{border-radius:11px}
+.text-button{transition:color .18s ease}.text-button:active{color:var(--hub-cyan)}
+.warning-label{padding:9px 14px;border-radius:24px;box-shadow:0 0 28px rgba(255,173,110,.12)}
+.toast{border-radius:30px;backdrop-filter:blur(14px)}
+@media(max-height:700px){
+  .game-screen .twist-pad{width:98px;height:98px}
+  .game-screen .dial-needle{left:43px;transform-origin:6px 50px}
+  .game-screen .dial-center{inset:31px}
+  .game-screen .control-dock{padding-top:8px;gap:5px}
+}
