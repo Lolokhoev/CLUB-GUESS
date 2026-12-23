@@ -17,8 +17,13 @@ test("getLevel returns an independent copy", () => {
 test("legal moves keep every car inside the board without overlaps", () => {
   for (const move of getLegalMoves(getLevel(0).cars)) assert.equal(isBoardValid(move.cars), true);
 });
-test("a car cannot move outside the board", () => {
+test("a car cannot move outside the board or jump through another car", () => {
   assert.equal(moveCar(getLevel(0).cars, 1, -2), null);
+  const crossing = [
+    { id: "target", target: true, axis: "h", row: 0, col: 0, len: 2 },
+    { id: "wall", axis: "v", row: 0, col: 2, len: 2 }
+  ];
+  assert.equal(moveCar(crossing, 0, 3), null);
 });
 test("the target can exit only when the row to the right is clear", () => {
   const cars = getLevel(0).cars;
