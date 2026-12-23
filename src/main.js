@@ -82,9 +82,19 @@ function startLevel(index) {
   state.selected = 0;
   state.hint = null;
   state.dragging = null;
+  const opening = solvePuzzle(state.cars);
+  if (opening && opening.first) {
+    state.selected = opening.first.index;
+    const openingCar = state.cars[state.selected];
+    const openingDirection = opening.first.delta < 0
+      ? (openingCar.axis === "h" ? "влево" : "вверх")
+      : (openingCar.axis === "h" ? "вправо" : "вниз");
+    hintText.textContent = "Начни с: сдвинь " + openingCar.name.toLowerCase() + " " + openingDirection + ".";
+  } else {
+    hintText.textContent = "Проезд свободен. Выбери оранжевую машину и выезжай.";
+  }
   $("#level-name").textContent = level.name;
   $("#move-count").textContent = "0";
-  hintText.textContent = "Проведи машину вдоль полосы, чтобы освободить выезд.";
   $("#level-progress").textContent = "УРОВЕНЬ " + (state.level + 1) + " ИЗ " + LEVELS.length;
   showScreen(gameScreen);
   renderBoard();
@@ -139,8 +149,10 @@ function updateMoveControls() {
   positive.textContent = selected.axis === "h" ? "→" : "↓";
   const moves = getLegalMoves(state.cars).filter((move) => move.index === state.selected);
   negative.disabled = !moves.some((move) => move.delta < 0);
-  positive.disabled = !moves.some((move) => move.delta > 0) && !(selected.target && canExit(state.cars));
-  if (selected.target && canExit(state.cars)) positive.textContent = "ВЫЕХАТЬ →";
+  const exitReady = selected.target && canExit(state.cars);
+  positive.classList.toggle("exit-ready", Boolean(exitReady));
+  if (exitReady) positive.textContent = "ВЫЕХАТЬ →";
+  positive.disabled = !moves.some((move) => move.delta > 0) && !exitReady;
 }
 function chooseCar(index) {
   if (!Number.isInteger(index) || !state.cars[index]) return;
