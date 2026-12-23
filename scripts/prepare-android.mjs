@@ -15,10 +15,10 @@ await writeFile(variablesPath, variables, 'utf8');
 
 let gradle = await readFile(appGradlePath, 'utf8');
 gradle = gradle
-  .replace(/applicationId\s*=?\s*["'][^"']+["']/, 'applicationId "com.axiom.arcade"')
+  .replace(/applicationId\s*=?\s*["'][^"']+["']/, 'applicationId "com.parkshift.puzzle"')
   .replace(/versionCode\s*=?\s*\d+/, 'versionCode 1')
-  .replace(/versionName\s*=?\s*["'][^"']+["']/, 'versionName "0.1.0"');
-if (!gradle.includes('com.axiom.arcade')) {
+  .replace(/versionName\s*=?\s*["'][^"']+["']/, 'versionName "1.0.0"');
+if (!gradle.includes('com.parkshift.puzzle')) {
   throw new Error('Could not set Android applicationId in android/app/build.gradle');
 }
 await writeFile(appGradlePath, gradle, 'utf8');
@@ -30,4 +30,4 @@ manifest = manifest.replace(/<activity([^>]*android:name="\.MainActivity"[^>]*)>
 });
 await writeFile(manifestPath, manifest, 'utf8');
 
-console.log('Android configured: com.axiom.arcade, version 0.1.0, portrait, API 26-36.');
+console.log('Android configured: com.parkshift.puzzle, version 0.1.0, portrait, API 26-36.');
