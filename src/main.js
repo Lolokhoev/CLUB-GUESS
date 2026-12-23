@@ -82,7 +82,6 @@ function startLevel(index) {
   state.selected = 0;
   state.hint = null;
   state.dragging = null;
-  $("#level-number").textContent = String(state.level + 1).padStart(2, "0");
   $("#level-name").textContent = level.name;
   $("#move-count").textContent = "0";
   hintText.textContent = "Проведи машину вдоль полосы, чтобы освободить выезд.";
@@ -283,7 +282,6 @@ function openLevels() {
 
 $("#play-button").addEventListener("click", () => startLevel(state.level));
 $("#levels-button").addEventListener("click", openLevels);
-$("#home-levels-button").addEventListener("click", openLevels);
 $("#back-home").addEventListener("click", openMenu);
 $("#levels-back").addEventListener("click", openMenu);
 $("#game-back").addEventListener("click", openMenu);
