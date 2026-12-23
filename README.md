@@ -19,7 +19,7 @@ PARKSHIFT — мобильная головоломка о парковке. П�
 4. npm run build
 
 ## Браузерная версия
-GitHub Pages публикует игру через workflow AXIOM Web Preview. Адрес: https://lolokhoev.github.io/CLUB-GUESS/.
+GitHub Pages публикует игру через workflow PARKSHIFT Web Preview. Адрес: https://lolokhoev.github.io/CLUB-GUESS/.
 
 ## Android
 После проверки браузерной версии обновим имя приложения и выпустим APK через Actions. Не собирай релиз до завершения тестирования управления и уровней.
