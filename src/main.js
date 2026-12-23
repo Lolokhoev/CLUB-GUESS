@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import './style.css';
+import './hub.css';
+import './hub.js';
 import { createRng, getDailyKey, getModeTarget, hashSeed, nearestLane, wrapLane, QUARTER_TURN } from './game-logic.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -130,6 +132,42 @@ const obstacleMaterial = new THREE.MeshStandardMaterial({
 const edgeMaterial = new THREE.LineBasicMaterial({ color: 0xffb3c4, transparent: true, opacity: 0.8 });
 const safeMaterial = new THREE.MeshBasicMaterial({ color: 0x62e5ee, transparent: true, opacity: 0.95 });
 
+const coreSkinPalette = {
+  'core-axiom': { color: 0xe7fbff, emissive: 0x2dbbce, power: 1.55 },
+  'core-prism': { color: 0xe8e0ff, emissive: 0x927eff, power: 1.9 },
+  'core-volt': { color: 0xf0ffdb, emissive: 0x9fe947, power: 1.7 },
+  'core-ember': { color: 0xffe1d6, emissive: 0xff744e, power: 1.85 }
+};
+const auraSkinPalette = {
+  'aura-aqua': 0x64eff5,
+  'aura-violet': 0xa18cff,
+  'aura-solar': 0xffca76
+};
+const trailSkinPalette = {
+  'trail-ion': 0x51e6f0,
+  'trail-orbit': 0xa18cff,
+  'trail-pulse': 0xff946f
+};
+function applyEquippedCosmetics(equipment = {}) {
+  const core = coreSkinPalette[equipment.core] || coreSkinPalette['core-axiom'];
+  const aura = auraSkinPalette[equipment.aura] || auraSkinPalette['aura-aqua'];
+  const trail = trailSkinPalette[equipment.trail] || trailSkinPalette['trail-ion'];
+  playerCore.material.color.setHex(core.color);
+  playerCore.material.emissive.setHex(core.emissive);
+  playerCore.material.emissiveIntensity = core.power;
+  playerHalo.material.color.setHex(aura);
+  playerLight.color.setHex(trail);
+  gateRingMaterial.color.setHex(aura);
+  safeMaterial.color.setHex(aura);
+}
+window.addEventListener('axiom:cosmetic-change', (event) => {
+  applyEquippedCosmetics(event.detail || {});
+});
+if (typeof window.AXIOM_GET_EQUIPMENT === 'function') {
+  applyEquippedCosmetics(window.AXIOM_GET_EQUIPMENT());
+}
+
+
 let gates = [];
 let lane = 0;
 let currentAngle = 0;
@@ -222,7 +260,7 @@ function setLane(nextLane, showFeedback = true) {
   $('#twist-pad').setAttribute('aria-valuenow', String(lane));
   $('#dial-needle').style.transform = 'rotate(' + (lane * 90) + 'deg)';
   if (showFeedback) playTone(420 + lane * 65, 0.045, 0.025);
-  if (navigator.vibrate) navigator.vibrate(8);
+  if (navigator.vibrate && readNumber('axiom-vibration', 1) === 1) navigator.vibrate(8);
 }
 
 function lanePosition(index) {
@@ -350,11 +388,19 @@ function finishRun(success, message) {
     if (score > readNumber(key, 0)) writeValue(key, score);
   }
 
+
+  const reward = Math.max(8, score * 3 + (success ? 15 : 5));
+  const shardBalance = readNumber('axiom-shards', 0) + reward;
+  writeValue('axiom-shards', shardBalance);
+  writeValue('axiom-runs', readNumber('axiom-runs', 0) + 1);
+  writeValue('axiom-total-gates', readNumber('axiom-total-gates', 0) + score);
+
   $('#result-kicker').textContent = success ? 'RUN COMPLETE' : 'RUN TERMINATED';
   $('#result-title').innerHTML = success
     ? 'ГРАНИЦА<br><em>ПРЕОДОЛЕНА</em>'
     : 'ПРОСТРАНСТВО<br><em>СЛОМАЛОСЬ</em>';
   $('#result-description').textContent = message || (success ? 'Маршрут пройден.' : 'Ты столкнулся с закрытой гранью. Попробуй ещё раз.');
+  $('#result-description').textContent += '  ·  +' + reward + ' SHARDS';
   $('#final-score').textContent = String(score);
   $('#best-result').textContent = 'ЛУЧШИЙ РЕЗУЛЬТАТ: ' + Math.max(best, modeBest);
   $('#next-level-button').hidden = !successfulLevel || completedLevel >= 12;
@@ -362,8 +408,9 @@ function finishRun(success, message) {
   $('#retry-button').querySelector('span').textContent = 'ЕЩЁ РАЗ';
   updateHome();
   setScreen(resultScreen);
+  window.dispatchEvent(new CustomEvent('axiom:run-finished', { detail: { score, mode, reward, success } }));
   playTone(success ? 680 : 150, 0.18, 0.045);
-  if (navigator.vibrate) navigator.vibrate(success ? [15, 30, 45] : [45, 50, 90]);
+  if (navigator.vibrate && readNumber('axiom-vibration', 1) === 1) navigator.vibrate(success ? [15, 30, 45] : [45, 50, 90]);
 }
 
 function spawnNextGate() {
@@ -534,6 +581,7 @@ window.addEventListener('keydown', (event) => {
 
 $('#sound-button').addEventListener('click', async () => {
   soundEnabled = !soundEnabled;
+  writeValue('axiom-sound', soundEnabled ? 1 : 0);
   $('#sound-button').textContent = soundEnabled ? '♫' : '◖';
   $('#sound-button').setAttribute('aria-label', soundEnabled ? 'Звук включён' : 'Звук выключен');
   if (soundEnabled) {
@@ -555,6 +603,9 @@ function resize() {
 window.addEventListener('resize', resize);
 
 player.position.set(laneRadius, 0, 1.8);
+soundEnabled = readNumber('axiom-sound', 0) === 1;
+$('#sound-button').textContent = soundEnabled ? '♫' : '◖';
+$('#sound-button').setAttribute('aria-label', soundEnabled ? 'Звук включён' : 'Звук выключен');
 updateHome();
 const clock = new THREE.Clock();
 
