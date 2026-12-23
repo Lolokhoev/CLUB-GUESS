@@ -214,7 +214,7 @@ function playTone(frequency = 480, duration = 0.055, volume = 0.035) {
 function setLane(nextLane, showFeedback = true) {
   if (!playing || paused) return;
   const active = gates[0];
-  const inverted = mode === 'chaos' && active && active.controlInverted && active.z < 1;
+  const inverted = mode === 'chaos' && active && active.controlInverted && active.z > -5 && active.z < 1;
   const direction = nextLane > 0 ? 1 : -1;
   lane = wrapLane(lane + (inverted ? -direction : direction));
   targetAngle = laneAngles[lane];
@@ -340,8 +340,9 @@ function finishRun(success, message) {
     best = score;
     writeValue('axiom-best', best);
   }
-  if (successfulLevel && level >= readNumber('axiom-level', 1)) {
-    level = Math.min(12, level + 1);
+  const completedLevel = level;
+  if (successfulLevel && level < 12) {
+    level += 1;
     writeValue('axiom-level', level);
   }
   if (mode === 'daily') {
@@ -356,8 +357,9 @@ function finishRun(success, message) {
   $('#result-description').textContent = message || (success ? 'Маршрут пройден.' : 'Ты столкнулся с закрытой гранью. Попробуй ещё раз.');
   $('#final-score').textContent = String(score);
   $('#best-result').textContent = 'ЛУЧШИЙ РЕЗУЛЬТАТ: ' + Math.max(best, modeBest);
-  $('#next-level-button').hidden = !successfulLevel || level > 12;
-  $('#retry-button').querySelector('span').textContent = successfulLevel ? 'ПОВТОРИТЬ УРОВЕНЬ' : 'ЕЩЁ РАЗ';
+  $('#next-level-button').hidden = !successfulLevel || completedLevel >= 12;
+  $('#retry-button').hidden = successfulLevel && completedLevel < 12;
+  $('#retry-button').querySelector('span').textContent = 'ЕЩЁ РАЗ';
   updateHome();
   setScreen(resultScreen);
   playTone(success ? 680 : 150, 0.18, 0.045);
