@@ -1,8 +1,6 @@
-name: AXIOM Android APK
+name: AXIOM Android Release Build
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
