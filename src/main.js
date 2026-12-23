@@ -116,8 +116,20 @@ const playerHalo = new THREE.Mesh(
 );
 playerHalo.rotation.x = Math.PI / 2;
 player.add(playerHalo);
+
 const playerLight = new THREE.PointLight(0x51e6f0, 7, 7, 2);
 player.add(playerLight);
+const trailDots = [];
+for (let i = 0; i < 8; i += 1) {
+  const size = 0.075 - i * 0.005;
+  const dot = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(size, 0),
+    new THREE.MeshBasicMaterial({ color: 0x51e6f0, transparent: true, opacity: 0.26 * (1 - i / 9) })
+  );
+  dot.position.set(0, 0, 0.18 + i * 0.15);
+  player.add(dot);
+  trailDots.push(dot);
+}
 scene.add(player);
 
 const gateRing = new THREE.TorusGeometry(2.57, 0.022, 7, 64);
@@ -157,6 +169,10 @@ function applyEquippedCosmetics(equipment = {}) {
   playerCore.material.emissiveIntensity = core.power;
   playerHalo.material.color.setHex(aura);
   playerLight.color.setHex(trail);
+  trailDots.forEach((dot, index) => {
+    dot.material.color.setHex(trail);
+    dot.material.opacity = 0.26 * (1 - index / trailDots.length);
+  });
   gateRingMaterial.color.setHex(aura);
   safeMaterial.color.setHex(aura);
 }
