@@ -1,232 +1,116 @@
 <!doctype html>
-<html lang="ru" data-theme="dark">
+<html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#101722">
-  <meta name="description" content="CLUB GUESS — футбольная викторина. Угадай одного игрока по трём клубам.">
-  <meta name="color-scheme" content="dark light">
-  <title>CLUB GUESS — Футбольная викторина</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#05070d">
+  <meta name="description" content="AXIOM — поверни гравитацию. Измени пространство.">
+  <meta name="color-scheme" content="dark">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="stylesheet" href="./styles.css">
+  <title>AXIOM — FIELD SHIFT</title>
 </head>
-<body data-theme="dark">
-  <div class="app-shell">
+<body>
+  <div id="app">
+    <canvas id="game-canvas" aria-label="Трёхмерный игровой тоннель"></canvas>
+
     <header class="topbar">
-      <button class="brand" id="homeBrand" aria-label="На главную">
-        <span class="brand-mark">CG</span>
-        <span class="brand-word">CLUB<span>GUESS</span></span>
-      </button>
-      <div class="topbar-right">
-        <span class="profile-name" id="profileName">Игрок</span>
-        <button class="icon-button avatar-button" id="profileButton" aria-label="Профиль"><span id="avatarLetter">И</span></button>
-        <button class="icon-button theme-top" id="themeToggleTop" aria-label="Переключить тему" title="Переключить тему"><span id="themeTopIcon">☼</span></button>
+      <div class="brand">
+        <span class="brand-symbol">A</span>
+        <span class="brand-word">AXIOM</span>
+        <span class="brand-sub">FIELD SHIFT</span>
+      </div>
+      <div class="header-data">
+        <div class="header-stat"><span>РЕКОРД</span><strong id="best-value">0</strong></div>
+        <button id="sound-button" class="sound-button" type="button" aria-label="Звук выключен" title="Звук">◖</button>
       </div>
     </header>
 
-    <main class="main-content">
-      <section id="homeScreen" class="screen" data-screen="homeScreen">
-        <div class="home-hero">
-          <div class="hero-copy">
-            <span class="eyebrow"><span class="eyebrow-dot"></span> CLUB GUESS</span>
-            <h1>Угадай игрока<br><em>по трём клубам.</em></h1>
-            <p>Назови футболиста, который выступал за показанные команды. 1, 2 или 3 совпадения — до 3 очков.</p>
-            <div class="hero-actions">
-              <button class="primary-button" id="startButton">Играть <span>→</span></button>
-              <button class="quiet-button" id="openPlayButton">Режимы и сложность</button>
-            </div>
-            <div class="hero-footnote"><span>●</span> Подсказки доступны в раунде <i></i> каждая снижает награду на 1 очко</div>
+    <main>
+      <section id="home-screen" class="screen home-screen active">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="eyebrow-line"></span> GRAVITY IS YOUR INSTRUMENT</div>
+          <h1>ПОВЕРНИ<br><em>ПРОСТРАНСТВО</em></h1>
+          <p>Ты не управляешь движением. Ты меняешь саму гравитацию. Найди безопасную грань до того, как ворота сомкнутся.</p>
+          <button id="play-button" class="primary-button" type="button"><span>НАЧАТЬ ИГРУ</span><b>↗</b></button>
+          <div class="hero-note">ОДНО ПРАВИЛО <i></i> ЧЕТЫРЕ ГРАНИ <i></i> НЕТ ПРЕДЕЛА</div>
+        </div>
+
+        <div class="mode-section">
+          <div class="section-label"><span>ВЫБЕРИ РЕЖИМ</span><span id="level-label">ОТКРЫТ УРОВЕНЬ 01</span></div>
+          <div class="mode-grid">
+            <button class="mode-card selected" type="button" data-mode="survival">
+              <span class="mode-index">01</span><span class="mode-name">SURVIVAL</span><small>Без конца. Только рекорд.</small><span class="mode-arrow">↗</span>
+            </button>
+            <button class="mode-card" type="button" data-mode="levels">
+              <span class="mode-index">02</span><span class="mode-name">LEVELS</span><small>Проходи этап за этапом.</small><span class="mode-arrow">↗</span>
+            </button>
+            <button class="mode-card" type="button" data-mode="sprint">
+              <span class="mode-index">03</span><span class="mode-name">SPRINT</span><small>45 секунд на результат.</small><span class="mode-arrow">↗</span>
+            </button>
+            <button class="mode-card" type="button" data-mode="chaos">
+              <span class="mode-index">04</span><span class="mode-name">CHAOS</span><small>Поворот иногда наоборот.</small><span class="mode-arrow">↗</span>
+            </button>
           </div>
-          <div class="hero-visual" aria-hidden="true"></div>
+          <button id="daily-button" class="daily-button" type="button">
+            <span class="daily-star">✳</span><span><b>DAILY CHALLENGE</b><small>Ежедневный маршрут · 12 ворот</small></span><span class="daily-arrow">→</span>
+          </button>
         </div>
-        <button type="button" class="daily-button" id="dailyButton">
-          <span class="daily-icon">★</span>
-          <span class="daily-copy"><b>Задание дня · 5 раундов</b><small id="dailyStatus">Ежедневный челлендж</small></span>
-          <span class="daily-arrow">→</span>
-        </button>
 
-        <div class="home-section-heading">
-          <div><span class="section-kicker">ТВОЙ ПРОГРЕСС</span><h2>Личная статистика</h2></div>
-          <button class="text-link" data-nav="statsScreen">Все результаты <span>→</span></button>
+        <div class="home-footer">
+          <span>AXIOM / 0.1.0</span><span>ПЕРЕМЕЩАЙ ГРАНИЦЫ ВОЗМОЖНОГО</span>
         </div>
-        <div class="stat-grid">
-          <article class="stat-card"><span class="stat-label">Личный рекорд</span><strong id="bestScore">0</strong><small>очков за матч</small></article>
-          <article class="stat-card"><span class="stat-label">Сыграно матчей</span><strong id="gamesPlayed">0</strong><small>всего</small></article>
-          <article class="stat-card"><span class="stat-label">Всего очков</span><strong id="totalPoints">0</strong><small>за все матчи</small></article>
-        </div>
-        <div class="home-section-heading recent-heading">
-          <div><span class="section-kicker">ПОСЛЕДНИЕ МАТЧИ</span><h2>История игр</h2></div>
-        </div>
-        <div class="history-list" id="homeHistory"><div class="empty-state">Здесь появятся результаты твоих матчей.</div></div>
-        <div class="data-note"><span class="note-icon">i</span><span>Футбольные составы сезона 2026/27. Данные в приложении обновлены в декабре 2026 года.</span><span id="dataUpdatedLabel">22.12.2026</span></div>
       </section>
 
-      <section id="playScreen" class="screen" data-screen="playScreen" hidden>
-        <div class="page-heading">
-          <span class="section-kicker">НАСТРОЙКА ИГРЫ</span>
-          <h1>Выбери <em>режим</em></h1>
-          <p>Определи формат, число раундов и сложность. Задание дня запускается с главной.</p>
+      <section id="game-screen" class="screen game-screen">
+        <div class="game-hud">
+          <button id="exit-button" class="hud-button" type="button" aria-label="В меню">←</button>
+          <div class="run-info"><span id="mode-label">SURVIVAL</span><strong id="run-subtitle">ВРАТА 01</strong></div>
+          <div class="score-readout"><span>СЧЁТ</span><strong id="score-value">0</strong></div>
+          <button id="pause-button" class="hud-button" type="button" aria-label="Пауза">Ⅱ</button>
         </div>
-        <div class="setup-layout">
-          <article class="setup-panel">
-            <div class="panel-heading"><span class="panel-index">01</span><div><h2>Режим игры</h2><p>Как хочешь играть?</p></div></div>
-            <div class="mode-grid" id="modeChoices">
-              <button class="mode-card selected" data-mode="bots" type="button">
-                <span class="mode-icon">⚔</span><span class="mode-copy"><b>Против ИИ</b><small>Соревнуйся с тремя соперниками</small></span><span class="mode-check">✓</span>
-              </button>
-              <button class="mode-card" data-mode="solo" type="button">
-                <span class="mode-icon">◎</span><span class="mode-copy"><b>Тренировка</b><small>Играй без соперников</small></span><span class="mode-check">✓</span>
-              </button>
-              <button class="mode-card" data-mode="choice" type="button">
-                <span class="mode-icon">▦</span><span class="mode-copy"><b>Варианты ответа</b><small>Выбери игрока из четырёх карточек</small></span><span class="mode-check">✓</span>
-              </button>
-            </div>
-          </article>
-          <article class="setup-panel settings-panel">
-            <div class="panel-heading"><span class="panel-index">02</span><div><h2>Параметры матча</h2><p>Выбери продолжительность и сложность</p></div></div>
-            <div class="setting-group">
-              <div class="setting-title"><b>Количество раундов</b><span>Выбери длину матча</span></div>
-              <div class="segmented-control" id="roundChoices">
-                <button data-rounds="5" type="button">5</button>
-                <button class="on" data-rounds="10" type="button">10</button>
-                <button data-rounds="15" type="button">15</button>
-              </div>
-            </div>
-            <div class="setting-divider"></div>
-            <div class="setting-group">
-              <div class="setting-title"><b>Сложность</b><span>Время на раунд</span></div>
-              <div class="difficulty-grid" id="difficultyChoices">
-                <button class="difficulty-option" data-difficulty="easy" type="button"><b>Лёгкая</b><small>25 секунд</small></button>
-                <button class="difficulty-option on" data-difficulty="normal" type="button"><b>Средняя</b><small>15 секунд</small></button>
-                <button class="difficulty-option" data-difficulty="hard" type="button"><b>Сложная</b><small>10 секунд</small></button>
-              </div>
-            </div>
-            <div class="scoring-tip"><span>✦</span><div><b>Как начисляются очки?</b><p>1 совпавший клуб — 1 очко. 2 клуба — 2 очка. Все 3 клуба — 3 очка.</p></div></div>
-          </article>
+        <div class="game-status">
+          <span id="face-label">ГРАНЬ 01 / 04</span>
+          <span id="timer-label">БЕСКОНЕЧНЫЙ РЕЖИМ</span>
         </div>
-        <div class="launch-row"><span><b>Попытки не ограничены.</b> После правильного ответа следующий раунд начнётся автоматически.</span><button class="primary-button launch-button" id="launchMatchButton">Запустить матч <span>→</span></button></div>
-      </section>
-
-      <section id="gameScreen" class="screen game-screen" data-screen="gameScreen" hidden>
-        <div class="game-topline">
-          <button class="back-button" id="exitButton"><span>←</span> В меню</button>
-          <span class="match-tag" id="modeTag">ПРОТИВ ИИ</span>
-          <span class="round-label" id="roundNumber">РАУНД 1 / 10</span>
-        </div>
-        <div class="game-title-row">
-          <div><span class="section-kicker">ПОПЫТКИ НЕ ОГРАНИЧЕНЫ</span><h1>Кто этот <em>футболист?</em></h1><p>Угадывай футболиста по трём клубам. Ошибся — пробуй ещё, пока идёт время.</p></div>
-          <div class="timer" id="timer"><strong id="timerValue">25</strong><small>СЕК</small></div>
-        </div>
-        <div class="round-progress"><div id="progressBar"></div></div>
-        <div class="club-grid" id="clubs"></div>
-
-        <div class="answer-panel" id="answerPanel">
-          <div class="answer-header"><div><span class="section-kicker">ТВОЙ ОТВЕТ</span><h2>Введи имя футболиста</h2></div><span class="attempt-pill" id="attemptStatus">Попыток: 0</span></div>
-          <div class="hint-panel">
-            <div class="hint-heading"><b>Подсказки</b><small>каждая снижает награду на 1 очко</small></div>
-            <div class="hint-actions">
-              <button class="hint-button" type="button" data-hint="0">Первая буква имени</button>
-              <button class="hint-button" type="button" data-hint="1">Первая буква фамилии</button>
-              <button class="hint-button" type="button" data-hint="2">Длина имени</button>
-            </div>
-            <div class="hint-output" id="hintOutput" hidden aria-live="polite"></div>
+        <div id="warning-label" class="warning-label">ОБРАТНЫЙ ПОВОРОТ</div>
+        <div class="control-dock">
+          <div class="control-heading"><span>ПОВОРОТ ГРАВИТАЦИИ</span><small>ВЕДИ ПАЛЕЦ ПО КРУГУ</small></div>
+          <div id="twist-pad" class="twist-pad" role="slider" aria-label="Поворот гравитации" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0">
+            <div class="dial-outline"></div><div class="dial-dash"></div>
+            <div class="dial-needle" id="dial-needle"></div>
+            <div class="dial-center"><span>↻</span></div>
+            <i class="dial-dot dot-top"></i><i class="dial-dot dot-right"></i><i class="dial-dot dot-bottom"></i><i class="dial-dot dot-left"></i>
           </div>
-          <div id="freeAnswerPanel">
-            <form id="answerForm" autocomplete="off">
-              <div class="input-wrap"><span class="input-search">⌕</span><input id="answerInput" type="text" maxlength="60" placeholder="Например, Роналду…" autocomplete="off" autocapitalize="words" aria-label="Имя футболиста"><button type="button" class="clear-input" id="clearAnswer" aria-label="Очистить">×</button></div>
-              <button class="submit-button" id="answerButton" type="submit">Ответить <span>→</span></button>
-            </form>
-            <div id="playerSuggestions" class="player-suggestions" hidden></div>
-            <p class="input-assist">Начни вводить имя на русском или английском и выбери футболиста из подсказок.</p>
-          </div>
-          <div id="choicePanel" hidden>
-            <p class="choice-prompt" id="choicePrompt">Выбери одного футболиста из четырёх вариантов.</p>
-            <div class="choice-options" id="choiceOptions"></div>
-          </div>
-          <div class="feedback" id="feedback" aria-live="polite">Подумай, за сколько из трёх клубов выступал игрок.</div>
-          <div class="answer-reveal" id="answerReveal" hidden></div>
-        </div>
-
-        <div class="game-bottom">
-          <div class="leaderboard" id="leaderboard"><div class="leaderboard-head"><b>ТАБЛО МАТЧА</b><span id="leaderStatus">ИГРА ИДЁТ</span></div><div id="scoreRows"></div></div>
-          <div class="round-footer"><span id="roundHint">Только один футболист за раунд.</span><button class="next-button" id="nextButton" disabled>Следующий раунд <span>→</span></button></div>
+          <div class="control-hint">ОДИН ПОЛНЫЙ ПОВОРОТ = 4 СМЕНЫ ГРАНИ</div>
         </div>
       </section>
 
-      <section id="resultScreen" class="screen result-screen" data-screen="resultScreen" hidden>
-        <div class="result-mark">✓</div>
-        <span class="section-kicker">МАТЧ ЗАВЕРШЁН</span>
-        <h1 id="resultTitle">Матч завершён</h1>
-        <p id="resultSubtitle">Результаты матча</p>
-        <div class="result-score-card"><span>ТВОЙ РЕЗУЛЬТАТ</span><strong id="finalScore">0</strong><small>очков</small></div>
-        <div class="final-table" id="finalTable"></div>
-        <div class="result-actions"><button class="primary-button" id="againButton">Сыграть ещё <span>→</span></button><button class="secondary-button" id="menuButton">На главную</button></div>
-      </section>
-
-      <section id="statsScreen" class="screen" data-screen="statsScreen" hidden>
-        <div class="page-heading"><span class="section-kicker">ТВОИ РЕЗУЛЬТАТЫ</span><h1>Статистика <em>игрока</em></h1><p>Результаты сохраняются на этом устройстве.</p></div>
-        <div class="stat-grid stats-page-grid">
-          <article class="stat-card"><span class="stat-label">Личный рекорд</span><strong id="bestScoreStats">0</strong><small>очков за матч</small></article>
-          <article class="stat-card"><span class="stat-label">Матчи</span><strong id="gamesPlayedStats">0</strong><small>сыграно всего</small></article>
-          <article class="stat-card"><span class="stat-label">Всего очков</span><strong id="totalPointsStats">0</strong><small>за все матчи</small></article>
+      <section id="pause-screen" class="screen modal-screen">
+        <div class="modal-card">
+          <div class="eyebrow"><span class="eyebrow-line"></span> SYSTEM HALTED</div>
+          <h2>ПАУЗА</h2>
+          <p>Пространство остановлено. Вернись в игру, когда будешь готов.</p>
+          <button id="resume-button" class="primary-button" type="button"><span>ПРОДОЛЖИТЬ</span><b>↗</b></button>
+          <button id="pause-menu-button" class="text-button" type="button">ВЫЙТИ В МЕНЮ</button>
         </div>
-        <div class="daily-progress-card">
-          <div><strong id="dailyStreak">0</strong><span>Текущая серия</span></div>
-          <div><strong id="dailyBestStreak">0</strong><span>Лучшая серия</span></div>
-          <div><strong id="dailyBestScore">0</strong><span>Рекорд задания</span></div>
-          <div><strong id="dailyCompleted">0</strong><span>Заданий выполнено</span></div>
+      </section>
+
+      <section id="result-screen" class="screen modal-screen">
+        <div class="modal-card result-card">
+          <div class="eyebrow"><span class="eyebrow-line"></span><span id="result-kicker">RUN TERMINATED</span></div>
+          <h2 id="result-title">ПРОСТРАНСТВО<br><em>СЛОМАЛОСЬ</em></h2>
+          <p id="result-description">Попробуй ещё раз.</p>
+          <div class="result-score"><span>ТВОЙ РЕЗУЛЬТАТ</span><strong id="final-score">0</strong><small id="best-result">ЛУЧШИЙ РЕЗУЛЬТАТ: 0</small></div>
+          <button id="retry-button" class="primary-button" type="button"><span>ЕЩЁ РАЗ</span><b>↻</b></button>
+          <button id="next-level-button" class="text-button" type="button" hidden>СЛЕДУЮЩИЙ УРОВЕНЬ →</button>
+          <button id="result-menu-button" class="text-button" type="button">В ГЛАВНОЕ МЕНЮ</button>
         </div>
-        <div class="history-heading"><div><span class="section-kicker">ИСТОРИЯ</span><h2>Последние матчи</h2></div><button class="text-link" id="clearHistoryButton">Очистить историю</button></div>
-        <div class="history-list" id="statsHistory"><div class="empty-state">Пока нет сыгранных матчей.</div></div>
       </section>
 
-      <section id="profileScreen" class="screen" data-screen="profileScreen" hidden>
-        <div class="page-heading"><span class="section-kicker">ЛИЧНЫЙ КАБИНЕТ</span><h1>Твой <em>профиль</em></h1><p>Задай имя, которое будет отображаться в матчах.</p></div>
-        <article class="profile-card">
-          <div class="profile-card-avatar" id="profileAvatarLarge">И</div>
-          <div class="profile-card-info"><span class="section-kicker">ИГРОВОЙ ПРОФИЛЬ</span><h2 id="profileNameLarge">Игрок</h2><p>Локальный профиль · без регистрации</p></div>
-        </article>
-        <article class="setup-panel profile-edit-panel">
-          <label for="nicknameInput">Игровой никнейм</label>
-          <input id="nicknameInput" class="profile-input" maxlength="18" minlength="2" placeholder="Например, Striker10">
-          <p class="form-help">От 2 до 18 символов. Никнейм хранится только на этом устройстве.</p>
-          <button class="primary-button" id="saveProfile">Сохранить профиль <span>→</span></button>
-        </article>
-      </section>
-
-      <section id="settingsScreen" class="screen" data-screen="settingsScreen" hidden>
-        <div class="page-heading"><span class="section-kicker">ПРИЛОЖЕНИЕ</span><h1>Настройки</h1><p>Настрой внешний вид и ознакомься с правилами.</p></div>
-        <article class="settings-card">
-          <div class="settings-card-title"><span class="settings-icon">◐</span><div><b>Внешний вид</b><small>Выбери оформление игры</small></div></div>
-          <div class="theme-options" id="themeOptions">
-            <button type="button" class="theme-option" data-theme-choice="light"><span class="theme-preview light-preview">☼</span><b>Светлая</b><span class="theme-check">✓</span></button>
-            <button type="button" class="theme-option selected" data-theme-choice="dark"><span class="theme-preview dark-preview">☾</span><b>Тёмная</b><span class="theme-check">✓</span></button>
-          </div>
-        </article>
-        <article class="settings-card">
-          <div class="settings-card-title"><span class="settings-icon">ⓘ</span><div><b>Правила игры</b><small>Как начисляются очки</small></div></div>
-          <div class="rules-list"><p><b>1 очко</b><span>Футболист выступал за один из трёх клубов.</span></p><p><b>2 очка</b><span>Футболист выступал за два показанных клуба.</span></p><p><b>3 очка</b><span>Футболист выступал за все три клуба.</span></p><p><b>Попытки без лимита</b><span>После ошибки можешь пробовать снова до конца таймера. После правильного ответа откроется следующий раунд.</span></p></div>
-        </article>
-        <article class="settings-card settings-about">
-          <div><b>CLUB GUESS</b><p>Футбольная викторина · Версия 1.3.0</p><p>Неофициальный проект, не связанный с футбольными клубами и лигами.</p></div>
-          <a href="./privacy-policy.html">Политика конфиденциальности ↗</a>
-        </article>
-      </section>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
     </main>
-
-    <nav class="bottom-nav" id="bottomNav" aria-label="Основная навигация">
-      <button class="nav-item active" type="button" data-nav="homeScreen"><span class="nav-icon">⌂</span><small>Главная</small></button>
-      <button class="nav-item" type="button" data-nav="statsScreen"><span class="nav-icon">▥</span><small>Статистика</small></button>
-      <button class="nav-item" type="button" data-nav="settingsScreen"><span class="nav-icon">⚙</span><small>Настройки</small></button>
-    </nav>
   </div>
-
-  <script src="./teams.js"></script>
-  <script src="./roster.js"></script>
-  <script src="./data.js"></script>
-  <script src="./game-logic.js"></script>
-  <script src="./names-ru.js"></script>
-  <script src="./app.js"></script>
+  <script type="module" src="/src/main.js"></script>
 </body>
 </html>

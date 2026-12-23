@@ -1,14 +1,13 @@
 {
-  "appId": "ru.clubguess.game",
-  "appName": "Угадай футболиста",
-  "webDir": "www",
-  "bundledWebRuntime": false,
+  "appId": "com.axiom.arcade",
+  "appName": "AXIOM",
+  "webDir": "dist",
+  "backgroundColor": "#05070d",
   "server": {
     "androidScheme": "https",
     "hostname": "localhost"
   },
   "android": {
-    "backgroundColor": "#101722",
     "allowMixedContent": false,
     "captureInput": true
   }

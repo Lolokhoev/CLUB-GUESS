@@ -1,13 +1,13 @@
 {
-  "name": "Угадай футболиста — CLUB GUESS",
-  "short_name": "CLUB GUESS",
-  "description": "Угадай одного футболиста по трём клубам. От 1 до 3 очков за ответ.",
+  "name": "AXIOM",
+  "short_name": "AXIOM",
+  "description": "Поверни гравитацию. Измени пространство.",
   "lang": "ru",
   "start_url": "./",
-  "scope": "./",
   "display": "standalone",
-  "background_color": "#101722",
-  "theme_color": "#101722",
+  "orientation": "portrait",
+  "background_color": "#05070d",
+  "theme_color": "#05070d",
   "icons": [
     {
       "src": "./icon.svg",
