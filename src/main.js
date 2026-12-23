@@ -165,7 +165,7 @@ function commitMove(nextCars, index) {
   state.hint = null;
   hintText.textContent = "Хорошо. Продолжай освобождать проезд.";
   renderBoard();
-  if (canExit(state.cars)) hintText.textContent = "Проезд свободен. Выбери оранжевую машину и нажми «ВЫЕХАТЬ».";
+  if (canExit(state.cars)) { state.selected = state.cars.findIndex((car) => car.target); hintText.textContent = "Проезд свободен. Нажми «ВЫЕХАТЬ →»."; renderBoard(); }
   return true;
 }
 function moveSelected(direction) {
