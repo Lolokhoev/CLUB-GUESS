@@ -3,111 +3,99 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#05070d">
-  <meta name="description" content="AXIOM — поверни гравитацию. Измени пространство.">
-  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#f5f5f1">
+  <meta name="description" content="PARKSHIFT — освободи проезд и выведи свою машину.">
+  <meta name="color-scheme" content="light">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="manifest" href="./manifest.webmanifest">
-  <title>AXIOM — FIELD SHIFT</title>
+  <title>PARKSHIFT — Разблокируй проезд</title>
 </head>
 <body>
   <div id="app">
-    <canvas id="game-canvas" aria-label="Трёхмерный игровой тоннель"></canvas>
-
     <header class="topbar">
-      <div class="brand">
-        <span class="brand-symbol">A</span>
-        <span class="brand-word">AXIOM</span>
-        <span class="brand-sub">FIELD SHIFT</span>
-      </div>
-      <div class="header-data">
-        <div class="header-stat"><span>РЕКОРД</span><strong id="best-value">0</strong></div>
-        <button id="sound-button" class="sound-button" type="button" aria-label="Звук выключен" title="Звук">◖</button>
-      </div>
+      <button id="back-home" class="brand-button" type="button" aria-label="На главную">
+        <span class="brand-mark">P</span><span class="brand-name">PARKSHIFT</span>
+      </button>
+      <div class="topbar-right"><span class="top-pill"><i></i> ПАЗЛ-АРКАДА</span></div>
     </header>
-
     <main>
       <section id="home-screen" class="screen home-screen active">
-        <div class="hero-copy">
-          <div class="eyebrow"><span class="eyebrow-line"></span> GRAVITY IS YOUR INSTRUMENT</div>
-          <h1>ПОВЕРНИ<br><em>ПРОСТРАНСТВО</em></h1>
-          <p>Ты не управляешь движением. Ты меняешь саму гравитацию. Найди безопасную грань до того, как ворота сомкнутся.</p>
-          <button id="play-button" class="primary-button" type="button"><span>НАЧАТЬ ИГРУ</span><b>↗</b></button>
-          <div class="hero-note">ОДНО ПРАВИЛО <i></i> ЧЕТЫРЕ ГРАНИ <i></i> НЕТ ПРЕДЕЛА</div>
-        </div>
-
-        <div class="mode-section">
-          <div class="section-label"><span>ВЫБЕРИ РЕЖИМ</span><span id="level-label">ОТКРЫТ УРОВЕНЬ 01</span></div>
-          <div class="mode-grid">
-            <button class="mode-card selected" type="button" data-mode="survival">
-              <span class="mode-index">01</span><span class="mode-name">SURVIVAL</span><small>Без конца. Только рекорд.</small><span class="mode-arrow">↗</span>
-            </button>
-            <button class="mode-card" type="button" data-mode="levels">
-              <span class="mode-index">02</span><span class="mode-name">LEVELS</span><small>Проходи этап за этапом.</small><span class="mode-arrow">↗</span>
-            </button>
-            <button class="mode-card" type="button" data-mode="sprint">
-              <span class="mode-index">03</span><span class="mode-name">SPRINT</span><small>45 секунд на результат.</small><span class="mode-arrow">↗</span>
-            </button>
-            <button class="mode-card" type="button" data-mode="chaos">
-              <span class="mode-index">04</span><span class="mode-name">CHAOS</span><small>Поворот иногда наоборот.</small><span class="mode-arrow">↗</span>
-            </button>
+        <div class="home-layout">
+          <div class="hero-copy">
+            <div class="eyebrow"><span></span> ПРОСТАЯ ИГРА. УМНЫЕ ХОДЫ.</div>
+            <h1>ОСВОБОДИ<br><em>ПРОЕЗД.</em></h1>
+            <p>Передвигай машины по полосам. Убери все препятствия и выведи свою машину с парковки.</p>
+            <div class="home-actions">
+              <button id="play-button" class="button-primary" type="button"><span>ПРОДОЛЖИТЬ</span><b>→</b></button>
+              <button id="levels-button" class="button-secondary" type="button">ВСЕ УРОВНИ <span>↗</span></button>
+            </div>
+            <div class="progress-strip">
+              <div><small>ТЕКУЩИЙ УРОВЕНЬ</small><strong id="home-level">01</strong></div>
+              <div><small>ПРОЙДЕНО</small><strong id="home-completed">0</strong></div>
+              <div><small>ЛУЧШИЙ РЕЗУЛЬТАТ</small><strong id="home-best">—</strong></div>
+            </div>
           </div>
-          <button id="daily-button" class="daily-button" type="button">
-            <span class="daily-star">✳</span><span><b>DAILY CHALLENGE</b><small>Ежедневный маршрут · 12 ворот</small></span><span class="daily-arrow">→</span>
-          </button>
+          <div class="hero-art" aria-label="Иллюстрация парковки">
+            <div class="art-caption">ПАРКОВКА № 01 <span>↓</span></div>
+            <div class="mini-board">
+              <div class="mini-road"></div>
+              <div class="mini-car mini-car-a"></div><div class="mini-car mini-car-b"></div>
+              <div class="mini-car mini-car-c"></div><div class="mini-car mini-car-d"></div>
+              <div class="mini-exit">ВЫЕЗД →</div>
+            </div>
+            <div class="art-footnote"><span>01</span> ТЯНИ МАШИНЫ ВДОЛЬ ПОЛОС</div>
+          </div>
         </div>
-
-        <div class="home-footer">
-          <span>AXIOM / 0.1.0</span><span>ПЕРЕМЕЩАЙ ГРАНИЦЫ ВОЗМОЖНОГО</span>
-        </div>
+        <footer class="home-footer"><span>PARKSHIFT / 1.0</span><span>СОБЕРИ СВОЙ МАРШРУТ</span></footer>
       </section>
-
+      <section id="levels-screen" class="screen levels-screen">
+        <div class="page-heading">
+          <button id="levels-back" class="back-button" type="button">← НАЗАД</button>
+          <span class="eyebrow"><span></span> КАРТА ПАРКОВКИ</span>
+          <h2>ВЫБЕРИ<br><em>УРОВЕНЬ.</em></h2>
+          <p>Каждый уровень можно пройти без таймера. Думай спокойно и отменяй ходы.</p>
+        </div>
+        <div id="levels-grid" class="levels-grid"></div>
+      </section>
       <section id="game-screen" class="screen game-screen">
-        <div class="game-hud">
-          <button id="exit-button" class="hud-button" type="button" aria-label="В меню">←</button>
-          <div class="run-info"><span id="mode-label">SURVIVAL</span><strong id="run-subtitle">ВРАТА 01</strong></div>
-          <div class="score-readout"><span>СЧЁТ</span><strong id="score-value">0</strong></div>
-          <button id="pause-button" class="hud-button" type="button" aria-label="Пауза">Ⅱ</button>
+        <div class="game-heading">
+          <button id="game-back" class="round-back" type="button" aria-label="В меню">←</button>
+          <div class="game-title"><small id="level-progress">УРОВЕНЬ 1 ИЗ 10</small><strong id="level-name">Первый выезд</strong></div>
+          <div class="moves-counter"><small>ХОДЫ</small><strong id="move-count">0</strong></div>
         </div>
-        <div class="game-status">
-          <span id="face-label">ГРАНЬ 01 / 04</span>
-          <span id="timer-label">БЕСКОНЕЧНЫЙ РЕЖИМ</span>
-        </div>
-        <div id="warning-label" class="warning-label">ОБРАТНЫЙ ПОВОРОТ</div>
-        <div class="control-dock">
-          <div class="control-heading"><span>ПОВОРОТ ГРАВИТАЦИИ</span><small>ВЕДИ ПАЛЕЦ ПО КРУГУ</small></div>
-          <div id="twist-pad" class="twist-pad" role="slider" aria-label="Поворот гравитации" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0">
-            <div class="dial-outline"></div><div class="dial-dash"></div>
-            <div class="dial-needle" id="dial-needle"></div>
-            <div class="dial-center"><span>↻</span></div>
-            <i class="dial-dot dot-top"></i><i class="dial-dot dot-right"></i><i class="dial-dot dot-bottom"></i><i class="dial-dot dot-left"></i>
+        <div class="game-content">
+          <div class="goal-line"><span class="goal-dot"></span><span>ЦЕЛЬ: ВЫВЕДИ ОРАНЖЕВУЮ МАШИНУ</span></div>
+          <div class="board-wrap"><div id="board" class="board" aria-label="Игровая парковка"></div></div>
+          <div class="exit-guide"><span>ВЫЕЗД</span><b>→</b></div>
+          <div class="game-instructions">
+            <div class="instruction-symbol">↔</div>
+            <div><strong id="selected-name">Выбери машину</strong><small id="hint-text">Проведи машину вдоль полосы, чтобы освободить выезд.</small></div>
           </div>
-          <div class="control-hint">ОДИН ПОЛНЫЙ ПОВОРОТ = 4 СМЕНЫ ГРАНИ</div>
+          <div class="move-controls">
+            <button id="move-negative" class="direction-button" type="button" disabled>←</button>
+            <span>СДВИГАТЬ</span>
+            <button id="move-positive" class="direction-button" type="button" disabled>→</button>
+          </div>
+          <div class="utility-actions">
+            <button id="undo-button" class="utility-button" type="button" disabled><span>↶</span> ОТМЕНИТЬ ХОД</button>
+            <button id="hint-button" class="utility-button" type="button"><span>✦</span> ПОДСКАЗКА</button>
+          </div>
         </div>
       </section>
-
-      <section id="pause-screen" class="screen modal-screen">
-        <div class="modal-card">
-          <div class="eyebrow"><span class="eyebrow-line"></span> SYSTEM HALTED</div>
-          <h2>ПАУЗА</h2>
-          <p>Пространство остановлено. Вернись в игру, когда будешь готов.</p>
-          <button id="resume-button" class="primary-button" type="button"><span>ПРОДОЛЖИТЬ</span><b>↗</b></button>
-          <button id="pause-menu-button" class="text-button" type="button">ВЫЙТИ В МЕНЮ</button>
+      <section id="result-screen" class="screen result-screen">
+        <div class="result-card">
+          <div class="result-confetti">✦</div>
+          <span class="eyebrow"><span></span> МАРШРУТ СВОБОДЕН</span>
+          <h2>ОТЛИЧНО.<br><em>ВЫЕЗЖАЙ!</em></h2>
+          <p id="result-level">УРОВЕНЬ 01 ПРОЙДЕН</p>
+          <div class="result-stats">
+            <div><small>ТВОИ ХОДЫ</small><strong id="result-moves">0</strong></div>
+            <div><small>ЛУЧШИЙ РЕЗУЛЬТАТ</small><strong id="result-best">—</strong></div>
+          </div>
+          <button id="next-button" class="button-primary" type="button">СЛЕДУЮЩИЙ УРОВЕНЬ <b>→</b></button>
+          <button id="retry-button" class="result-retry" type="button">ПОВТОРИТЬ УРОВЕНЬ</button>
         </div>
       </section>
-
-      <section id="result-screen" class="screen modal-screen">
-        <div class="modal-card result-card">
-          <div class="eyebrow"><span class="eyebrow-line"></span><span id="result-kicker">RUN TERMINATED</span></div>
-          <h2 id="result-title">ПРОСТРАНСТВО<br><em>СЛОМАЛОСЬ</em></h2>
-          <p id="result-description">Попробуй ещё раз.</p>
-          <div class="result-score"><span>ТВОЙ РЕЗУЛЬТАТ</span><strong id="final-score">0</strong><small id="best-result">ЛУЧШИЙ РЕЗУЛЬТАТ: 0</small></div>
-          <button id="retry-button" class="primary-button" type="button"><span>ЕЩЁ РАЗ</span><b>↻</b></button>
-          <button id="next-level-button" class="text-button" type="button" hidden>СЛЕДУЮЩИЙ УРОВЕНЬ →</button>
-          <button id="result-menu-button" class="text-button" type="button">В ГЛАВНОЕ МЕНЮ</button>
-        </div>
-      </section>
-
       <div id="toast" class="toast" role="status" aria-live="polite"></div>
     </main>
   </div>
