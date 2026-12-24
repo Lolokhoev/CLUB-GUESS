@@ -48,6 +48,7 @@ jobs:
         run: |
           node --check finder/app.js
           node --check finder/data.js
+          node --check finder/sw.js
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
