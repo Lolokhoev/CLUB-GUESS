@@ -294,7 +294,7 @@ function buildFallbackLinks(product, region, city, sourceIds) {
   $("#search-links").innerHTML = cards.map((x) => sourceCard(x, x.desc, x.url)).join("");
 }
 async function runFirecrawlSearch(task, limit, apiKey) {
-  const payload = { query: task.query, limit, sources: ["web"] };
+  const payload = { query: task.query, limit, sources: ["web"], location: "Russia", tbs: "sbd:1" };
   if (task.domains?.length) payload.includeDomains = task.domains;
   const headers = { "Content-Type": "application/json" };
   if (apiKey) headers.Authorization = "Bearer " + apiKey;
@@ -622,7 +622,12 @@ function fillMessageFromLead(lead) {
   $("#message-product").value = lead.products || lead.category || "";
   $("#message-source").value = (lead.sourceName || domainName(lead.sourceUrl || "")) + (lead.sourceDate ? ", " + lead.sourceDate : "");
   $("#message-region").value = [lead.city, lead.region].filter(Boolean).join(", ");
-  $("#message-target").value = lead.phone || lead.social || lead.contact || "";
+  const preferredTarget = lead.preferredChannel === "instagram"
+    ? (lead.social || lead.contact || lead.phone)
+    : lead.preferredChannel === "vk" || lead.preferredChannel === "telegram"
+      ? (lead.social || lead.contact || lead.phone)
+      : (lead.phone || lead.social || lead.contact);
+  $("#message-target").value = preferredTarget || "";
   state.messageManuallyEdited = false;
   generateMessage(true);
   const channel = $("#message-channel").value;
