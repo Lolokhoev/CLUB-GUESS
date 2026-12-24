@@ -401,7 +401,7 @@ function openModal(lead = null, defaults = {}) {
     name: defaults.name || "", category: defaults.category || "", region: defaults.region || "",
     sellerType: defaults.sellerType || "Не определён", city: defaults.city || "",
     products: defaults.products || "", address: defaults.address || "", phone: defaults.phone || "",
-    contact: defaults.contact || "", social: defaults.social || "", sourceUrl: defaults.sourceUrl || "",
+    contact: defaults.contact || "", social: defaults.social || "", preferredChannel: defaults.preferredChannel || "", sourceUrl: defaults.sourceUrl || "",
     installment: defaults.installment || "Не проверено", installmentDetails: defaults.installmentDetails || "",
     status: defaults.status || "Найден", commission: "", sharia: "Не проверено", notes: defaults.notes || "",
     sourceDate: defaults.sourceDate || ""
@@ -410,7 +410,7 @@ function openModal(lead = null, defaults = {}) {
     "lead-id": "id", "lead-name": "name", "lead-category": "category", "lead-region": "region",
     "lead-seller-type": "sellerType", "lead-city": "city", "lead-products": "products",
     "lead-address": "address", "lead-phone": "phone", "lead-contact": "contact", "lead-social": "social",
-    "lead-source": "sourceUrl", "lead-installment": "installment", "lead-installment-details": "installmentDetails",
+    "lead-preferred-channel": "preferredChannel", "lead-source": "sourceUrl", "lead-installment": "installment", "lead-installment-details": "installmentDetails",
     "lead-status": "status", "lead-commission": "commission", "lead-sharia": "sharia", "lead-notes": "notes"
   };
   Object.entries(mapping).forEach(([id, key]) => {
@@ -443,7 +443,7 @@ function saveLead(event) {
     phone: $("#lead-phone").value.trim(),
     contact: $("#lead-contact").value.trim(),
     social: $("#lead-social").value.trim(),
-    preferredChannel: state.editingId ? (state.leads.find((x) => x.id === state.editingId)?.preferredChannel || "") : "",
+    preferredChannel: $("#lead-preferred-channel").value,
     sourceUrl: $("#lead-source").value.trim(),
     sourceName: state.pendingSourceName || (state.editingId ? state.leads.find((x) => x.id === state.editingId)?.sourceName : "") || "Добавлено вручную",
     sourceId: state.pendingSourceId || (state.editingId ? state.leads.find((x) => x.id === state.editingId)?.sourceId : "") || "",
