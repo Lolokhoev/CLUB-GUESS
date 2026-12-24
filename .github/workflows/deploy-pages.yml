@@ -1,4 +1,4 @@
-name: PARKSHIFT Web Preview
+name: PARKSHIFT + SEVER Web Preview
 
 on:
   push:
@@ -39,7 +39,15 @@ jobs:
           node --check src/game-logic.js
 
       - name: Build browser game
-        run: npm run build
+        run: |
+          npm run build
+          mkdir -p dist/finder
+          cp -R finder/. dist/finder/
+
+      - name: Check seller finder syntax
+        run: |
+          node --check finder/app.js
+          node --check finder/data.js
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
