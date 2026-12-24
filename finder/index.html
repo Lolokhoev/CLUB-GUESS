@@ -117,7 +117,7 @@
           <label class="field"><span>КАТЕГОРИЯ</span><select id="filter-category"><option value="">Все категории</option></select></label>
           <label class="field"><span>СТАТУС</span><select id="filter-status"><option value="">Все статусы</option><option>Найден</option><option>Проверен</option><option>Связался</option><option>Переговоры</option><option>Партнёр</option><option>Отказ</option></select></label>
         </div>
-        <div class="table-toolbar"><span id="visible-count">0 записей</span><div><button class="small-button" id="export-csv">Экспорт CSV ↥</button><button class="small-button" id="export-json">Резервная копия JSON ↥</button></div></div>
+        <div class="table-toolbar"><span id="visible-count">0 записей</span><div><button class="small-button" id="export-csv">Экспорт CSV ↥</button><button class="small-button" id="export-json">Резервная копия JSON ↥</button><button class="small-button" id="import-button">Восстановить JSON ↧</button><input id="import-json" type="file" accept=".json,application/json" hidden></div></div>
         <div id="lead-list" class="lead-list"></div>
       </section>
 
@@ -145,7 +145,7 @@
         <label class="field wide"><span>НАЗВАНИЕ МАГАЗИНА / ПРОДАВЦА *</span><input id="lead-name" required placeholder="Название или имя бизнеса"></label>
         <label class="field"><span>КАТЕГОРИЯ *</span><input id="lead-category" required list="category-options" placeholder="Например: ворота"></label>
         <datalist id="category-options"><option>Электроника</option><option>Ворота и двери</option><option>Одежда и обувь</option><option>Мебель</option><option>Стройматериалы</option><option>Бытовая техника</option><option>Авто и запчасти</option><option>Товары для дома</option><option>Продукты</option><option>Косметика</option><option>Другое</option></datalist>
-        <label class="field"><span>РЕГИОН</span><select id="lead-region"><option>Ингушетия</option><option>Чечня</option><option>Дагестан</option></select></label>
+        <label class="field"><span>РЕГИОН</span><select id="lead-region"><option value="">Не определён</option><option>Ингушетия</option><option>Чечня</option><option>Дагестан</option></select></label>
         <label class="field"><span>ГОРОД / СЕЛО</span><input id="lead-city" placeholder="Город"></label>
         <label class="field wide"><span>ЧТО ПРОДАЮТ</span><textarea id="lead-products" rows="2" placeholder="Товары, модели, услуги, производство..."></textarea></label>
         <label class="field"><span>АДРЕС</span><input id="lead-address" placeholder="Улица, ТЦ, номер"></label>
