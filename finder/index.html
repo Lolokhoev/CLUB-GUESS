@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f5f7f2">
-  <meta name="description" content="Личный поиск продавцов и база партнёров по Ингушетии, Чечне и Дагестану.">
+  <meta name="theme-color" content="#f5f6fb">
+  <meta name="description" content="Каталог продавцов, объявлений и бизнес-контактов Ингушетии, Чечни и Дагестана.">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
-  <title>Север — поиск продавцов</title>
+  <title>СЕВЕР — каталог продавцов</title>
 </head>
 <body>
   <div class="app-shell">
@@ -17,12 +17,12 @@
         <span class="brand-mark">С</span>
         <span><b>СЕВЕР</b><small>SELLER FINDER</small></span>
       </a>
-      <div class="sidebar-caption">РАБОЧЕЕ ПРОСТРАНСТВО</div>
+      <div class="sidebar-caption">КАТАЛОГ И КОНТАКТЫ</div>
       <nav class="side-nav">
-        <button class="nav-link active" data-tab="overview"><span>▦</span> Обзор</button>
-        <button class="nav-link" data-tab="search"><span>⌕</span> Найти продавцов</button>
-        <button class="nav-link" data-tab="leads"><span>▤</span> База продавцов <i id="nav-count">0</i></button>
-        <button class="nav-link" data-tab="sources"><span>◎</span> Источники</button>
+        <button class="nav-link active" data-tab="overview"><span>▦</span> Каталог</button>
+        <button class="nav-link" data-tab="search"><span>⌕</span> Поиск продавцов</button>
+        <button class="nav-link" data-tab="leads"><span>▤</span> Мои продавцы <i id="nav-count">0</i></button>
+        <button class="nav-link" data-tab="sources"><span>◎</span> Площадки</button>
         <button class="nav-link" data-tab="messages"><span>✉</span> Сообщения</button>
       </nav>
       <div class="sidebar-bottom">
@@ -36,17 +36,23 @@
         <div class="mobile-brand"><span class="brand-mark">С</span><b>СЕВЕР</b></div>
         <div class="breadcrumbs"><span>РАБОЧЕЕ ПРОСТРАНСТВО</span><b>/</b><strong id="page-title">Обзор</strong></div>
         <div class="top-actions">
-          <span class="local-pill"><i></i> ЛОКАЛЬНЫЙ РЕЖИМ</span>
+          <span class="local-pill"><i></i> МОЯ БАЗА</span>
           <button class="avatar" id="export-quick" title="Экспорт базы">↥</button>
         </div>
       </header>
 
       <section id="tab-overview" class="page active">
         <div class="page-heading">
-          <div><div class="eyebrow">ПЕРСОНАЛЬНЫЙ ИНСТРУМЕНТ ДЛЯ ПРОДШОПИНГА</div><h1>Поиск продавцов</h1><p>Находи магазины, мастерские, производителей и поставщиков в трёх республиках. Сохраняй контакты и условия сотрудничества.</p></div>
-          <button class="primary-button" id="start-search">＋ Новый поиск</button>
+          <div><div class="eyebrow">РЕГИОНАЛЬНЫЙ КАТАЛОГ БИЗНЕСА</div><h1>Каталог продавцов</h1><p>Ищи магазины, частные объявления, мастерские и поставщиков. Открывай контакты напрямую в соцсетях и на торговых площадках.</p></div>
+          <button class="primary-button" id="start-search">＋ Найти продавца</button>
         </div>
 
+        
+        <section class="market-search-hero">
+          <div class="market-search-copy"><span>ПОИСК ПО ВСЕМ ПЛОЩАДКАМ</span><h2>Что ищем сегодня?</h2><p>Авито, Berkat, VK, Telegram, Instagram и другие открытые источники.</p></div>
+          <div class="market-search-control"><input id="quick-query" type="search" placeholder="Например: ворота, iPhone, мебель, одежда…"><button id="quick-search" type="button">Искать <b>→</b></button></div>
+          <div class="market-quick-tags"><button type="button" data-quick-query="мебель на заказ">Мебель</button><button type="button" data-quick-query="телефоны и iPhone">Телефоны</button><button type="button" data-quick-query="одежда оптом">Одежда оптом</button><button type="button" data-quick-query="ворота и двери">Ворота</button><button type="button" data-quick-query="бытовая техника">Техника</button></div>
+        </section>
         <div class="stat-grid">
           <article class="stat-card"><span>ВСЕ ПРОДАВЦЫ</span><strong id="stat-total">0</strong><small>В твоей личной базе</small></article>
           <article class="stat-card"><span>НУЖНО ПРОВЕРИТЬ</span><strong id="stat-check">0</strong><small>Нет подтверждения от продавца</small></article>
@@ -56,7 +62,7 @@
 
         <div class="overview-grid">
           <section class="panel region-panel">
-            <div class="panel-heading"><div><h2>География поиска</h2><p>Три региона в одной базе</p></div><span class="panel-icon">⌖</span></div>
+            <div class="panel-heading"><div><h2>Продавцы по регионам</h2><p>Распределение личной базы</p></div><span class="panel-icon">⌖</span></div>
             <div class="region-list" id="region-stats"></div>
             <button class="text-action" data-open-tab="search">Начать поиск по региону <b>→</b></button>
           </section>
@@ -68,7 +74,7 @@
         </div>
 
         <section class="panel recent-panel">
-          <div class="panel-heading"><div><h2>Последние найденные</h2><p>Начальные примеры из открытых бизнес-каталогов и карт. Контакты нужно подтвердить.</p></div><button class="small-button" data-open-tab="leads">Вся база →</button></div>
+          <div class="panel-heading"><div><h2>Недавно добавленные</h2><p>Открывай объявление или связывайся с продавцом одним нажатием.</p></div><button class="small-button" data-open-tab="leads">Вся база →</button></div>
           <div id="recent-leads" class="recent-list"></div>
         </section>
 
@@ -79,7 +85,7 @@
 
       <section id="tab-search" class="page">
         <div class="page-heading compact">
-          <div><div class="eyebrow">ОТКРЫТЫЕ ИСТОЧНИКИ</div><h1>Найти продавцов</h1><p>Укажи регион, город и что именно ищешь. Сервис сформирует поисковые запросы для каталогов, карт и открытых страниц.</p></div>
+          <div><div class="eyebrow">ПОИСК ПО ОБЪЯВЛЕНИЯМ И СОЦСЕТЯМ</div><h1>Поиск продавцов</h1><p>Один запрос — несколько площадок. Выбери регион, город и тип продавца.</p></div>
         </div>
         <div class="panel search-panel">
           <div class="search-fields">
@@ -108,6 +114,7 @@
               <label><input type="checkbox" data-search-source="telegram" checked><span>Telegram</span></label>
               <label><input type="checkbox" data-search-source="instagram" checked><span>Instagram</span></label>
               <label><input type="checkbox" data-search-source="other" checked><span>Другие каталоги</span></label>
+              <label><input type="checkbox" data-search-source="youla" checked><span>Юла</span></label>
             </div>
             <details class="api-settings">
               <summary>Настройка бесплатного поиска (необязательно)</summary>
@@ -125,7 +132,7 @@
         <div class="discovered-list" id="live-results">
           <div class="empty-state"><span>⌕</span><b>Здесь появятся найденные объявления и страницы продавцов</b><small>Покажем заголовок, источник, сниппет и ссылку на оригинал.</small></div>
         </div>
-        <div class="search-results-head fallback-heading"><div><h2>Открыть источники вручную</h2><p>Запасные ссылки на площадки, включая внутренний поиск Авито и Беркат.</p></div><span class="result-count" id="search-count-links">0 ССЫЛОК</span></div>
+        <div class="search-results-head fallback-heading"><div><h2>Открыть площадки</h2><p>Прямые переходы к сайтам и поиску по объявлениям и открытым сообществам.</p></div><span class="result-count" id="search-count-links">0 ССЫЛОК</span></div>
         <div class="source-grid" id="search-links"></div>
 
         <section class="panel paste-panel">
@@ -137,7 +144,7 @@
 
       <section id="tab-leads" class="page">
         <div class="page-heading compact">
-          <div><div class="eyebrow">ЛИЧНАЯ CRM-БАЗА</div><h1>Продавцы</h1><p>Все найденные компании, магазины, мастерские и поставщики. Отслеживай проверку и переговоры.</p></div>
+          <div><div class="eyebrow">ТВОИ КОНТАКТЫ</div><h1>Мои продавцы</h1><p>Все найденные компании, магазины, мастерские и поставщики. Отслеживай проверку и переговоры.</p></div>
           <button class="primary-button" id="add-lead">＋ Добавить продавца</button>
         </div>
         <div class="panel filters-panel">
@@ -189,20 +196,20 @@
       </section>
 
       <section id="tab-sources" class="page">
-        <div class="page-heading compact"><div><div class="eyebrow">КАРТА ИСТОЧНИКОВ</div><h1>Где искать</h1><p>Список проверенных отправных точек. Открой каталог, найди продавца, затем сохрани его в личную базу.</p></div></div>
+        <div class="page-heading compact"><div><div class="eyebrow">ПЛОЩАДКИ И СОЦСЕТИ</div><h1>Где искать продавцов</h1><p>Торговые площадки, публичные сообщества и бизнес-страницы. Открывай нужный источник и переходи к объявлению или профилю.</p></div></div>
         <div class="source-grid directory-grid" id="directory-sources"></div>
         <section class="notice-strip warning"><span>!</span><div><b>Ограничения источников</b><p>Не копируй массово объявления, фотографии, закрытые публикации и личные номера. Учитывай пользовательские соглашения площадок. Для автоматической загрузки понадобятся официальные API или разрешение владельца источника.</p></div></section>
-        <section class="panel source-methods"><h2>Поиск в социальных сетях</h2><p>Сформируй запрос в разделе «Найти продавцов». Там будут отдельные ссылки на индексируемые публичные страницы VK, Telegram, Instagram и другие открытые источники. Содержание и контакты нужно проверить вручную.</p></section>
+        <section class="panel source-methods"><h2>Способы связи</h2><p>В карточке продавца будут показаны только доступные ссылки и контакты: объявление Avito или Berkat, телефон, WhatsApp, Telegram, Instagram и VK. Если продавец не указал канал, кнопка не появится.</p></section>
       </section>
     </main>
   </div>
 
   <nav class="mobile-nav">
-    <button class="active" data-tab="overview"><span>▦</span><small>Обзор</small></button>
+    <button class="active" data-tab="overview"><span>▦</span><small>Каталог</small></button>
     <button data-tab="search"><span>⌕</span><small>Поиск</small></button>
     <button data-tab="leads"><span>▤</span><small>База</small></button>
     <button data-tab="messages"><span>✉</span><small>Сообщения</small></button>
-    <button data-tab="sources"><span>◎</span><small>Источники</small></button>
+    <button data-tab="sources"><span>◎</span><small>Площадки</small></button>
   </nav>
 
   <div class="modal-backdrop" id="lead-modal" aria-hidden="true">
