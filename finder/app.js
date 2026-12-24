@@ -422,7 +422,6 @@ function buildFallbackLinks(product, region, city, sourceIds) {
     cards.push({ name: "Kavkaz Market", symbol: "К", badge: "МАРКЕТПЛЕЙС", desc: "Региональные объявления и магазины.", url: "https://kavkaz-market.ru/" });
     cards.push({ name: "КупиТак — партнёры", symbol: "КТ", badge: "КАТАЛОГ", desc: "Каталог партнёров. Коммерческое использование данных — только с разрешением.", url: "https://kupitak.ru/partners" });
     cards.push({ name: "Govzal", symbol: "G", badge: "КАТАЛОГ", desc: "Каталог магазинов и местных производителей.", url: "https://govzal.ru/stores" });
-    cards.push({ name: "Яндекс Карты", symbol: "Я", badge: "КАРТЫ", desc: "Магазины и мастерские рядом с выбранным городом.", url: "https://yandex.ru/maps/?text=" + encodeURIComponent(base) });
 
   }
   $("#search-count-links").textContent = cards.length + " ССЫЛОК";
