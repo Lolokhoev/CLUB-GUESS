@@ -1219,6 +1219,7 @@ function startApp() {
   refresh();
   initSearchModes();
   bindEvents();
+  generateMessage(true);
   const savedKey = localStorage.getItem(FIRECRAWL_KEY) || "";
   $("#firecrawl-key").value = savedKey;
   if (state.leads.length) {
