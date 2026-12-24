@@ -208,7 +208,7 @@ function buildSearchTasks(product, geography, sellerType, mode, domains) {
     const socialDomains = domains.filter((d) => ["vk.com", "t.me", "instagram.com", "ok.ru"].includes(d));
     const mapDomains = domains.filter((d) => ["2gis.ru", "yandex.ru"].includes(d));
     const tasks = [];
-    if (marketDomains.length) tasks.push({ query: product + " продаю продам магазин " + geography, domains: marketDomains, label: "Объявления и маркетплейсы" });
+    if (marketDomains.length) tasks.push({ query: product + " продаю продам магазин " + geography, domains: marketDomains, label: "Объявления и маркетплейсы", scrape: true });
     if (marketDomains.length) tasks.push({ query: variants.slice(0, 4).join(" OR ") + " производитель на заказ " + geography, domains: marketDomains, label: "Магазины и производители" });
     if (socialDomains.length) tasks.push({ query: product + " магазин продавец " + geography, domains: socialDomains, label: "Социальные сети" });
     if (mapDomains.length) tasks.push({ query: product + " магазин мастерская " + geography, domains: mapDomains, label: "Карты и организации" });
@@ -221,6 +221,71 @@ function buildSearchTasks(product, geography, sellerType, mode, domains) {
 }
 function domainName(url) {
   try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return "Источник"; }
+}
+function normalizePublicPhone(value) {
+  const digits = String(value || "").replace(/\D/g, "");
+  if (digits.length === 11 && digits.startsWith("8")) return "+7" + digits.slice(1);
+  if (digits.length === 11 && digits.startsWith("7")) return "+" + digits;
+  if (digits.length === 10) return "+7" + digits;
+  return "";
+}
+function extractPublicPhone(markdown = "") {
+  const lines = String(markdown).split(/\r?\n/);
+  const phonePattern = /(?:\+?7|8)[\s().-]*\d{3}[\s().-]*\d{3}[\s.-]*\d{2}[\s.-]*\d{2}|(?:\+?7|8)\d{10}/g;
+  const preferred = lines.filter((line) => /телефон|тел\.?|whatsapp|ватсап|вацап|wa\.me|по вопросам|для заказа|звонить|номер магазина|контакт/i.test(line));
+  for (const line of [...preferred, ...lines]) {
+    const matches = line.match(phonePattern) || [];
+    for (const match of matches) {
+      const phone = normalizePublicPhone(match);
+      if (phone) return phone;
+    }
+    const wa = line.match(/wa\.me\/(?:\+)?(\d{10,15})/i);
+    if (wa) {
+      const phone = normalizePublicPhone(wa[1]);
+      if (phone) return phone;
+    }
+  }
+  return "";
+}
+function extractSocialContact(markdown = "") {
+  const text = String(markdown);
+  const instagram = text.match(/https?:\/\/(?:www\.)?instagram\.com\/([a-z0-9._]{2,30})/i);
+  if (instagram && !["p", "reel", "stories", "explore"].includes(instagram[1].toLowerCase())) {
+    return { contact: "https://www.instagram.com/" + instagram[1] + "/", social: "@" + instagram[1], preferredChannel: "instagram" };
+  }
+  const telegram = text.match(/https?:\/\/(?:www\.)?t\.me\/([a-z0-9_]{3,32})/i);
+  if (telegram && !["s", "joinchat", "addstickers"].includes(telegram[1].toLowerCase())) {
+    return { contact: "https://t.me/" + telegram[1], social: "@" + telegram[1], preferredChannel: "telegram" };
+  }
+  const vk = text.match(/https?:\/\/(?:www\.)?vk\.com\/([a-z0-9_.]{3,40})/i);
+  if (vk) return { contact: "https://vk.com/" + vk[1], social: "@" + vk[1], preferredChannel: "vk" };
+  return { contact: "", social: "", preferredChannel: "" };
+}
+function extractAddress(markdown = "") {
+  const lines = String(markdown).split(/\r?\n/).map((line) => line.replace(/^#+\s*/, "").replace(/[*_]/g, "").trim()).filter(Boolean);
+  const line = lines.find((item) => /адрес\s*:|находимся\s+(?:по адресу|в|на)|наш магазин находится|г\.?\s*[А-ЯЁ][а-яё-]+[, ]/i.test(item) && item.length < 220);
+  return line ? line.replace(/\s+/g, " ").slice(0, 220) : "";
+}
+function extractInstallment(markdown = "") {
+  const lines = String(markdown).split(/\r?\n/).map((line) => line.replace(/[*_]/g, "").trim()).filter(Boolean);
+  const hits = lines.filter((line) => /рассрочк|оплата частями|без банка|без взноса|первоначальн|переплат|платежей в месяц|ежемесячн/i.test(line)).slice(0, 4);
+  return hits.join(" ").slice(0, 650);
+}
+function detectRegionAndCity(text = "") {
+  const value = String(text).toLowerCase();
+  const maps = [
+    ["Ингушетия", REGION_CITIES["Ингушетия"]],
+    ["Чечня", REGION_CITIES["Чечня"]],
+    ["Дагестан", REGION_CITIES["Дагестан"]]
+  ];
+  for (const [region, cities] of maps) {
+    const city = cities.find((item) => value.includes(item.toLowerCase()));
+    if (city) return { region, city };
+  }
+  if (/ингушет/i.test(value)) return { region: "Ингушетия", city: "" };
+  if (/чечен|гр\.?\s*чечн/i.test(value)) return { region: "Чечня", city: "" };
+  if (/дагестан/i.test(value)) return { region: "Дагестан", city: "" };
+  return { region: "", city: "" };
 }
 function sellerTypeFromResult(title = "", description = "") {
   const text = (title + " " + description).toLowerCase();
@@ -296,6 +361,7 @@ function buildFallbackLinks(product, region, city, sourceIds) {
 async function runFirecrawlSearch(task, limit, apiKey) {
   const payload = { query: task.query, limit, sources: ["web"], location: "Russia", tbs: "sbd:1" };
   if (task.domains?.length) payload.includeDomains = task.domains;
+  if (task.scrape) payload.scrapeOptions = { formats: ["markdown", "links"] };
   const headers = { "Content-Type": "application/json" };
   if (apiKey) headers.Authorization = "Bearer " + apiKey;
   const controller = new AbortController();
@@ -313,7 +379,9 @@ async function runFirecrawlSearch(task, limit, apiKey) {
       const detail = data.error || data.message || ("HTTP " + response.status);
       throw new Error(String(detail).slice(0, 220));
     }
-    return Array.isArray(data.data?.web) ? data.data.web : [];
+    if (Array.isArray(data.data?.web)) return data.data.web;
+    if (Array.isArray(data.data)) return data.data;
+    return [];
   } finally {
     clearTimeout(timeout);
   }
@@ -350,7 +418,9 @@ async function generateSearch() {
   try {
     const apiKey = localStorage.getItem(FIRECRAWL_KEY) || "";
     const limit = mode === "deep" ? 8 : mode === "quick" ? 8 : 10;
-    const batches = await Promise.allSettled(tasks.map((task) => runFirecrawlSearch(task, limit, apiKey)));
+    const batches = await Promise.allSettled(tasks.map((task) =>
+      runFirecrawlSearch(task, task.scrape ? Math.min(limit, 5) : limit, apiKey)
+    ));
     const all = [];
     let failed = 0;
     batches.forEach((batch) => {
@@ -361,7 +431,8 @@ async function generateSearch() {
         all.push({
           url,
           title: String(result.title || "").slice(0, 240),
-          description: String(result.description || result.snippet || "").slice(0, 800)
+          description: String(result.description || result.snippet || "").slice(0, 800),
+          markdown: String(result.markdown || result.content || "").slice(0, 12000)
         });
       }
     });
@@ -369,6 +440,7 @@ async function generateSearch() {
     all.forEach((item) => {
       const key = item.url.split("#")[0].replace(/\/$/, "");
       if (!unique.has(key)) unique.set(key, item);
+      else if (!unique.get(key).markdown && item.markdown) unique.get(key).markdown = item.markdown;
     });
     state.discoveryResults = [...unique.values()]
       .map((item) => ({ ...item, score: scoreResult(item, product, geography) }))
