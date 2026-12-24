@@ -11,10 +11,13 @@ const state = {
   searchBusy: false,
   pendingSourceName: "",
   pendingSourceId: "",
-  messageManuallyEdited: false
+  messageManuallyEdited: false,
+  compareIds: [],
+  favoritesOnly: false
 };
 const STORE_KEY = "sever-seller-finder-v2";
 const FIRECRAWL_KEY = "sever-firecrawl-key-v1";
+const COMPARE_KEY = "sever-compare-v1";
 const FIRECRAWL_URL = "https://api.firecrawl.dev/v2/search";
 const SOURCE_DOMAINS = {
   avito: ["avito.ru"],
@@ -48,16 +51,50 @@ const MESSAGE_TEMPLATES = {
   followup: (x) => "Ассаляму алейкум! Удалось посмотреть моё предложение? Если неактуально, больше не буду беспокоить."
 };
 
-function sellerPersonaEmoji(value = "") {
+function sellerPersona(value = "") {
   const text = String(value).toLowerCase();
-  if (/одеж|обув|бутик|мода|космет|женск/.test(text)) return "👩🏻‍💼";
-  if (/ворот|стро|ремонт|свар|мастер|производ|цех|мебел/.test(text)) return "👨🏽‍🔧";
-  if (/телефон|iphone|компьют|техник|электро|ноутбук/.test(text)) return "👨🏻‍💻";
-  if (/опт|поставщик|склад|доставка/.test(text)) return "🧑🏽‍💼";
-  return "🧑🏻‍💼";
+  if (/одеж|обув|бутик|мода|космет|женск/.test(text)) return "woman";
+  if (/ворот|стро|ремонт|свар|мастер|производ|цех|мебел/.test(text)) return "craft";
+  if (/телефон|iphone|компьют|техник|электро|ноутбук/.test(text)) return "tech";
+  return "business";
 }
 function sellerAvatarMarkup(value = "") {
-  return '<span class="seller-avatar-3d" title="Декоративная иллюстрация продавца" aria-hidden="true"><span>' + sellerPersonaEmoji(value) + '</span></span>';
+  const type = sellerPersona(value);
+  const female = type === "woman";
+  const craft = type === "craft";
+  const skin = craft ? ["#f0c8a7","#a96f54"] : female ? ["#f7d8c3","#bd816b"] : ["#f6d4b8","#a86f57"];
+  const shirt = craft ? ["#9ab8ad","#315c55"] : female ? ["#b8c8ef","#566ba8"] : ["#8295c8","#344b7d"];
+  const hair = female ? "#332a2b" : craft ? "#252a2b" : "#302b2a";
+  const svg = '<svg viewBox="0 0 64 64" role="presentation"><defs><linearGradient id="skin-' + type + '" x1="0" y1="0" x2="1" y2="1"><stop stop-color="' + skin[0] + '"/><stop offset="1" stop-color="' + skin[1] + '"/></linearGradient><linearGradient id="shirt-' + type + '" x1="0" y1="0" x2="1" y2="1"><stop stop-color="' + shirt[0] + '"/><stop offset="1" stop-color="' + shirt[1] + '"/></linearGradient><radialGradient id="shine-' + type + '" cx="25%" cy="15%" r="80%"><stop stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><ellipse cx="32" cy="61" rx="25" ry="7" fill="#28395d" opacity=".16"/><path d="M5 64Q7 42 21 39H43Q57 43 59 64Z" fill="url(#shirt-' + type + ')"/><path d="m24 38 8 11 8-11-4-5H28Z" fill="#eec4a8"/><ellipse cx="32" cy="24" rx="14" ry="18" fill="url(#skin-' + type + ')"/><path d="M18 25Q15 5 33 5Q50 6 46 27L42 18Q31 12 20 21Z" fill="' + hair + '"/>' + (female ? '<path d="M18 23Q12 36 22 42L24 31Z M46 22Q54 34 43 43L41 29Z" fill="' + hair + '"/>' : '<path d="M22 30Q24 43 32 44Q40 43 42 30Q42 47 32 49Q22 46 22 30Z" fill="' + (craft ? "#3d302a" : "#4a352e") + '"/>') + '<path d="M25 24h3m8 0h3" stroke="#3b2d2a" stroke-width="1.8" stroke-linecap="round"/><path d="M28 32q4 3 8 0" fill="none" stroke="#995b50" stroke-width="1.5" stroke-linecap="round"/><path d="M20 20Q23 7 34 8Q44 9 46 22Q39 11 24 16Z" fill="' + hair + '"/><ellipse cx="32" cy="24" rx="14" ry="18" fill="url(#shine-' + type + ')" opacity=".32"/></svg>';
+  return '<span class="seller-avatar-3d seller-avatar-' + type + '" title="Иллюстрация продавца, не фотография" aria-hidden="true">' + svg + '</span>';
+}
+function profileCompleteness(lead = {}) {
+  const checks = [
+    Boolean(lead.category || lead.products), Boolean(lead.region || lead.city),
+    Boolean(safeUrl(lead.sourceUrl)), Boolean(normalizedPhone(lead.phone)),
+    Boolean(lead.contact || lead.social || (Array.isArray(lead.socialUrls) && lead.socialUrls.length)),
+    Boolean(lead.lastActivityDate || lead.listingDate || lead.sourceDate),
+    Boolean(lead.address), Boolean(lead.sellerType && lead.sellerType !== "Не определён")
+  ];
+  return { score: checks.filter(Boolean).length, total: checks.length };
+}
+function profileCompletenessMarkup(lead) {
+  const p = profileCompleteness(lead);
+  const pct = Math.round(p.score / p.total * 100);
+  return '<div class="profile-quality"><div><span>ПРОФИЛЬ ЗАПОЛНЕН</span><b>' + p.score + '/' + p.total + '</b></div><i><span style="width:' + pct + '%"></span></i></div>';
+}
+function favoriteButtonMarkup(lead) {
+  return '<button type="button" class="favorite-toggle ' + (lead.favorite ? 'is-favorite' : '') + '" data-toggle-favorite="' + escapeHtml(lead.id) + '" aria-label="' + (lead.favorite ? 'Убрать из избранного' : 'В избранное') + '" aria-pressed="' + Boolean(lead.favorite) + '">' + (lead.favorite ? '★' : '☆') + '</button>';
+}
+function compareButtonMarkup(lead) {
+  const selected = state.compareIds.includes(lead.id);
+  return '<button type="button" class="compare-toggle ' + (selected ? 'is-selected' : '') + '" data-toggle-compare="' + escapeHtml(lead.id) + '">' + (selected ? '✓ В сравнении' : '＋ Сравнить') + '</button>';
+}
+function historyMarkup(lead) {
+  const history = Array.isArray(lead.history) ? lead.history.slice(-2).reverse() : [];
+  const fallback = lead.createdAt ? [{ date: lead.createdAt, text: 'Добавлен в базу' }] : [];
+  const rows = history.length ? history : fallback;
+  return rows.length ? '<div class="lead-history">' + rows.map((row) => '<span>' + escapeHtml(row.date || '') + ' · ' + escapeHtml(row.text || 'Изменение карточки') + '</span>').join('') + '</div>' : '';
 }
 function uid() {
   return "lead-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
@@ -125,6 +162,63 @@ function leadDuplicate(candidate) {
     return sameUrl || samePhone || sameNamePlace;
   });
 }
+function renderReminders() {
+  const today = new Date().toISOString().slice(0, 10);
+  const rows = state.leads.filter((lead) => lead.reminderDate && lead.reminderDate <= today)
+    .sort((a,b) => a.reminderDate.localeCompare(b.reminderDate));
+  const box = $("#reminders-list");
+  if (!box) return;
+  box.innerHTML = rows.length ? rows.map((lead) =>
+    '<div class="reminder-item ' + (lead.reminderDate < today ? 'overdue' : '') + '"><span class="reminder-date">' + (lead.reminderDate < today ? 'Просрочено' : 'Сегодня') + '</span><b>' + escapeHtml(lead.name) + '</b><small>' + escapeHtml(lead.reminderDate) + '</small><button type="button" data-edit="' + escapeHtml(lead.id) + '">Открыть</button></div>'
+  ).join('') : '<span class="reminders-empty">Нет контактов на сегодня. Добавь дату напоминания в карточке продавца.</span>';
+  const lastNotice = sessionStorage.getItem("sever-reminder-notice");
+  if (rows.length && lastNotice !== today) {
+    toast("Напоминания: " + rows.length + " продавец(ов) ждут контакта.");
+    sessionStorage.setItem("sever-reminder-notice", today);
+  }
+}
+function renderComparePanel() {
+  state.compareIds = state.compareIds.filter((id) => state.leads.some((lead) => lead.id === id)).slice(0, 3);
+  const panel = $("#compare-panel");
+  const count = $("#compare-count");
+  if (count) count.textContent = state.compareIds.length;
+  if (!panel) return;
+  panel.hidden = !state.compareIds.length;
+  const rows = state.compareIds.map((id) => state.leads.find((lead) => lead.id === id)).filter(Boolean);
+  const fields = [
+    ["Категория", (x) => x.category || x.products || "Не указана"],
+    ["Регион", (x) => [x.city,x.region].filter(Boolean).join(", ") || "Не указан"],
+    ["Тип", (x) => x.sellerType || "Не определён"],
+    ["Активность", (x) => activityInfo(x.lastActivityDate || x.listingDate || x.sourceDate).label],
+    ["Контакты", (x) => [x.phone,x.social].filter(Boolean).join(" · ") || "Не найдены"],
+    ["Рассрочка", (x) => x.installment || "Не проверено"],
+    ["Заполненность", (x) => { const p=profileCompleteness(x); return p.score + "/" + p.total; }],
+    ["Статус", (x) => x.status || "Найден"]
+  ];
+  $("#compare-content").innerHTML = rows.length ? '<div class="compare-grid">' + rows.map((lead) =>
+    '<article class="compare-card"><div class="compare-card-head">' + sellerAvatarMarkup([lead.category,lead.sellerType].join(" ")) + '<div><b>' + escapeHtml(lead.name) + '</b><small>' + escapeHtml(lead.sourceName || domainName(lead.sourceUrl || "")) + '</small></div><button type="button" data-toggle-compare="' + escapeHtml(lead.id) + '" aria-label="Убрать из сравнения">×</button></div>' +
+    fields.map(([label, getter]) => '<div class="compare-row"><span>' + label + '</span><b>' + escapeHtml(getter(lead)) + '</b></div>').join('') +
+    '<a href="' + escapeHtml(safeUrl(lead.sourceUrl)) + '" target="_blank" rel="noopener">Открыть источник ↗</a></article>'
+  ).join('') + '</div>' : '<span class="reminders-empty">Выбери продавцов кнопкой «Сравнить».</span>';
+}
+function toggleFavorite(id) {
+  const lead = state.leads.find((item) => item.id === id);
+  if (!lead) return;
+  lead.favorite = !lead.favorite;
+  save();
+  refresh();
+  toast(lead.favorite ? "Добавлено в избранное." : "Убрано из избранного.");
+}
+function toggleCompare(id) {
+  if (state.compareIds.includes(id)) state.compareIds = state.compareIds.filter((item) => item !== id);
+  else {
+    if (state.compareIds.length >= 3) { toast("Для сравнения можно выбрать не больше трёх продавцов."); return; }
+    state.compareIds.push(id);
+  }
+  localStorage.setItem(COMPARE_KEY, JSON.stringify(state.compareIds));
+  renderLeads();
+  renderComparePanel();
+}
 function renderStats() {
   const total = state.leads.length;
   const fresh = state.leads.filter((x) => activityInfo(x.lastActivityDate || x.listingDate || x.sourceDate).state === "fresh").length;
@@ -136,6 +230,7 @@ function renderStats() {
   $("#stat-contact").textContent = stale;
   $("#stat-partners").textContent = partners;
   if ($("#stat-unknown")) $("#stat-unknown").textContent = unknown;
+  if ($("#stat-favorites")) $("#stat-favorites").textContent = state.leads.filter((x) => x.favorite).length;
   $("#nav-count").textContent = total;
   const counts = ["Ингушетия", "Чечня", "Дагестан"].map((region) => ({
     region, count: state.leads.filter((x) => x.region === region).length
@@ -156,7 +251,7 @@ function renderStats() {
 function renderRecent() {
   const rows = [...state.leads].sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || ""))).slice(0, 6);
   $("#recent-leads").innerHTML = rows.length ? rows.map((lead) =>
-    '<article class="seller-mini-card"><div class="seller-mini-top">' + sellerAvatarMarkup([lead.sellerType,lead.category,lead.products,lead.name].join(" ")) + '<span class="status-pill ' + statusClass(lead.status) + '">' + escapeHtml(lead.status) + '</span></div><h3>' + escapeHtml(lead.name) + '</h3><p>' + escapeHtml(lead.category || lead.products || "Товар не указан") + '</p><small>' + escapeHtml(lead.city || "Город не указан") + ' · ' + escapeHtml(lead.region || "Регион не указан") + '</small>' + activityMarkup(lead.lastActivityDate || lead.listingDate || lead.sourceDate, lead.activityEvidence || "") + contactActionLinks(lead) + '<div class="seller-mini-footer"><button data-edit="' + escapeHtml(lead.id) + '">Карточка</button><button data-message-id="' + escapeHtml(lead.id) + '">Написать</button></div></article>'
+    '<article class="seller-mini-card"><div class="seller-mini-top">' + sellerAvatarMarkup([lead.sellerType,lead.category,lead.products,lead.name].join(" ")) + favoriteButtonMarkup(lead) + '<span class="status-pill ' + statusClass(lead.status) + '">' + escapeHtml(lead.status) + '</span></div><h3>' + escapeHtml(lead.name) + '</h3><p>' + escapeHtml(lead.category || lead.products || "Товар не указан") + '</p><small>' + escapeHtml(lead.city || "Город не указан") + ' · ' + escapeHtml(lead.region || "Регион не указан") + '</small>' + profileCompletenessMarkup(lead) + activityMarkup(lead.lastActivityDate || lead.listingDate || lead.sourceDate, lead.activityEvidence || "") + contactActionLinks(lead) + '<div class="seller-mini-footer"><button data-edit="' + escapeHtml(lead.id) + '">Карточка</button><button data-message-id="' + escapeHtml(lead.id) + '">Написать</button></div></article>'
   ).join("") : '<div class="empty-state"><b>Пока нет продавцов</b><small>Выполни поиск по товару.</small></div>';
 }
 function renderDirectorySources() {
@@ -173,19 +268,19 @@ function renderLeads() {
     const activity = activityInfo(lead.lastActivityDate || lead.listingDate || lead.sourceDate);
     return (!q || haystack.includes(q)) && (!region || lead.region === region) &&
       (!category || lead.category === category) && (!status || lead.status === status) &&
-      (!activityFilter || activity.state === activityFilter);
+      (!activityFilter || activity.state === activityFilter) && (!state.favoritesOnly || lead.favorite);
   });
   $("#visible-count").textContent = filtered.length + " из " + state.leads.length + " записей";
   $("#lead-list").innerHTML = filtered.length ? filtered.map((lead) => {
     const source = safeUrl(lead.sourceUrl);
     return '<article class="lead-card">' +
-      '<div class="lead-card-head"><div class="lead-person-title">' + sellerAvatarMarkup([lead.sellerType,lead.category,lead.products,lead.name].join(" ")) + '<div class="lead-title"><h3>' + escapeHtml(lead.name) + '</h3><p>' + escapeHtml(lead.category) + ' · ' + escapeHtml(lead.city || "Город не указан") + ' · ' + escapeHtml(lead.region || "Регион не указан") + '</p></div></div><span class="status-pill ' + statusClass(lead.status) + '">' + escapeHtml(lead.status) + '</span></div>' +
-      activityMarkup(lead.lastActivityDate || lead.listingDate || lead.sourceDate, lead.activityEvidence || "") +
+      '<div class="lead-card-head"><div class="lead-person-title">' + sellerAvatarMarkup([lead.sellerType,lead.category,lead.products,lead.name].join(" ")) + '<div class="lead-title"><h3>' + escapeHtml(lead.name) + '</h3><p>' + escapeHtml(lead.category) + ' · ' + escapeHtml(lead.city || "Город не указан") + ' · ' + escapeHtml(lead.region || "Регион не указан") + '</p></div></div><div class="lead-card-tools">' + favoriteButtonMarkup(lead) + '<span class="status-pill ' + statusClass(lead.status) + '">' + escapeHtml(lead.status) + '</span></div></div>' +
+      profileCompletenessMarkup(lead) + activityMarkup(lead.lastActivityDate || lead.listingDate || lead.sourceDate, lead.activityEvidence || "") + historyMarkup(lead) +
       '<div class="lead-tags"><span class="lead-tag">' + escapeHtml(lead.sellerType || "Тип не указан") + '</span><span class="lead-tag">Рассрочка: ' + escapeHtml(lead.installment || "Не проверено") + '</span><span class="lead-tag">Шариат: ' + escapeHtml(lead.sharia || "Не проверено") + '</span>' +
       (lead.commission ? '<span class="lead-tag">Комиссия: ' + escapeHtml(lead.commission) + '%</span>' : '<span class="lead-tag">Комиссия не согласована</span>') + '</div>' +
       '<div class="lead-meta"><div><span>ЧТО ПРОДАЮТ</span><b>' + escapeHtml(lead.products || "Нужно уточнить") + '</b></div><div><span>АДРЕС</span><b>' + escapeHtml(lead.address || "Не указан") + '</b></div><div><span>ДЕЛОВОЙ КОНТАКТ</span><b>' + escapeHtml(lead.phone || lead.social || "Не подтверждён") + '</b></div><div><span>ИСТОЧНИК</span><b>' + escapeHtml(lead.sourceName || "Ссылка продавца") + '</b></div></div>' +
       contactActionLinks(lead) +
-      '<div class="lead-actions"><button class="edit-lead" data-edit="' + escapeHtml(lead.id) + '">Изменить карточку</button><button class="edit-lead" data-message-id="' + escapeHtml(lead.id) + '">Подготовить сообщение</button><button class="delete-lead" data-delete="' + escapeHtml(lead.id) + '">Удалить</button></div>' +
+      '<div class="lead-actions">' + compareButtonMarkup(lead) + '<button class="edit-lead" data-edit="' + escapeHtml(lead.id) + '">Изменить</button><button class="edit-lead" data-message-id="' + escapeHtml(lead.id) + '">Написать</button><button class="delete-lead" data-delete="' + escapeHtml(lead.id) + '">Удалить</button></div>' +
       '</article>';
   }).join("") : '<div class="empty-state"><span>⌕</span><b>Ничего не найдено</b><small>Измени фильтры или добавь новую запись.</small></div>';
 }
@@ -515,6 +610,7 @@ function renderDiscoveryResults() {
       (address ? '<span>Адрес: ' + escapeHtml(address) + '</span>' : '') +
       (installment ? '<span>Рассрочка упоминается продавцом</span>' : '') +
       '</div>' +
+      profileCompletenessMarkup({category:$("#query-product").value,region:inferred.region,city:inferred.city,sourceUrl:result.url,phone,social:social.social,contact:social.contact,socialUrls,lastActivityDate:result.activityDate,sellerType:kind,address}) +
       '<div class="discovery-contacts">' + contactActionLinks({ phone, contact:social.contact, social:social.social, preferredChannel:social.preferredChannel, socialUrls, sourceUrl:result.url }) + '</div>' +
       (installment ? '<p class="extracted-note"><b>Текст о рассрочке:</b> ' + escapeHtml(installment) + '</p>' : '') +
       '<div class="discovery-actions"><button type="button" data-message-result="' + index + '">✉ Подготовить сообщение</button><button type="button" class="save-result" data-save-result="' + index + '">＋ В мою базу</button></div>' +
@@ -692,7 +788,8 @@ function openModal(lead = null, defaults = {}) {
     installment: defaults.installment || "Не проверено", installmentDetails: defaults.installmentDetails || "",
     status: defaults.status || "Найден", commission: "", sharia: "Не проверено", notes: defaults.notes || "",
     lastActivityDate: defaults.lastActivityDate || defaults.listingDate || "", activityEvidence: defaults.activityEvidence || "",
-    sourceDate: defaults.sourceDate || ""
+    sourceDate: defaults.sourceDate || "",
+    reminderDate: defaults.reminderDate || ""
   };
   const mapping = {
     "lead-id": "id", "lead-name": "name", "lead-category": "category", "lead-region": "region",
@@ -700,7 +797,8 @@ function openModal(lead = null, defaults = {}) {
     "lead-address": "address", "lead-phone": "phone", "lead-contact": "contact", "lead-social": "social",
     "lead-social-links": "socialUrls", "lead-last-activity": "lastActivityDate", "lead-activity-evidence": "activityEvidence",
     "lead-preferred-channel": "preferredChannel", "lead-source": "sourceUrl", "lead-installment": "installment", "lead-installment-details": "installmentDetails",
-    "lead-status": "status", "lead-commission": "commission", "lead-sharia": "sharia", "lead-notes": "notes"
+    "lead-status": "status", "lead-commission": "commission", "lead-sharia": "sharia", "lead-notes": "notes",
+    "lead-reminder-date": "reminderDate"
   };
   Object.entries(mapping).forEach(([id, key]) => {
     const field = $("#" + id);
@@ -742,10 +840,19 @@ function saveLead(event) {
     installment: $("#lead-installment").value,
     installmentDetails: $("#lead-installment-details").value.trim(),
     status: $("#lead-status").value,
+    reminderDate: $("#lead-reminder-date").value,
     commission: $("#lead-commission").value.trim(),
     sharia: $("#lead-sharia").value,
     notes: $("#lead-notes").value.trim(),
-    createdAt: state.editingId ? (state.leads.find((x) => x.id === state.editingId)?.createdAt || new Date().toISOString().slice(0,10)) : new Date().toISOString().slice(0,10)
+    createdAt: state.editingId ? (state.leads.find((x) => x.id === state.editingId)?.createdAt || new Date().toISOString().slice(0,10)) : new Date().toISOString().slice(0,10),
+    favorite: Boolean(state.editingId && state.leads.find((x) => x.id === state.editingId)?.favorite),
+    history: (() => {
+      const old = state.editingId ? state.leads.find((x) => x.id === state.editingId) : null;
+      const history = Array.isArray(old?.history) ? [...old.history] : [];
+      if (!old) history.push({date:new Date().toISOString().slice(0,10),text:"Добавлен в базу"});
+      else if (old.status !== $("#lead-status").value) history.push({date:new Date().toISOString().slice(0,10),text:"Статус: " + old.status + " → " + $("#lead-status").value});
+      return history.slice(-20);
+    })()
   };
   if (!safeUrl(lead.sourceUrl)) {
     toast("Добавь корректную ссылку на исходное объявление или страницу.");
@@ -903,7 +1010,7 @@ function exportJson() {
   downloadFile("sever-sellers-backup.json", JSON.stringify(state.leads, null, 2), "application/json;charset=utf-8");
 }
 function exportCsv() {
-  const fields = ["name","sellerType","category","region","city","products","address","phone","contact","social","socialUrls","lastActivityDate","activityEvidence","sourceUrl","sourceName","sourceDate","installment","installmentDetails","status","commission","sharia","notes"];
+  const fields = ["name","sellerType","category","region","city","products","address","phone","contact","social","socialUrls","lastActivityDate","activityEvidence","sourceUrl","sourceName","sourceDate","installment","installmentDetails","status","commission","sharia","reminderDate","favorite","history","notes"];
   const rows = [fields, ...state.leads.map((lead) => fields.map((field) => lead[field] ?? ""))];
   const csv = "\uFEFF" + rows.map((row) => row.map((cell) => '"' + String(cell).replace(/"/g,'""') + '"').join(";")).join("\r\n");
   downloadFile("sever-sellers.csv", csv, "text/csv;charset=utf-8");
@@ -921,6 +1028,8 @@ function refresh() {
   renderRecent();
   renderLeads();
   renderMessageLeadOptions();
+  renderReminders();
+  renderComparePanel();
 }
 function setTab(tab) {
   state.activeTab = tab;
@@ -1154,6 +1263,24 @@ function bindEvents() {
   $("#lead-modal").addEventListener("click", (event) => {
     if (event.target.id === "lead-modal") closeModal();
   });
+  $("#favorites-filter").addEventListener("click", () => {
+    state.favoritesOnly = !state.favoritesOnly;
+    $("#favorites-filter").classList.toggle("active", state.favoritesOnly);
+    $("#favorites-filter").setAttribute("aria-pressed", String(state.favoritesOnly));
+    $("#favorites-filter").textContent = state.favoritesOnly ? "★ Показаны избранные" : "☆ Только избранное";
+    renderLeads();
+  });
+  $("#compare-open").addEventListener("click", () => {
+    const panel = $("#compare-panel");
+    panel.hidden = !panel.hidden;
+    if (!panel.hidden) panel.scrollIntoView({behavior:"smooth",block:"start"});
+  });
+  $("#compare-clear").addEventListener("click", () => {
+    state.compareIds = [];
+    localStorage.removeItem(COMPARE_KEY);
+    renderLeads();
+    renderComparePanel();
+  });
   $("#filter-text").addEventListener("input", renderLeads);
   ["filter-region", "filter-category", "filter-status", "filter-activity"].forEach((id) =>
     $("#" + id).addEventListener("change", renderLeads)
@@ -1184,6 +1311,10 @@ function bindEvents() {
     if (messageResult) openMessageForSearchResult(Number(messageResult.dataset.messageResult));
     const message = event.target.closest("[data-message-id]");
     if (message) openMessageForLead(message.dataset.messageId);
+    const favorite = event.target.closest("[data-toggle-favorite]");
+    if (favorite) toggleFavorite(favorite.dataset.toggleFavorite);
+    const compare = event.target.closest("[data-toggle-compare]");
+    if (compare) toggleCompare(compare.dataset.toggleCompare);
   });
   $("#export-csv").addEventListener("click", exportCsv);
   $("#export-json").addEventListener("click", exportJson);
@@ -1215,6 +1346,10 @@ function bindEvents() {
 
 function startApp() {
   state.leads = safeLoad();
+  try {
+    const storedCompare = JSON.parse(localStorage.getItem(COMPARE_KEY) || "[]");
+    state.compareIds = Array.isArray(storedCompare) ? storedCompare.slice(0,3) : [];
+  } catch { state.compareIds = []; }
   renderDirectorySources();
   refresh();
   initSearchModes();
