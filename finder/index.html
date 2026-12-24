@@ -23,6 +23,7 @@
         <button class="nav-link" data-tab="search"><span>⌕</span> Найти продавцов</button>
         <button class="nav-link" data-tab="leads"><span>▤</span> База продавцов <i id="nav-count">0</i></button>
         <button class="nav-link" data-tab="sources"><span>◎</span> Источники</button>
+        <button class="nav-link" data-tab="messages"><span>✉</span> Сообщения</button>
       </nav>
       <div class="sidebar-bottom">
         <div class="privacy-note"><span>◉</span><div><b>Личная база</b><small>Данные хранятся на этом устройстве</small></div></div>
@@ -91,13 +92,41 @@
             <span>БЫСТРЫЕ ТЕМЫ</span>
             <button data-query="ворота и двери">Ворота и двери</button><button data-query="телефоны и электроника">Телефоны</button><button data-query="одежда и обувь">Одежда и обувь</button><button data-query="мебель">Мебель</button><button data-query="стройматериалы">Стройматериалы</button><button data-query="бытовая техника">Бытовая техника</button>
           </div>
-          <button class="primary-button search-submit" id="generate-search">Сформировать поиск <b>→</b></button>
+          <div class="search-mode-area">
+            <div class="mode-heading"><span>РЕЖИМ ПОИСКА</span><small>Выбери глубину поиска</small></div>
+            <div class="mode-switch" id="search-modes">
+              <button type="button" data-mode="quick">Быстрый</button>
+              <button type="button" data-mode="smart" class="selected">Умный</button>
+              <button type="button" data-mode="deep">Глубокий</button>
+            </div>
+            <div class="mode-description" id="mode-description">Умный: ищет предложения, магазины и изготовителей по выбранным источникам.</div>
+            <div class="source-filter-heading"><span>ИСТОЧНИКИ</span><button type="button" class="text-action" id="select-all-sources">Выбрать все</button></div>
+            <div class="source-filter-grid" id="search-source-filters">
+              <label><input type="checkbox" data-search-source="avito" checked><span>Авито</span></label>
+              <label><input type="checkbox" data-search-source="berkat" checked><span>Беркат</span></label>
+              <label><input type="checkbox" data-search-source="vk" checked><span>ВКонтакте</span></label>
+              <label><input type="checkbox" data-search-source="telegram" checked><span>Telegram</span></label>
+              <label><input type="checkbox" data-search-source="instagram" checked><span>Instagram</span></label>
+              <label><input type="checkbox" data-search-source="other" checked><span>Другие каталоги</span></label>
+            </div>
+            <details class="api-settings">
+              <summary>Настройка бесплатного поиска (необязательно)</summary>
+              <div class="api-settings-body">
+                <label class="field"><span>КЛЮЧ FIRECRAWL — МОЖНО ОСТАВИТЬ ПУСТЫМ</span><input id="firecrawl-key" type="password" autocomplete="off" placeholder="fc-..."></label>
+                <div class="api-settings-actions"><small>Бесплатный поиск без ключа ограничен по IP. Бесплатный аккаунт Firecrawl даёт 1 000 кредитов в месяц без банковской карты. Ключ хранится только в этом браузере.</small><button type="button" class="small-button" id="save-firecrawl-key">Сохранить ключ</button></div>
+              </div>
+            </details>
+          </div>
+          <button class="primary-button search-submit" id="generate-search">Найти продавцов автоматически <b>→</b></button>
         </div>
 
-        <div class="search-results-head"><div><h2>Куда искать</h2><p id="query-summary">Сначала заполни запрос и нажми «Сформировать поиск».</p></div><span class="result-count" id="search-count">0 ИСТОЧНИКОВ</span></div>
-        <div class="source-grid" id="search-links">
-          <div class="empty-state"><span>⌕</span><b>Здесь появятся поисковые ссылки</b><small>Мы подготовим запросы по выбранному товару, городу и региону.</small></div>
+        <div class="search-results-head"><div><h2>Найденные предложения</h2><p id="query-summary">Нажми «Найти продавцов автоматически».</p></div><span class="result-count" id="search-count">0 РЕЗУЛЬТАТОВ</span></div>
+        <div class="discovery-status" id="discovery-status" aria-live="polite">Автопоиск ещё не запускался.</div>
+        <div class="discovered-list" id="live-results">
+          <div class="empty-state"><span>⌕</span><b>Здесь появятся найденные объявления и страницы продавцов</b><small>Покажем заголовок, источник, сниппет и ссылку на оригинал.</small></div>
         </div>
+        <div class="search-results-head fallback-heading"><div><h2>Открыть источники вручную</h2><p>Запасные ссылки на площадки, включая внутренний поиск Авито и Беркат.</p></div><span class="result-count" id="search-count-links">0 ССЫЛОК</span></div>
+        <div class="source-grid" id="search-links"></div>
 
         <section class="panel paste-panel">
           <div class="panel-heading"><div><h2>Быстро сохранить найденное</h2><p>Скопируй описание магазина или объявления из открытого источника и вставь сюда.</p></div><span class="panel-icon">＋</span></div>
@@ -121,6 +150,44 @@
         <div id="lead-list" class="lead-list"></div>
       </section>
 
+
+      <section id="tab-messages" class="page">
+        <div class="page-heading compact">
+          <div><div class="eyebrow">ПЕРСОНАЛЬНОЕ ОБРАЩЕНИЕ</div><h1>Сообщения продавцам</h1><p>Готовь нормальное предложение под конкретный товар и продавца. Текст можно изменить перед отправкой.</p></div>
+        </div>
+        <div class="message-layout">
+          <section class="panel message-form-panel">
+            <div class="panel-heading"><div><h2>Кому пишем?</h2><p>Выбери запись из своей базы или укажи контакты вручную.</p></div><span class="panel-icon">✉</span></div>
+            <label class="field"><span>ПРОДАВЕЦ ИЗ БАЗЫ</span><select id="message-lead"><option value="">Не выбран — заполнить вручную</option></select></label>
+            <div class="message-fields">
+              <label class="field"><span>ИМЯ / НАЗВАНИЕ ПРОДАВЦА</span><input id="message-name" placeholder="Например, магазин Техно Комп"></label>
+              <label class="field"><span>ЧТО ПРОДАЁТ</span><input id="message-product" placeholder="Например, телефоны и ноутбуки"></label>
+              <label class="field"><span>ИСТОЧНИК</span><input id="message-source" placeholder="Авито, Беркат, VK..."></label>
+              <label class="field"><span>ГОРОД / РЕГИОН</span><input id="message-region" placeholder="Назрань, Ингушетия"></label>
+              <label class="field wide"><span>КУДА ОТПРАВИТЬ</span><select id="message-channel"><option value="whatsapp">WhatsApp</option><option value="telegram">Telegram</option><option value="instagram">Instagram Direct</option><option value="vk">ВКонтакте</option><option value="copy">Только скопировать текст</option></select></label>
+              <label class="field wide"><span>ТЕЛЕФОН / @USERNAME / ССЫЛКА НА ПРОФИЛЬ</span><input id="message-target" placeholder="+7..., @username или ссылка"></label>
+              <label class="field wide"><span>ТИП СООБЩЕНИЯ</span><select id="message-template"><option value="intro">Первое обращение</option><option value="business">Предложение сотрудничества</option><option value="details">Уточнить условия</option><option value="followup">Одно вежливое напоминание</option></select></label>
+            </div>
+            <label class="field"><span>ТЕКСТ СООБЩЕНИЯ — МОЖНО ПРАВИТЬ</span><textarea id="message-preview" rows="8"></textarea></label>
+            <div class="message-actions">
+              <button type="button" class="secondary-button" id="copy-message">Скопировать текст</button>
+              <button type="button" class="primary-button" id="open-contact">Открыть чат / профиль ↗</button>
+            </div>
+            <div class="message-note" id="message-help">Сообщение не отправляется автоматически. Оно откроется как черновик, где это поддерживается. Перед отправкой проверь получателя и текст.</div>
+          </section>
+          <aside class="panel message-guidance">
+            <h2>Как предлагать сотрудничество</h2>
+            <ol>
+              <li><b>Сначала спроси разрешение.</b><span>Не отправляй одинаковые сообщения десяткам продавцов подряд.</span></li>
+              <li><b>Объясни свою роль.</b><span>Ты приводишь заинтересованных клиентов, а не просишь предоплату или доступ к аккаунту.</span></li>
+              <li><b>Согласуй оплату письменно.</b><span>Комиссия, подтверждение продажи, возвраты и срок выплаты должны быть зафиксированы.</span></li>
+              <li><b>Проверяй товар и условия.</b><span>Не обещай наличие, доставку и рассрочку от имени продавца.</span></li>
+            </ol>
+            <div class="template-tip"><b>Важно</b><p>WhatsApp и Telegram умеют открывать чат с предварительно заполненным текстом. Instagram Direct и VK могут просто открыть профиль/чат — в таком случае скопируй текст и вставь вручную.</p></div>
+          </aside>
+        </div>
+      </section>
+
       <section id="tab-sources" class="page">
         <div class="page-heading compact"><div><div class="eyebrow">КАРТА ИСТОЧНИКОВ</div><h1>Где искать</h1><p>Список проверенных отправных точек. Открой каталог, найди продавца, затем сохрани его в личную базу.</p></div></div>
         <div class="source-grid directory-grid" id="directory-sources"></div>
@@ -134,6 +201,7 @@
     <button class="active" data-tab="overview"><span>▦</span><small>Обзор</small></button>
     <button data-tab="search"><span>⌕</span><small>Поиск</small></button>
     <button data-tab="leads"><span>▤</span><small>База</small></button>
+    <button data-tab="messages"><span>✉</span><small>Сообщения</small></button>
     <button data-tab="sources"><span>◎</span><small>Источники</small></button>
   </nav>
 
@@ -144,6 +212,7 @@
       <div class="form-grid">
         <label class="field wide"><span>НАЗВАНИЕ МАГАЗИНА / ПРОДАВЦА *</span><input id="lead-name" required placeholder="Название или имя бизнеса"></label>
         <label class="field"><span>КАТЕГОРИЯ *</span><input id="lead-category" required list="category-options" placeholder="Например: ворота"></label>
+        <label class="field"><span>ТИП ПРОДАВЦА</span><select id="lead-seller-type"><option>Не определён</option><option>Магазин</option><option>Производитель</option><option>Мастерская / услуги</option><option>Оптовый поставщик</option><option>Частное объявление</option></select></label>
         <datalist id="category-options"><option>Электроника</option><option>Ворота и двери</option><option>Одежда и обувь</option><option>Мебель</option><option>Стройматериалы</option><option>Бытовая техника</option><option>Авто и запчасти</option><option>Товары для дома</option><option>Продукты</option><option>Косметика</option><option>Другое</option></datalist>
         <label class="field"><span>РЕГИОН</span><select id="lead-region"><option value="">Не определён</option><option>Ингушетия</option><option>Чечня</option><option>Дагестан</option></select></label>
         <label class="field"><span>ГОРОД / СЕЛО</span><input id="lead-city" placeholder="Город"></label>
@@ -151,6 +220,7 @@
         <label class="field"><span>АДРЕС</span><input id="lead-address" placeholder="Улица, ТЦ, номер"></label>
         <label class="field"><span>РАБОЧИЙ ТЕЛЕФОН</span><input id="lead-phone" inputmode="tel" placeholder="+7 ..."></label>
         <label class="field"><span>САЙТ / СОЦСЕТЬ</span><input id="lead-contact" placeholder="Ссылка на страницу или сайт"></label>
+        <label class="field"><span>ПУБЛИЧНЫЙ TELEGRAM / INSTAGRAM / VK</span><input id="lead-social" placeholder="@username или ссылка"></label>
         <label class="field"><span>ССЫЛКА НА ИСТОЧНИК *</span><input id="lead-source" required type="url" placeholder="https://..."></label>
         <label class="field"><span>РАССРОЧКА</span><select id="lead-installment"><option>Не проверено</option><option>Заявлена продавцом</option><option>Нет</option><option>Есть, условия подтверждены</option></select></label>
         <label class="field"><span>СТАТУС ПРОВЕРКИ / СВЯЗИ</span><select id="lead-status"><option>Найден</option><option>Проверен</option><option>Связался</option><option>Переговоры</option><option>Партнёр</option><option>Отказ</option></select></label>
