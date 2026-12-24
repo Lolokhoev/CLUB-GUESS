@@ -150,7 +150,7 @@ function openModal(lead = null, defaults = {}) {
   state.editingId = lead?.id || null;
   $("#modal-title").textContent = lead ? "Изменить продавца" : "Новый продавец";
   const values = lead || {
-    name: defaults.name || "", category: defaults.category || "", region: defaults.region || "Ингушетия",
+    name: defaults.name || "", category: defaults.category || "", region: defaults.region || "",
     city: defaults.city || "", products: defaults.products || "", address: defaults.address || "",
     phone: defaults.phone || "", contact: defaults.contact || "", sourceUrl: defaults.sourceUrl || "",
     sourceName: defaults.sourceName || "", installment: "Не проверено", installmentDetails: "",
@@ -249,7 +249,7 @@ function parsePaste() {
     installmentDetails: detectedInstallment ? "В исходном тексте упоминается рассрочка. Условия и договор не проверены." : "",
     notes: priceMatch ? "Найденная в тексте цена: " + priceMatch[0] + ". Проверить актуальность." : "Проверь, что телефон и контакт являются публичными деловыми контактами продавца."
   };
-  let region = "Ингушетия";
+  let region = "";
   if (/Чечен|Грозный|Гудермес|Шали|Аргун|Урус-Мартан/i.test(text)) region = "Чечня";
   if (/Дагестан|Махачкала|Хасавюрт|Каспийск|Дербент|Буйнакск|Кизляр/i.test(text)) region = "Дагестан";
   defaults.region = region;
@@ -329,8 +329,25 @@ document.addEventListener("click", (event) => {
 $("#export-csv").addEventListener("click", exportCsv);
 $("#export-json").addEventListener("click", exportJson);
 $("#export-quick").addEventListener("click", exportJson);
+$("#import-button").addEventListener("click", () => $("#import-json").click());
+$("#import-json").addEventListener("change", async (event) => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  try {
+    const parsed = JSON.parse(await file.text());
+    if (!Array.isArray(parsed) || parsed.some((item) => !item || typeof item !== "object" || typeof item.name !== "string" || typeof item.id !== "string")) {
+      throw new Error("Неверный формат резервной копии");
+    }
+    if (!confirm("Заменить текущую базу данными из файла?")) return;
+    state.leads = parsed;
+    save(); refresh(); toast("База восстановлена из резервной копии.");
+  } catch (error) {
+    toast("Не удалось импортировать JSON: " + error.message);
+  } finally { event.target.value = ""; }
+});
 document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeModal(); });
 
 state.leads = safeLoad();
 renderDirectorySources();
 refresh();
+if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
