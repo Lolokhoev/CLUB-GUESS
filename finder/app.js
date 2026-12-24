@@ -249,6 +249,8 @@ function extractPublicPhone(markdown = "") {
 }
 function extractSocialContact(markdown = "") {
   const text = String(markdown);
+  const whatsapp = text.match(/https?:\/\/(?:www\.)?wa\.me\/(?:\+)?(\d{10,15})/i);
+  if (whatsapp) return { contact: "https://wa.me/" + whatsapp[1], social: "", preferredChannel: "whatsapp" };
   const instagram = text.match(/https?:\/\/(?:www\.)?instagram\.com\/([a-z0-9._]{2,30})/i);
   if (instagram && !["p", "reel", "stories", "explore"].includes(instagram[1].toLowerCase())) {
     return { contact: "https://www.instagram.com/" + instagram[1] + "/", social: "@" + instagram[1], preferredChannel: "instagram" };
@@ -313,13 +315,25 @@ function renderDiscoveryResults() {
   }
   $("#live-results").innerHTML = rows.map((result, index) => {
     const domain = domainName(result.url);
-    const kind = sellerTypeFromResult(result.title, result.description);
-    const region = ["Ингушетия", "Чечня", "Дагестан"].find((item) => normalizedText((result.title || "") + " " + (result.description || "")).includes(normalizedText(item))) || "Регион не подтверждён";
+    const fullText = [result.title, result.description, result.markdown].join("\n");
+    const kind = sellerTypeFromResult(result.title, fullText);
+    const inferred = detectRegionAndCity(fullText);
+    const region = inferred.region || ($("#query-region").value !== "all" ? $("#query-region").value : "Регион не подтверждён");
+    const phone = extractPublicPhone(result.markdown);
+    const address = extractAddress(result.markdown);
+    const installment = extractInstallment(result.markdown);
+    const hasDetails = Boolean(result.markdown);
     return '<article class="discovery-card">' +
-      '<div class="discovery-top"><span class="discovery-domain">' + escapeHtml(domain) + '</span><span class="status-pill review">Публичный результат</span></div>' +
+      '<div class="discovery-top"><span class="discovery-domain">' + escapeHtml(domain) + '</span><span class="status-pill review">' + (hasDetails ? "Страница прочитана" : "Публичный результат") + '</span></div>' +
       '<h3>' + escapeHtml(result.title || "Без заголовка") + '</h3>' +
-      '<p>' + escapeHtml(result.description || "Сниппет не предоставлен. Открой оригинал и проверь данные.") + '</p>' +
-      '<div class="discovery-meta"><span>' + escapeHtml(kind) + '</span><span>' + escapeHtml(region) + '</span><span>Проверить активность</span></div>' +
+      '<p>' + escapeHtml(result.description || (hasDetails ? result.markdown.slice(0, 420) : "Сниппет не предоставлен. Открой оригинал и проверь данные.")) + '</p>' +
+      '<div class="discovery-meta"><span>' + escapeHtml(kind) + '</span><span>' + escapeHtml(region) + '</span>' +
+      (inferred.city ? '<span>' + escapeHtml(inferred.city) + '</span>' : '') +
+      (phone ? '<span>Контакт: ' + escapeHtml(phone) + '</span>' : '') +
+      (address ? '<span>Адрес в тексте найден</span>' : '') +
+      (installment ? '<span>Упоминается рассрочка</span>' : '') +
+      '</div>' +
+      (installment ? '<p class="extracted-note"><b>Текст о рассрочке:</b> ' + escapeHtml(installment) + '</p>' : '') +
       '<div class="discovery-actions"><a href="' + escapeHtml(result.url) + '" target="_blank" rel="noopener">Открыть оригинал ↗</a><button type="button" class="save-result" data-save-result="' + index + '">Добавить в мою базу ＋</button></div>' +
       '</article>';
   }).join("");
@@ -606,25 +620,42 @@ function parsePaste() {
 function saveDiscoveryResult(index) {
   const result = state.discoveryResults[index];
   if (!result) return;
-  const existing = leadDuplicate({ sourceUrl: result.url, name: result.title, city: "", region: "" });
+  const inferred = detectRegionAndCity([result.title, result.description, result.markdown].join("\n"));
+  const region = inferred.region || ($("#query-region").value === "all" ? "" : $("#query-region").value);
+  const city = $("#query-city").value.trim() || inferred.city;
+  const phone = extractPublicPhone(result.markdown);
+  const social = extractSocialContact(result.markdown);
+  const address = extractAddress(result.markdown);
+  const installment = extractInstallment(result.markdown);
+  const products = result.markdown
+    ? (result.description + "\n" + result.markdown).slice(0, 1000)
+    : result.description;
+  const existing = leadDuplicate({ sourceUrl: result.url, phone, name: result.title, city, region });
   if (existing) {
     toast("Эта ссылка или продавец уже есть в базе: " + existing.name);
     openModal(existing);
     return;
   }
-  const region = $("#query-region").value === "all" ? "" : $("#query-region").value;
-  const city = $("#query-city").value.trim();
   openModal(null, {
     name: result.title,
     category: $("#query-product").value.trim(),
-    sellerType: sellerTypeFromResult(result.title, result.description),
+    sellerType: sellerTypeFromResult(result.title, products),
     region,
     city,
-    products: result.description,
+    products,
+    address,
+    phone,
+    contact: social.contact,
+    social: social.social,
+    preferredChannel: social.preferredChannel,
     sourceUrl: result.url,
-    sourceName: domainName(result.url) + " · результат умного поиска",
+    sourceName: domainName(result.url) + (result.markdown ? " · глубокий поиск и чтение публичной страницы" : " · результат публичного поиска"),
     sourceId: domainName(result.url),
-    notes: "Найдено автоматически в публичном веб-поиске. Проверь оригинальную страницу, дату, актуальность объявления, регион и деловой контакт. Сниппет не является подтверждением."
+    installment: installment ? "Заявлена продавцом" : "Не проверено",
+    installmentDetails: installment ? installment + " Автоматически извлечённый текст; договор и фактические условия не проверены." : "",
+    notes: "Найдено автоматически в публичном веб-поиске. " +
+      (result.markdown ? "Часть полей извлечена из доступного текста страницы. " : "Пока есть только заголовок и сниппет. ") +
+      "Открой оригинал, проверь активность объявления, дату, адрес, деловой контакт и условия. Не пиши на извлечённый контакт до проверки, что он опубликован продавцом для связи."
   });
 }
 function openMessageForLead(id) {
