@@ -43,15 +43,23 @@
 
       <section id="tab-overview" class="page active">
         <div class="page-heading">
-          <div><div class="eyebrow">РЕГИОНАЛЬНЫЙ КАТАЛОГ БИЗНЕСА</div><h1>Каталог продавцов</h1><p>Ищи магазины, частные объявления, мастерские и поставщиков. Открывай контакты напрямую в соцсетях и на торговых площадках.</p></div>
-          <button class="primary-button" id="start-search">＋ Найти продавца</button>
+          <div><div class="eyebrow">СЕВЕР · ПОИСК ПАРТНЁРОВ</div><h1>Найди своего продавца</h1><p>Объявления, магазины и прямые контакты в одном месте.</p></div>
         </div>
 
         
         <section class="market-search-hero">
-          <div class="market-search-copy"><span>ПОИСК ПО ВСЕМ ПЛОЩАДКАМ</span><h2>Что ищем сегодня?</h2><p>Авито, Berkat, VK, Telegram, Instagram и другие открытые источники.</p></div>
-          <div class="market-search-control"><input id="quick-query" type="search" placeholder="Например: ворота, iPhone, мебель, одежда…"><button id="quick-search" type="button">Искать <b>→</b></button></div>
-          <div class="market-quick-tags"><button type="button" data-quick-query="мебель на заказ">🪑 Мебель</button><button type="button" data-quick-query="телефоны и iPhone">📱 Техника</button><button type="button" data-quick-query="одежда оптом">👕 Одежда оптом</button><button type="button" data-quick-query="ворота и двери">🚪 Ворота</button><button type="button" data-quick-query="бытовая техника">🏠 Для дома</button></div>
+          <div class="market-hero-main">
+            <div class="market-search-copy"><span>ПОИСК ПО ОБЪЯВЛЕНИЯМ И СОЦСЕТЯМ</span><h2>Что нужно найти?</h2><p>Продавцы рядом. Контакты напрямую.</p></div>
+            <div class="people-scene" aria-hidden="true">
+              <div class="people-platform"></div>
+              <div class="hero-person hero-person-one"><span>👨🏻‍💼</span><small>МАГАЗИН</small></div>
+              <div class="hero-person hero-person-two"><span>👩🏽‍💼</span><small>ПОСТАВЩИК</small></div>
+              <div class="hero-person hero-person-three"><span>👨🏽‍🔧</span><small>МАСТЕР</small></div>
+              <div class="people-orbit"></div>
+            </div>
+          </div>
+          <div class="market-search-control"><input id="quick-query" type="search" placeholder="Например: ворота, iPhone, мебель…"><button id="quick-search" type="button">Найти <b>→</b></button></div>
+          <div class="market-quick-tags"><button type="button" data-quick-query="мебель на заказ">🪑 Мебель</button><button type="button" data-quick-query="телефоны и iPhone">📱 Техника</button><button type="button" data-quick-query="одежда оптом">👕 Одежда</button><button type="button" data-quick-query="ворота и двери">🚪 Ворота</button></div>
         </section>
         <div class="stat-grid">
           <article class="stat-card"><span>ВСЕ ПРОДАВЦЫ</span><strong id="stat-total">0</strong><small>В личной базе</small></article>
@@ -59,7 +67,7 @@
           <article class="stat-card stale-stat"><span>ДАВНО НЕ ОБНОВЛЯЛИСЬ</span><strong id="stat-contact">0</strong><small>Есть старая дата публикации</small></article>
           <article class="stat-card accent"><span>ПАРТНЁРЫ</span><strong id="stat-partners">0</strong><small>Есть договорённость</small></article>
         </div>
-        <div class="freshness-summary"><span class="freshness-dot unknown"></span><span>Без даты активности: <b id="stat-unknown">0</b></span><span class="freshness-summary-separator">·</span><span>Дата не найдена — нужна ручная проверка.</span></div>
+        <div class="freshness-summary compact-summary"><span class="freshness-dot unknown"></span><span>Без даты: <b id="stat-unknown">0</b></span></div>
 
         <div class="overview-grid">
           <section class="panel region-panel">
@@ -79,9 +87,6 @@
           <div id="recent-leads" class="recent-list"></div>
         </section>
 
-        <section class="notice-strip">
-          <span>i</span><div><b>Как работает поиск</b><p>Сервис открывает релевантные страницы объявлений, страниц магазинов и публичных профилей. Ты проверяешь продавца, сохраняешь подтверждённые деловые сведения и ведёшь переговоры. Он не собирает запрещённым способом личные данные и закрытые публикации.</p></div>
-        </section>
       </section>
 
       <section id="tab-search" class="page">
@@ -175,37 +180,30 @@
 
       <section id="tab-messages" class="page">
         <div class="page-heading compact">
-          <div><div class="eyebrow">ПЕРСОНАЛЬНОЕ ОБРАЩЕНИЕ</div><h1>Сообщения продавцам</h1><p>Готовь нормальное предложение под конкретный товар и продавца. Текст можно изменить перед отправкой.</p></div>
+          <div><div class="eyebrow">СВЯЗЬ С ПРОДАВЦОМ</div><h1>Написать продавцу</h1><p>Выбери контакт. Проверь текст. Отправь сам.</p></div>
         </div>
         <div class="message-layout">
           <section class="panel message-form-panel">
-            <div class="panel-heading"><div><h2>Кому пишем?</h2><p>Выбери запись из своей базы или укажи контакты вручную.</p></div><span class="panel-icon">✉</span></div>
-            <label class="field"><span>ПРОДАВЕЦ ИЗ БАЗЫ</span><select id="message-lead"><option value="">Не выбран — заполнить вручную</option></select></label>
+            <div class="panel-heading"><div><h2>Получатель</h2><p>Выбери продавца или укажи контакт.</p></div><span class="panel-icon">✉</span></div>
+            <label class="field"><span>ПРОДАВЕЦ</span><select id="message-lead"><option value="">Не выбран — заполнить вручную</option></select></label>
             <div class="message-fields">
-              <label class="field"><span>ИМЯ / НАЗВАНИЕ ПРОДАВЦА</span><input id="message-name" placeholder="Например, магазин Техно Комп"></label>
-              <label class="field"><span>ЧТО ПРОДАЁТ</span><input id="message-product" placeholder="Например, телефоны и ноутбуки"></label>
-              <label class="field"><span>ИСТОЧНИК</span><input id="message-source" placeholder="Авито, Беркат, VK..."></label>
-              <label class="field"><span>ГОРОД / РЕГИОН</span><input id="message-region" placeholder="Назрань, Ингушетия"></label>
+              <label class="field"><span>НАЗВАНИЕ</span><input id="message-name" placeholder="Название магазина"></label>
+              <label class="field"><span>ТОВАР / УСЛУГА</span><input id="message-product" placeholder="Например, мебель"></label>
+              <label class="field"><span>ГДЕ НАШЛИ</span><input id="message-source" placeholder="Авито, Telegram…"></label>
               <label class="field wide"><span>КУДА ОТПРАВИТЬ</span><select id="message-channel"><option value="whatsapp">WhatsApp</option><option value="telegram">Telegram</option><option value="instagram">Instagram Direct</option><option value="vk">ВКонтакте</option><option value="copy">Только скопировать текст</option></select></label>
-              <label class="field wide"><span>ТЕЛЕФОН / @USERNAME / ССЫЛКА НА ПРОФИЛЬ</span><input id="message-target" placeholder="+7..., @username или ссылка"></label>
-              <label class="field wide"><span>ТИП СООБЩЕНИЯ</span><select id="message-template"><option value="intro">Первое обращение</option><option value="business">Предложение сотрудничества</option><option value="details">Уточнить условия</option><option value="followup">Одно вежливое напоминание</option></select></label>
+              <label class="field wide"><span>КОНТАКТ</span><input id="message-target" placeholder="+7… или ссылка на профиль"></label>
+              <label class="field wide"><span>ШАБЛОН</span><select id="message-template"><option value="intro">Первое сообщение</option><option value="business">Сотрудничество</option><option value="details">Уточнить товар</option><option value="installment">Уточнить рассрочку</option><option value="followup">Напоминание</option></select></label>
             </div>
-            <label class="field"><span>ТЕКСТ СООБЩЕНИЯ — МОЖНО ПРАВИТЬ</span><textarea id="message-preview" rows="8"></textarea></label>
+            <label class="field"><span>ТЕКСТ</span><textarea id="message-preview" rows="5"></textarea></label>
             <div class="message-actions">
-              <button type="button" class="secondary-button" id="copy-message">Скопировать текст</button>
-              <button type="button" class="primary-button" id="open-contact">Открыть чат / профиль ↗</button>
+              <button type="button" class="secondary-button" id="copy-message">Копировать</button>
+              <button type="button" class="primary-button" id="open-contact">Открыть чат ↗</button>
             </div>
             <div class="message-note" id="message-help">Сообщение не отправляется автоматически. Оно откроется как черновик, где это поддерживается. Перед отправкой проверь получателя и текст.</div>
           </section>
           <aside class="panel message-guidance">
-            <h2>Как предлагать сотрудничество</h2>
-            <ol>
-              <li><b>Сначала спроси разрешение.</b><span>Не отправляй одинаковые сообщения десяткам продавцов подряд.</span></li>
-              <li><b>Объясни свою роль.</b><span>Ты приводишь заинтересованных клиентов, а не просишь предоплату или доступ к аккаунту.</span></li>
-              <li><b>Согласуй оплату письменно.</b><span>Комиссия, подтверждение продажи, возвраты и срок выплаты должны быть зафиксированы.</span></li>
-              <li><b>Проверяй товар и условия.</b><span>Не обещай наличие, доставку и рассрочку от имени продавца.</span></li>
-            </ol>
-            <div class="template-tip"><b>Важно</b><p>WhatsApp и Telegram умеют открывать чат с предварительно заполненным текстом. Instagram Direct и VK могут просто открыть профиль/чат — в таком случае скопируй текст и вставь вручную.</p></div>
+            <div class="message-human-card"><span>🤝</span><div><b>Перед отправкой</b><small>Проверь контакт и условия. Не обещай того, что продавец не подтвердил.</small></div></div>
+            <div class="template-tip"><b>Важно</b><p>Сообщение не отправляется автоматически. В Instagram и VK текст нужно вставить вручную.</p></div>
           </aside>
         </div>
       </section>
