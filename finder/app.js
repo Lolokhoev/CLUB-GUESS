@@ -41,12 +41,24 @@ const TERM_VARIANTS = [
 ];
 const SELLER_TERMS = "продаю продам продажа магазин производитель изготовление на заказ оптом в наличии доставка";
 const MESSAGE_TEMPLATES = {
-  intro: (x) => "Ассаляму алейкум. Увидел ваше предложение «" + (x.product || "товар") + "» на " + (x.source || "площадке объявлений") + ". Я занимаюсь привлечением покупателей из " + (x.region || "нашего региона") + " и хотел бы предложить сотрудничество: направлять вам заинтересованных клиентов, а вы выплачиваете заранее согласованную комиссию только за подтверждённые покупки. Покупатель оплачивает товар напрямую вам. Рассматриваете такой формат?",
-  business: (x) => "Ассаляму алейкум. Предлагаю обсудить партнёрство по привлечению клиентов для " + (x.product || "ваших товаров") + ". Я размещаю информацию о вашем предложении и передаю вам заинтересованных покупателей. До начала работы письменно согласуем размер комиссии, способ фиксации заказа, срок выплаты и правила на случай возврата. Никаких платежей от покупателя через меня — расчёт за товар идёт напрямую вам. Кому можно направить детали?",
-  details: (x) => "Ассаляму алейкум. Чтобы корректно представить ваше предложение покупателям, уточните, пожалуйста: какие товары сейчас есть в наличии, актуальные цены, город и адрес, доставку, гарантию и способы оплаты? Есть ли рассрочка, кто именно её предоставляет и можно ли ознакомиться с договором и полной суммой платежей? Ничего не буду указывать в каталоге без вашего подтверждения.",
-  followup: (x) => "Ассаляму алейкум. Напомню о своём сообщении по поводу возможного сотрудничества для " + (x.product || "ваших товаров") + ". Если такой формат вам не подходит, больше беспокоить не буду. Если интересно — сообщите, пожалуйста, с кем можно обсудить условия."
+  intro: (x) => "Ассаляму алейкум! Увидел ваше объявление о «" + (x.product || "товаре") + "»" + (x.source ? " на " + x.source : "") + ". Вы рассматриваете сотрудничество? Я могу приводить вам заинтересованных покупателей.",
+  business: (x) => "Ассаляму алейкум! Хочу направлять вам покупателей на " + (x.product || "ваши товары") + ". Давайте заранее согласуем комиссию и условия работы.",
+  details: (x) => "Ассаляму алейкум! Подскажите, пожалуйста: товар есть в наличии? Какая цена? Есть ли доставка и гарантия?",
+  installment: (x) => "Ассаляму алейкум! Подскажите, есть ли рассрочка? Кто её предоставляет и какова итоговая сумма по договору?",
+  followup: (x) => "Ассаляму алейкум! Удалось посмотреть моё предложение? Если неактуально, больше не буду беспокоить."
 };
 
+function sellerPersonaEmoji(value = "") {
+  const text = String(value).toLowerCase();
+  if (/одеж|обув|бутик|мода|космет|женск/.test(text)) return "👩🏻‍💼";
+  if (/ворот|стро|ремонт|свар|мастер|производ|цех|мебел/.test(text)) return "👨🏽‍🔧";
+  if (/телефон|iphone|компьют|техник|электро|ноутбук/.test(text)) return "👨🏻‍💻";
+  if (/опт|поставщик|склад|доставка/.test(text)) return "🧑🏽‍💼";
+  return "🧑🏻‍💼";
+}
+function sellerAvatarMarkup(value = "") {
+  return '<span class="seller-avatar-3d" title="Декоративная иллюстрация продавца" aria-hidden="true"><span>' + sellerPersonaEmoji(value) + '</span></span>';
+}
 function uid() {
   return "lead-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
 }
@@ -144,8 +156,8 @@ function renderStats() {
 function renderRecent() {
   const rows = [...state.leads].sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || ""))).slice(0, 6);
   $("#recent-leads").innerHTML = rows.length ? rows.map((lead) =>
-    '<article class="seller-mini-card"><div class="seller-mini-top"><span class="seller-avatar">' + escapeHtml((lead.name || "П").trim().slice(0,1).toUpperCase()) + '</span><span class="status-pill ' + statusClass(lead.status) + '">' + escapeHtml(lead.status) + '</span></div><h3>' + escapeHtml(lead.name) + '</h3><p>' + escapeHtml(lead.category || lead.products || "Товар не указан") + '</p><small>' + escapeHtml(lead.city || "Город не указан") + ' · ' + escapeHtml(lead.region || "Регион не указан") + '</small>' + activityMarkup(lead.lastActivityDate || lead.listingDate || lead.sourceDate, lead.activityEvidence || "") + contactActionLinks(lead) + '<div class="seller-mini-footer"><button data-edit="' + escapeHtml(lead.id) + '">Карточка продавца</button><button data-message-id="' + escapeHtml(lead.id) + '">Написать</button></div></article>'
-  ).join("") : '<div class="empty-state"><b>Пока нет продавцов</b><small>Запусти поиск по товару.</small></div>';
+    '<article class="seller-mini-card"><div class="seller-mini-top">' + sellerAvatarMarkup([lead.sellerType,lead.category,lead.products,lead.name].join(" ")) + '<span class="status-pill ' + statusClass(lead.status) + '">' + escapeHtml(lead.status) + '</span></div><h3>' + escapeHtml(lead.name) + '</h3><p>' + escapeHtml(lead.category || lead.products || "Товар не указан") + '</p><small>' + escapeHtml(lead.city || "Город не указан") + ' · ' + escapeHtml(lead.region || "Регион не указан") + '</small>' + activityMarkup(lead.lastActivityDate || lead.listingDate || lead.sourceDate, lead.activityEvidence || "") + contactActionLinks(lead) + '<div class="seller-mini-footer"><button data-edit="' + escapeHtml(lead.id) + '">Карточка</button><button data-message-id="' + escapeHtml(lead.id) + '">Написать</button></div></article>'
+  ).join("") : '<div class="empty-state"><b>Пока нет продавцов</b><small>Выполни поиск по товару.</small></div>';
 }
 function renderDirectorySources() {
   $("#directory-sources").innerHTML = SOURCES.map((source) => sourceCard(source, "", "")).join("");
@@ -167,7 +179,7 @@ function renderLeads() {
   $("#lead-list").innerHTML = filtered.length ? filtered.map((lead) => {
     const source = safeUrl(lead.sourceUrl);
     return '<article class="lead-card">' +
-      '<div class="lead-card-head"><div class="lead-title"><h3>' + escapeHtml(lead.name) + '</h3><p>' + escapeHtml(lead.category) + ' · ' + escapeHtml(lead.city || "Город не указан") + ' · ' + escapeHtml(lead.region || "Регион не указан") + '</p></div><span class="status-pill ' + statusClass(lead.status) + '">' + escapeHtml(lead.status) + '</span></div>' +
+      '<div class="lead-card-head"><div class="lead-person-title">' + sellerAvatarMarkup([lead.sellerType,lead.category,lead.products,lead.name].join(" ")) + '<div class="lead-title"><h3>' + escapeHtml(lead.name) + '</h3><p>' + escapeHtml(lead.category) + ' · ' + escapeHtml(lead.city || "Город не указан") + ' · ' + escapeHtml(lead.region || "Регион не указан") + '</p></div></div><span class="status-pill ' + statusClass(lead.status) + '">' + escapeHtml(lead.status) + '</span></div>' +
       activityMarkup(lead.lastActivityDate || lead.listingDate || lead.sourceDate, lead.activityEvidence || "") +
       '<div class="lead-tags"><span class="lead-tag">' + escapeHtml(lead.sellerType || "Тип не указан") + '</span><span class="lead-tag">Рассрочка: ' + escapeHtml(lead.installment || "Не проверено") + '</span><span class="lead-tag">Шариат: ' + escapeHtml(lead.sharia || "Не проверено") + '</span>' +
       (lead.commission ? '<span class="lead-tag">Комиссия: ' + escapeHtml(lead.commission) + '%</span>' : '<span class="lead-tag">Комиссия не согласована</span>') + '</div>' +
@@ -493,7 +505,7 @@ function renderDiscoveryResults() {
     const socialUrls = result.socialUrls || findPublicSocialUrls(result.markdown);
     const hasDetails = Boolean(result.markdown);
     return '<article class="discovery-card">' +
-      '<div class="discovery-top"><span class="discovery-domain">' + escapeHtml(domain) + '</span><span class="status-pill review">' + (hasDetails ? "Страница прочитана" : "Публичный результат") + '</span></div>' +
+      '<div class="discovery-top"><div class="discovery-person">' + sellerAvatarMarkup([kind,result.title].join(" ")) + '<span class="discovery-domain">' + escapeHtml(domain) + '</span></div><span class="status-pill review">' + (hasDetails ? "Страница прочитана" : "Найдено в открытом поиске") + '</span></div>' +
       '<h3>' + escapeHtml(result.title || "Без заголовка") + '</h3>' +
       '<p>' + escapeHtml(result.description || (hasDetails ? result.markdown.slice(0, 420) : "Сниппет не предоставлен. Открой оригинал и проверь данные.")) + '</p>' +
       activityMarkup(result.activityDate, result.activityEvidence) +
@@ -827,7 +839,7 @@ function openMessageForSearchResult(index) {
   $("#message-name").value = result.title || "";
   $("#message-product").value = $("#query-product").value.trim() + (result.description ? " — " + result.description : "");
   $("#message-source").value = domainName(result.url);
-  $("#message-region").value = [$("#query-city").value.trim() || inferred.city, inferred.region || ($("#query-region").value === "all" ? "" : $("#query-region").value)].filter(Boolean).join(", ");
+
   $("#message-target").value = contact.social || contact.contact || phone;
   $("#message-channel").value = contact.preferredChannel || (phone ? "whatsapp" : "copy");
   state.messageManuallyEdited = false;
@@ -933,8 +945,7 @@ function messageContext() {
   return {
     name: $("#message-name").value.trim(),
     product: $("#message-product").value.trim(),
-    source: $("#message-source").value.trim(),
-    region: $("#message-region").value.trim()
+    source: $("#message-source").value.trim()
   };
 }
 function generateMessage(force = false) {
@@ -946,7 +957,7 @@ function fillMessageFromLead(lead) {
   $("#message-name").value = lead.name || "";
   $("#message-product").value = lead.products || lead.category || "";
   $("#message-source").value = (lead.sourceName || domainName(lead.sourceUrl || "")) + (lead.sourceDate ? ", " + lead.sourceDate : "");
-  $("#message-region").value = [lead.city, lead.region].filter(Boolean).join(", ");
+
   const preferredTarget = lead.preferredChannel === "instagram"
     ? (lead.social || lead.contact || lead.phone)
     : lead.preferredChannel === "vk" || lead.preferredChannel === "telegram"
@@ -963,7 +974,7 @@ function fillMessageFromLead(lead) {
     else if (/t\.me|telegram/i.test(lead.contact || "")) $("#message-channel").value = "telegram";
     else if (/vk\.com/i.test(lead.contact || "")) $("#message-channel").value = "vk";
   }
-  $("#message-help").textContent = "Проверь получателя. Текст сообщения можно отредактировать перед открытием чата.";
+  $("#message-help").textContent = "Проверь контакт и отправь сообщение сам.";
 }
 async function copyText(text) {
   try {
@@ -1051,14 +1062,10 @@ async function openContact() {
     return;
   }
   if (link.behavior === "prefill") {
-    $("#message-help").textContent = copied
-      ? "Чат открыт с черновиком. Проверь адресата и вручную нажми «Отправить»."
-      : "Чат открыт. Проверь адресата; текст нужно вставить вручную.";
+    $("#message-help").textContent = copied ? "Черновик открыт. Проверь адресата и нажми «Отправить»." : "Чат открыт. Вставь текст и отправь сам.";
     toast("Чат открыт. Сообщение не отправлено автоматически.");
   } else {
-    $("#message-help").textContent = copied
-      ? "Профиль/чат открыт. Текст скопирован — вставь его вручную. Instagram и VK не получают текст через эту ссылку."
-      : "Профиль открыт. Скопируй или набери сообщение вручную.";
+    $("#message-help").textContent = copied ? "Профиль открыт. Текст скопирован — вставь его в чат." : "Профиль открыт. Напиши сообщение вручную.";
     toast("Профиль открыт, отправка остаётся ручной.");
   }
 }
@@ -1107,7 +1114,7 @@ function bindEvents() {
   document.querySelectorAll("[data-open-tab]").forEach((button) =>
     button.addEventListener("click", () => setTab(button.dataset.openTab))
   );
-  $("#start-search").addEventListener("click", () => setTab("search"));
+
   $("#quick-search").addEventListener("click", () => {
     $("#query-product").value = $("#quick-query").value.trim();
     setTab("search");
@@ -1193,7 +1200,7 @@ function bindEvents() {
     generateMessage(true);
   });
   $("#message-preview").addEventListener("input", () => { state.messageManuallyEdited = true; });
-  ["message-name", "message-product", "message-source", "message-region"].forEach((id) =>
+  ["message-name", "message-product", "message-source"].forEach((id) =>
     $("#" + id).addEventListener("input", () => generateMessage())
   );
   $("#copy-message").addEventListener("click", async () => {
