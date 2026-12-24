@@ -22,7 +22,8 @@ const SOURCE_DOMAINS = {
   vk: ["vk.com"],
   telegram: ["t.me"],
   instagram: ["instagram.com"],
-  other: ["kavkaz-market.ru", "govzal.ru", "kupitak.ru", "ok.ru", "2gis.ru"]
+  youla: ["youla.ru"],
+  other: ["kavkaz-market.ru", "govzal.ru", "kupitak.ru", "ok.ru"]
 };
 const REGION_CITIES = {
   "Ингушетия": ["Назрань", "Магас", "Сунжа", "Карабулак", "Малгобек", "Троицкая", "Плиево", "Галашки"],
@@ -141,7 +142,7 @@ function renderStats() {
 function renderRecent() {
   const rows = [...state.leads].sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || ""))).slice(0, 6);
   $("#recent-leads").innerHTML = rows.length ? rows.map((lead) =>
-    '<div class="recent-row"><div class="recent-main"><b>' + escapeHtml(lead.name) + '</b><small>' + escapeHtml(lead.city || "Город не указан") + ' · ' + escapeHtml(lead.region || "Регион не указан") + '</small></div><span class="recent-category">' + escapeHtml(lead.category) + '</span><span class="status-pill ' + statusClass(lead.status) + '">' + escapeHtml(lead.status) + '</span><button class="recent-open" data-edit="' + escapeHtml(lead.id) + '" title="Открыть">↗</button></div>'
+    '<article class="seller-mini-card"><div class="seller-mini-top"><span class="seller-avatar">' + escapeHtml((lead.name || "П").trim().slice(0,1).toUpperCase()) + '</span><span class="status-pill ' + statusClass(lead.status) + '">' + escapeHtml(lead.status) + '</span></div><h3>' + escapeHtml(lead.name) + '</h3><p>' + escapeHtml(lead.category || lead.products || "Товар не указан") + '</p><small>' + escapeHtml(lead.city || "Город не указан") + ' · ' + escapeHtml(lead.region || "Регион не указан") + '</small>' + contactActionLinks(lead) + '<div class="seller-mini-footer"><button data-edit="' + escapeHtml(lead.id) + '">Карточка продавца</button><button data-message-id="' + escapeHtml(lead.id) + '">Написать</button></div></article>'
   ).join("") : '<div class="empty-state"><b>Пока нет продавцов</b><small>Запусти поиск по товару.</small></div>';
 }
 function renderDirectorySources() {
@@ -160,13 +161,13 @@ function renderLeads() {
   $("#visible-count").textContent = filtered.length + " из " + state.leads.length + " записей";
   $("#lead-list").innerHTML = filtered.length ? filtered.map((lead) => {
     const source = safeUrl(lead.sourceUrl);
-    const contact = safeUrl(lead.contact);
     return '<article class="lead-card">' +
       '<div class="lead-card-head"><div class="lead-title"><h3>' + escapeHtml(lead.name) + '</h3><p>' + escapeHtml(lead.category) + ' · ' + escapeHtml(lead.city || "Город не указан") + ' · ' + escapeHtml(lead.region || "Регион не указан") + '</p></div><span class="status-pill ' + statusClass(lead.status) + '">' + escapeHtml(lead.status) + '</span></div>' +
       '<div class="lead-tags"><span class="lead-tag">' + escapeHtml(lead.sellerType || "Тип не указан") + '</span><span class="lead-tag">Рассрочка: ' + escapeHtml(lead.installment || "Не проверено") + '</span><span class="lead-tag">Шариат: ' + escapeHtml(lead.sharia || "Не проверено") + '</span>' +
       (lead.commission ? '<span class="lead-tag">Комиссия: ' + escapeHtml(lead.commission) + '%</span>' : '<span class="lead-tag">Комиссия не согласована</span>') + '</div>' +
       '<div class="lead-meta"><div><span>ЧТО ПРОДАЮТ</span><b>' + escapeHtml(lead.products || "Нужно уточнить") + '</b></div><div><span>АДРЕС</span><b>' + escapeHtml(lead.address || "Не указан") + '</b></div><div><span>ДЕЛОВОЙ КОНТАКТ</span><b>' + escapeHtml(lead.phone || lead.social || "Не подтверждён") + '</b></div><div><span>ИСТОЧНИК</span><b>' + escapeHtml(lead.sourceName || "Ссылка продавца") + '</b></div></div>' +
-      '<div class="lead-actions">' + (source ? '<a href="' + source + '" target="_blank" rel="noopener">Открыть объявление ↗</a>' : '') + (contact ? '<a href="' + contact + '" target="_blank" rel="noopener">Профиль ↗</a>' : '') + '<button class="edit-lead" data-edit="' + escapeHtml(lead.id) + '">Изменить</button><button class="edit-lead" data-message-id="' + escapeHtml(lead.id) + '">Написать</button><button class="delete-lead" data-delete="' + escapeHtml(lead.id) + '">Удалить</button></div>' +
+      contactActionLinks(lead) +
+      '<div class="lead-actions"><button class="edit-lead" data-edit="' + escapeHtml(lead.id) + '">Изменить карточку</button><button class="edit-lead" data-message-id="' + escapeHtml(lead.id) + '">Подготовить сообщение</button><button class="delete-lead" data-delete="' + escapeHtml(lead.id) + '">Удалить</button></div>' +
       '</article>';
   }).join("") : '<div class="empty-state"><span>⌕</span><b>Ничего не найдено</b><small>Измени фильтры или добавь новую запись.</small></div>';
 }
@@ -177,6 +178,58 @@ function sourceCard(source, descriptionOverride = "", searchUrl = "") {
 function searchUrl(text) {
   return "https://yandex.ru/search/?text=" + encodeURIComponent(text);
 }
+
+function contactLabel(url) {
+  try {
+    const host = new URL(url).hostname.replace(/^www\./, "").toLowerCase();
+    if (host === "wa.me" || host.includes("whatsapp")) return "WhatsApp";
+    if (host === "t.me" || host.endsWith("telegram.me")) return "Telegram";
+    if (host.includes("instagram.com")) return "Instagram";
+    if (host === "vk.com" || host.endsWith(".vk.com")) return "ВКонтакте";
+    if (host.includes("avito.ru")) return "Объявление Avito";
+    if (host.includes("berkat.ru")) return "Объявление Berkat";
+    if (host.includes("youla.ru")) return "Объявление Юла";
+    return host.replace(/^m\./, "");
+  } catch { return "Открыть ссылку"; }
+}
+function findPublicSocialUrls(markdown = "") {
+  const matches = String(markdown).match(/https?:\/\/[^\s<>"')]+/gi) || [];
+  const allowed = matches.map((value) => value.replace(/[.,;]+$/, "")).filter((value) => {
+    try {
+      const host = new URL(value).hostname.replace(/^www\./, "");
+      return ["wa.me","t.me","telegram.me","instagram.com","vk.com"].some((domain) => host === domain || host.endsWith("." + domain));
+    } catch { return false; }
+  });
+  return [...new Set(allowed.map((url) => safeUrl(url)).filter(Boolean))].slice(0, 6);
+}
+function contactActionLinks(item = {}) {
+  const actions = [];
+  const added = new Set();
+  const add = (url, label, type = "") => {
+    const safe = safeUrl(url);
+    if (!safe || added.has(safe)) return;
+    added.add(safe);
+    actions.push('<a class="contact-chip ' + type + '" href="' + escapeHtml(safe) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(label) + ' ↗</a>');
+  };
+  const phone = normalizedPhone(item.phone || "");
+  if (phone) {
+    actions.push('<a class="contact-chip phone" href="tel:+' + phone + '">Позвонить</a>');
+    add("https://wa.me/" + phone, "WhatsApp", "whatsapp");
+  }
+  const candidates = [...(Array.isArray(item.socialUrls) ? item.socialUrls : []), item.contact || ""];
+  candidates.forEach((url) => add(url, contactLabel(url), /wa\.me|whatsapp/i.test(url) ? "whatsapp" : "social"));
+  const handle = String(item.social || "").trim().replace(/^@/, "");
+  const channel = String(item.preferredChannel || "").toLowerCase();
+  if (handle) {
+    if (channel === "instagram") add("https://www.instagram.com/" + encodeURIComponent(handle) + "/", "Instagram", "social");
+    if (channel === "telegram") add("https://t.me/" + encodeURIComponent(handle), "Telegram", "social");
+    if (channel === "vk") add("https://vk.com/" + encodeURIComponent(handle), "ВКонтакте", "social");
+  }
+  const source = safeUrl(item.sourceUrl || "");
+  if (source) add(source, contactLabel(source), "listing");
+  return actions.length ? '<div class="contact-actions">' + actions.join("") + '</div>' : '<div class="contact-actions empty-contact"><span>Прямой контакт пока не указан</span></div>';
+}
+
 function setDiscoveryStatus(text, tone = "") {
   const el = $("#discovery-status");
   el.textContent = text;
@@ -206,12 +259,10 @@ function buildSearchTasks(product, geography, sellerType, mode, domains) {
   if (mode === "deep") {
     const marketDomains = domains.filter((d) => ["avito.ru", "berkat.ru", "kavkaz-market.ru", "kupitak.ru", "govzal.ru"].includes(d));
     const socialDomains = domains.filter((d) => ["vk.com", "t.me", "instagram.com", "ok.ru"].includes(d));
-    const mapDomains = domains.filter((d) => ["2gis.ru", "yandex.ru"].includes(d));
     const tasks = [];
     if (marketDomains.length) tasks.push({ query: product + " продаю продам магазин " + geography, domains: marketDomains, label: "Объявления и маркетплейсы", scrape: true });
     if (marketDomains.length) tasks.push({ query: variants.slice(0, 4).join(" OR ") + " производитель на заказ " + geography, domains: marketDomains, label: "Магазины и производители" });
     if (socialDomains.length) tasks.push({ query: product + " магазин продавец " + geography, domains: socialDomains, label: "Социальные сети" });
-    if (mapDomains.length) tasks.push({ query: product + " магазин мастерская " + geography, domains: mapDomains, label: "Карты и организации" });
     return tasks.length ? tasks.slice(0, 4) : [{ query: base, domains, label: "Глубокий поиск" }];
   }
   return [
@@ -331,12 +382,12 @@ function renderDiscoveryResults() {
       '<div class="discovery-meta"><span>' + escapeHtml(kind) + '</span><span>' + escapeHtml(region) + '</span>' +
       (inferred.city ? '<span>' + escapeHtml(inferred.city) + '</span>' : '') +
       (phone ? '<span>Телефон: ' + escapeHtml(phone) + '</span>' : '') +
-      (social.social ? '<span>Профиль: ' + escapeHtml(social.social) + '</span>' : '') +
       (address ? '<span>Адрес: ' + escapeHtml(address) + '</span>' : '') +
       (installment ? '<span>Упоминается рассрочка</span>' : '') +
       '</div>' +
+      '<div class="discovery-contacts">' + contactActionLinks({ phone, contact: social.contact, social: social.social, preferredChannel: social.preferredChannel, socialUrls: findPublicSocialUrls(result.markdown), sourceUrl: result.url }) + '</div>' +
       (installment ? '<p class="extracted-note"><b>Текст о рассрочке:</b> ' + escapeHtml(installment) + '</p>' : '') +
-      '<div class="discovery-actions"><a href="' + escapeHtml(result.url) + '" target="_blank" rel="noopener">Открыть оригинал ↗</a><button type="button" data-message-result="' + index + '">Подготовить сообщение</button><button type="button" class="save-result" data-save-result="' + index + '">Добавить в мою базу ＋</button></div>' +
+      '<div class="discovery-actions"><button type="button" data-message-result="' + index + '">Подготовить сообщение</button><button type="button" class="save-result" data-save-result="' + index + '">Добавить в мою базу ＋</button></div>' +
       '</article>';
   }).join("");
 }
@@ -364,12 +415,15 @@ function buildFallbackLinks(product, region, city, sourceIds) {
   if (sourceIds.includes("instagram")) {
     cards.push({ name: "Instagram — бизнес-страницы", symbol: "IG", badge: "INSTAGRAM", desc: "Индексируемые публичные профили магазинов и производителей.", url: searchUrl("site:instagram.com " + base + " магазин") });
   }
+  if (sourceIds.includes("youla")) {
+    cards.push({ name: "Юла — объявления", symbol: "Ю", badge: "ЮЛА", desc: "Частные объявления и магазины. Поиск по публичным страницам площадки.", url: searchUrl("site:youla.ru " + base + " продаю") });
+  }
   if (sourceIds.includes("other")) {
     cards.push({ name: "Kavkaz Market", symbol: "К", badge: "МАРКЕТПЛЕЙС", desc: "Региональные объявления и магазины.", url: "https://kavkaz-market.ru/" });
     cards.push({ name: "КупиТак — партнёры", symbol: "КТ", badge: "КАТАЛОГ", desc: "Каталог партнёров. Коммерческое использование данных — только с разрешением.", url: "https://kupitak.ru/partners" });
     cards.push({ name: "Govzal", symbol: "G", badge: "КАТАЛОГ", desc: "Каталог магазинов и местных производителей.", url: "https://govzal.ru/stores" });
     cards.push({ name: "Яндекс Карты", symbol: "Я", badge: "КАРТЫ", desc: "Магазины и мастерские рядом с выбранным городом.", url: "https://yandex.ru/maps/?text=" + encodeURIComponent(base) });
-    cards.push({ name: "2ГИС", symbol: "2", badge: "КАРТЫ", desc: "Организации и торговые точки.", url: "https://2gis.ru/search/" + encodeURIComponent(product + " " + (city || regionText)) });
+
   }
   $("#search-count-links").textContent = cards.length + " ССЫЛОК";
   $("#search-links").innerHTML = cards.map((x) => sourceCard(x, x.desc, x.url)).join("");
@@ -714,7 +768,7 @@ function setTab(tab) {
   state.activeTab = tab;
   document.querySelectorAll(".page").forEach((el) => el.classList.toggle("active", el.id === "tab-" + tab));
   document.querySelectorAll("[data-tab]").forEach((el) => el.classList.toggle("active", el.dataset.tab === tab));
-  const titles = { overview: "Обзор", search: "Найти продавцов", leads: "База продавцов", sources: "Источники", messages: "Сообщения" };
+  const titles = { overview: "Каталог", search: "Поиск продавцов", leads: "Мои продавцы", sources: "Площадки", messages: "Сообщения" };
   $("#page-title").textContent = titles[tab] || "Обзор";
   window.scrollTo({ top: 0, behavior: "smooth" });
   if (tab === "leads") renderLeads();
@@ -908,6 +962,18 @@ function bindEvents() {
     button.addEventListener("click", () => setTab(button.dataset.openTab))
   );
   $("#start-search").addEventListener("click", () => setTab("search"));
+  $("#quick-search").addEventListener("click", () => {
+    $("#query-product").value = $("#quick-query").value.trim();
+    setTab("search");
+    generateSearch();
+  });
+  $("#quick-query").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") $("#quick-search").click();
+  });
+  document.querySelectorAll("[data-quick-query]").forEach((button) => button.addEventListener("click", () => {
+    $("#quick-query").value = button.dataset.quickQuery;
+    $("#quick-search").click();
+  }));
   $("#add-lead").addEventListener("click", () => openModal());
   $("#generate-search").addEventListener("click", generateSearch);
   $("#query-product").addEventListener("keydown", (event) => {
