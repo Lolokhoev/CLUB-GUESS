@@ -334,7 +334,7 @@ function renderDiscoveryResults() {
       (installment ? '<span>Упоминается рассрочка</span>' : '') +
       '</div>' +
       (installment ? '<p class="extracted-note"><b>Текст о рассрочке:</b> ' + escapeHtml(installment) + '</p>' : '') +
-      '<div class="discovery-actions"><a href="' + escapeHtml(result.url) + '" target="_blank" rel="noopener">Открыть оригинал ↗</a><button type="button" class="save-result" data-save-result="' + index + '">Добавить в мою базу ＋</button></div>' +
+      '<div class="discovery-actions"><a href="' + escapeHtml(result.url) + '" target="_blank" rel="noopener">Открыть оригинал ↗</a><button type="button" data-message-result="' + index + '">Подготовить сообщение</button><button type="button" class="save-result" data-save-result="' + index + '">Добавить в мою базу ＋</button></div>' +
       '</article>';
   }).join("");
 }
@@ -617,6 +617,26 @@ function parsePaste() {
   openModal(null, defaults);
   $("#paste-text").value = "";
 }
+function openMessageForSearchResult(index) {
+  const result = state.discoveryResults[index];
+  if (!result) return;
+  const inferred = detectRegionAndCity([result.title, result.description, result.markdown].join("\n"));
+  const contact = extractSocialContact(result.markdown);
+  const phone = extractPublicPhone(result.markdown);
+  setTab("messages");
+  $("#message-lead").value = "";
+  $("#message-name").value = result.title || "";
+  $("#message-product").value = $("#query-product").value.trim() + (result.description ? " — " + result.description : "");
+  $("#message-source").value = domainName(result.url);
+  $("#message-region").value = [$("#query-city").value.trim() || inferred.city, inferred.region || ($("#query-region").value === "all" ? "" : $("#query-region").value)].filter(Boolean).join(", ");
+  $("#message-target").value = contact.social || contact.contact || phone;
+  $("#message-channel").value = contact.preferredChannel || (phone ? "whatsapp" : "copy");
+  state.messageManuallyEdited = false;
+  generateMessage(true);
+  $("#message-help").textContent = phone || contact.contact || contact.social
+    ? "Контакт извлечён из открытого текста поиска. Проверь, что он принадлежит продавцу, затем проверь сообщение и отправь вручную."
+    : "Публичный контакт в результате не найден. Открой оригинал, проверь способ связи продавца и добавь его в поле получателя.";
+}
 function saveDiscoveryResult(index) {
   const result = state.discoveryResults[index];
   if (!result) return;
@@ -833,8 +853,8 @@ async function openContact() {
 function initSearchModes() {
   const descriptions = {
     quick: "Быстрый: один запрос по выбранным источникам. Подходит для быстрой проверки идеи.",
-    smart: "Умный: несколько запросов с вариантами названия товара и признаками продавца. Режим по умолчанию.",
-    deep: "Глубокий: раздельный поиск объявлений, производителей, соцсетей и карт. Больше запросов и времени."
+    smart: "Умный: несколько запросов по объявлениям, продавцам и товарам с сортировкой по свежести. Режим по умолчанию.",
+    deep: "Глубокий: отдельный поиск по объявлениям, производителям, соцсетям и картам; первые 5 открытых страниц дополнительно читаются для извлечения адреса, контакта и условий рассрочки. Расходует больше лимита."
   };
   document.querySelectorAll("#search-modes [data-mode]").forEach((button) => {
     button.classList.toggle("selected", button.dataset.mode === state.searchMode);
@@ -920,6 +940,8 @@ function bindEvents() {
     }
     const saveResult = event.target.closest("[data-save-result]");
     if (saveResult) saveDiscoveryResult(Number(saveResult.dataset.saveResult));
+    const messageResult = event.target.closest("[data-message-result]");
+    if (messageResult) openMessageForSearchResult(Number(messageResult.dataset.messageResult));
     const message = event.target.closest("[data-message-id]");
     if (message) openMessageForLead(message.dataset.messageId);
   });
