@@ -477,3 +477,58 @@ body{background:radial-gradient(ellipse at 82% -10%,#e8ebff 0,transparent 36%),v
 .market-search-control{margin-top:10px}.seller-avatar-3d{width:42px;height:42px;flex-basis:42px}.lead-person-title .seller-avatar-3d{width:44px;height:44px;flex-basis:44px}
 }
 @media(max-width:390px){.people-scene{transform:scale(.58);margin-left:-35px;margin-right:-24px}.market-search-copy{max-width:67%}.market-search-copy h2{font-size:21px}}
+
+
+/* SEVER v5 — realistic illustrated people, useful seller intelligence */
+.people-scene{width:310px;flex-basis:310px}
+.hero-person{overflow:hidden;padding:0 5px 8px;justify-content:flex-end;background:linear-gradient(145deg,#ffffffef,#dce5f8c9);box-shadow:0 22px 35px #06132f66,inset 0 2px 6px #fff}
+.hero-person svg{position:absolute;inset:0 0 12px;width:100%;height:calc(100% - 12px);filter:drop-shadow(0 7px 5px #1a2a4a25)}
+.hero-person small{position:relative;z-index:3;padding:3px 6px;border-radius:20px;background:#ffffffb8;color:#35466e}
+.hero-person-two{height:112px}.hero-person-one,.hero-person-three{height:102px}
+.seller-avatar-3d{overflow:hidden;padding:0;background:linear-gradient(145deg,#fff,#e3e9fa 55%,#aebce8);box-shadow:0 9px 18px #344c9229,inset 0 2px 5px #fff,inset 0 -5px 10px #586cb84a}
+.seller-avatar-3d svg{width:100%;height:100%;display:block;filter:drop-shadow(0 3px 2px #34415d20)}
+.seller-avatar-woman{background:linear-gradient(145deg,#fff4f4,#f1dfe8 60%,#c9b5d8)}
+.seller-avatar-craft{background:linear-gradient(145deg,#eff9f5,#c6ded4 60%,#85aaa0)}
+.profile-quality{display:grid;grid-template-columns:1fr auto;gap:6px 10px;margin:10px 0 4px;align-items:center}
+.profile-quality>div{display:flex;justify-content:space-between;grid-column:1/-1;color:#9aa4b6;font-size:8px;letter-spacing:.1em;font-weight:850}
+.profile-quality b{color:#6574a0;font-size:9px}
+.profile-quality>i{height:5px;display:block;grid-column:1/-1;border-radius:9px;background:#edf0f7;overflow:hidden}
+.profile-quality>i span{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#6579ed,#45b99b)}
+.lead-card-tools{display:flex;align-items:center;gap:9px;flex-shrink:0}
+.favorite-toggle{width:34px;height:34px;border:1px solid #e6e9f1;border-radius:11px;background:#fff;color:#9aa4b8;font-size:19px;line-height:1;cursor:pointer}
+.favorite-toggle.is-favorite{color:#e2a53e;background:#fff8e9;border-color:#f5e4bd}
+.lead-toolbar-actions{display:flex;justify-content:flex-end;gap:8px;margin:14px 0}
+.lead-toolbar-actions .active{background:#fff8e9;border-color:#f0dfb8;color:#a47728}
+.compare-toggle{padding:9px 12px;border:1px solid #e2e7f1;border-radius:10px;background:#f7f8ff;color:#6372bb;font-size:10px;font-weight:800;cursor:pointer}
+.compare-toggle.is-selected{background:#eaf7f1;border-color:#cfeee0;color:#16845c}
+.compare-panel{margin-top:16px}
+.compare-content{overflow-x:auto}
+.compare-grid{display:grid;grid-template-columns:repeat(3,minmax(210px,1fr));gap:12px}
+.compare-card{min-width:0;padding:14px;border:1px solid #e7eaf2;border-radius:15px;background:linear-gradient(145deg,#fff,#f7f8ff)}
+.compare-card-head{display:flex;align-items:center;gap:9px;margin-bottom:12px}
+.compare-card-head>div{min-width:0;flex:1}
+.compare-card-head b,.compare-card-head small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.compare-card-head b{font-size:11px;color:#273453}.compare-card-head small{margin-top:3px;font-size:8px;color:#9aa4b6}
+.compare-card-head button{border:0;background:transparent;color:#9ba5b6;font-size:20px}
+.compare-row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid #edf0f5;font-size:9px}
+.compare-row span{color:#8c96a9}.compare-row b{max-width:60%;text-align:right;color:#46536d;font-weight:750}
+.compare-card>a{display:block;margin-top:12px;color:#5368d7;font-size:9px;font-weight:800}
+.reminders-panel{margin:0 0 18px;padding:16px 19px}
+.reminders-list{display:grid;gap:7px}
+.reminder-item{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid #e7ebf2;border-radius:12px;background:#fbfcff}
+.reminder-item.overdue{border-color:#f2d9d4;background:#fff8f6}
+.reminder-item b{min-width:0;flex:1;color:#35415b;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.reminder-item small{color:#8f99ab;font-size:9px}
+.reminder-item button{border:0;background:transparent;color:#5368d7;font-size:9px;font-weight:800}
+.reminder-date{padding:5px 7px;border-radius:7px;background:#edf2ff;color:#596bc8;font-size:8px;font-weight:900}
+.reminder-item.overdue .reminder-date{background:#ffebe5;color:#b66552}
+.reminders-empty{color:#9aa4b5;font-size:10px}
+.lead-history{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+.lead-history span{padding:5px 7px;border-radius:8px;background:#f4f6fa;color:#929bad;font-size:8px}
+@media(max-width:760px){
+ .hero-person{border-radius:15px}.hero-person svg{inset:0 0 9px;height:calc(100% - 9px)}
+ .hero-person small{font-size:5px;padding:2px 4px}
+ .lead-toolbar-actions{justify-content:stretch}.lead-toolbar-actions button{flex:1}
+ .compare-grid{grid-template-columns:1fr}
+ .reminder-item{gap:7px;padding:8px}.reminder-item b{font-size:9px}
+}
