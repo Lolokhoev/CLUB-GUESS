@@ -108,3 +108,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer}button:focus-vis
   .discovery-actions{justify-content:stretch}
   .discovery-actions>*{flex:1}
 }
+
+.extracted-note{margin-top:9px!important;padding:9px 10px;border:1px solid #e8eee1;border-radius:10px;background:#f8faf5;color:#788575!important;font-size:8px!important;line-height:1.55}
+.extracted-note b{color:#647d50}
+.discovery-actions button[data-message-result]{background:#f7faf4;color:#6e825c}
