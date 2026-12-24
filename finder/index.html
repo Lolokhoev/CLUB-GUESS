@@ -52,9 +52,9 @@
             <div class="market-search-copy"><span>ПОИСК ПО ОБЪЯВЛЕНИЯМ И СОЦСЕТЯМ</span><h2>Что нужно найти?</h2><p>Продавцы рядом. Контакты напрямую.</p></div>
             <div class="people-scene" aria-hidden="true">
               <div class="people-platform"></div>
-              <div class="hero-person hero-person-one"><span>👨🏻‍💼</span><small>МАГАЗИН</small></div>
-              <div class="hero-person hero-person-two"><span>👩🏽‍💼</span><small>ПОСТАВЩИК</small></div>
-              <div class="hero-person hero-person-three"><span>👨🏽‍🔧</span><small>МАСТЕР</small></div>
+              <div class="hero-person hero-person-one"><svg viewBox="0 0 90 112"><defs><linearGradient id="heroSkinA" x2="1" y2="1"><stop stop-color="#f8d7bd"/><stop offset="1" stop-color="#b9785d"/></linearGradient><linearGradient id="heroSuitA" x2="1" y2="1"><stop stop-color="#7186bd"/><stop offset="1" stop-color="#263b69"/></linearGradient></defs><path d="M8 112Q10 75 29 70H61Q81 78 83 112Z" fill="url(#heroSuitA)"/><path d="M32 68 45 85 58 68 54 62H36Z" fill="#f3c6a9"/><ellipse cx="45" cy="39" rx="21" ry="27" fill="url(#heroSkinA)"/><path d="M24 37Q21 9 46 8Q69 9 67 38L62 28Q49 21 29 30Z" fill="#302b2a"/><path d="M29 44Q31 62 45 65Q59 62 62 44Q60 57 45 58Q31 57 29 44Z" fill="#49352f"/><path d="M36 39h3m12 0h3" stroke="#382d2a" stroke-width="2.5" stroke-linecap="round"/><path d="M40 50q5 4 10 0" fill="none" stroke="#8c5148" stroke-width="2" stroke-linecap="round"/><path d="m35 70 10 14 10-14" fill="#f5f2eb"/></svg><small>МАГАЗИН</small></div>
+              <div class="hero-person hero-person-two"><svg viewBox="0 0 90 112"><defs><linearGradient id="heroSkinB" x2="1" y2="1"><stop stop-color="#f8d5bf"/><stop offset="1" stop-color="#bb8069"/></linearGradient><linearGradient id="heroCoatB" x2="1" y2="1"><stop stop-color="#b8c5ed"/><stop offset="1" stop-color="#5269a8"/></linearGradient></defs><path d="M6 112Q10 76 29 70H62Q82 78 84 112Z" fill="url(#heroCoatB)"/><path d="M31 67 45 85 59 67 54 62H36Z" fill="#f1c5aa"/><ellipse cx="45" cy="40" rx="20" ry="26" fill="url(#heroSkinB)"/><path d="M24 42Q17 5 46 5Q74 8 66 48L62 32Q51 17 30 30Z" fill="#392d2b"/><path d="M29 47Q31 61 45 64Q58 61 61 47Q59 70 45 72Q30 68 29 47Z" fill="#302827"/><path d="M35 39h4m12 0h4" stroke="#342b29" stroke-width="2.5" stroke-linecap="round"/><path d="M40 50q5 4 10 0" fill="none" stroke="#9d5b55" stroke-width="2" stroke-linecap="round"/><path d="m35 70 10 14 10-14" fill="#f5f3ed"/></svg><small>ПОСТАВЩИК</small></div>
+              <div class="hero-person hero-person-three"><svg viewBox="0 0 90 112"><defs><linearGradient id="heroSkinC" x2="1" y2="1"><stop stop-color="#e8bd9d"/><stop offset="1" stop-color="#99664e"/></linearGradient><linearGradient id="heroWorkC" x2="1" y2="1"><stop stop-color="#8faeaa"/><stop offset="1" stop-color="#315d5a"/></linearGradient></defs><path d="M7 112Q10 76 29 70H62Q81 78 84 112Z" fill="url(#heroWorkC)"/><path d="M31 68 45 84 59 68 54 62H36Z" fill="#dcae8d"/><ellipse cx="45" cy="40" rx="21" ry="26" fill="url(#heroSkinC)"/><path d="M23 39Q22 10 46 9Q67 10 67 39L61 29Q49 21 28 31Z" fill="#262b2c"/><path d="M29 45Q32 61 45 65Q58 61 61 45Q60 71 45 72Q30 69 29 45Z" fill="#342b28"/><path d="M35 39h4m12 0h4" stroke="#302927" stroke-width="2.5" stroke-linecap="round"/><path d="M40 50q5 4 10 0" fill="none" stroke="#824f45" stroke-width="2" stroke-linecap="round"/><path d="m35 70 10 14 10-14" fill="#e7ece8"/></svg><small>МАСТЕР</small></div>
               <div class="people-orbit"></div>
             </div>
           </div>
@@ -67,7 +67,11 @@
           <article class="stat-card stale-stat"><span>ДАВНО НЕ ОБНОВЛЯЛИСЬ</span><strong id="stat-contact">0</strong><small>Есть старая дата публикации</small></article>
           <article class="stat-card accent"><span>ПАРТНЁРЫ</span><strong id="stat-partners">0</strong><small>Есть договорённость</small></article>
         </div>
-        <div class="freshness-summary compact-summary"><span class="freshness-dot unknown"></span><span>Без даты: <b id="stat-unknown">0</b></span></div>
+        <div class="freshness-summary compact-summary"><span class="freshness-dot unknown"></span><span>Без даты: <b id="stat-unknown">0</b></span><span class="freshness-summary-separator">·</span><span>Избранное: <b id="stat-favorites">0</b></span></div>
+        <section class="panel reminders-panel" id="reminders-panel">
+          <div class="panel-heading"><div><h2>Напоминания</h2><p>Кому нужно написать или перезвонить.</p></div><span class="panel-icon">◷</span></div>
+          <div id="reminders-list" class="reminders-list"><span class="reminders-empty">Пока нет запланированных контактов.</span></div>
+        </section>
 
         <div class="overview-grid">
           <section class="panel region-panel">
@@ -174,7 +178,15 @@
           <label class="field"><span>АКТИВНОСТЬ</span><select id="filter-activity"><option value="">Любая активность</option><option value="fresh">Свежая публикация</option><option value="stale">Давно не обновлялся</option><option value="unknown">Дата не найдена</option></select></label>
         </div>
         <div class="table-toolbar"><span id="visible-count">0 записей</span><div><button class="small-button" id="export-csv">Экспорт CSV ↥</button><button class="small-button" id="export-json">Резервная копия JSON ↥</button><button class="small-button" id="import-button">Восстановить JSON ↧</button><input id="import-json" type="file" accept=".json,application/json" hidden></div></div>
+        <div class="lead-toolbar-actions">
+          <button type="button" class="small-button" id="favorites-filter" aria-pressed="false">☆ Только избранное</button>
+          <button type="button" class="small-button compare-open" id="compare-open">Сравнить <b id="compare-count">0</b></button>
+        </div>
         <div id="lead-list" class="lead-list"></div>
+        <section class="panel compare-panel" id="compare-panel" hidden>
+          <div class="panel-heading"><div><h2>Сравнение продавцов</h2><p>До трёх карточек одновременно.</p></div><button type="button" class="small-button" id="compare-clear">Очистить</button></div>
+          <div id="compare-content" class="compare-content"></div>
+        </section>
       </section>
 
 
@@ -243,6 +255,7 @@
         <label class="field"><span>ОСНОВНОЙ TELEGRAM / INSTAGRAM / VK</span><input id="lead-social" placeholder="@username или ссылка"></label>
         <label class="field wide"><span>ВСЕ ПУБЛИЧНЫЕ ССЫЛКИ ПРОДАВЦА</span><textarea id="lead-social-links" rows="2" placeholder="Instagram, Telegram, VK, WhatsApp, Avito, Berkat — по одной ссылке на строку"></textarea></label>
         <label class="field"><span>ДАТА ПОСЛЕДНЕЙ ПУБЛИКАЦИИ / ОБНОВЛЕНИЯ</span><input id="lead-last-activity" type="date"></label>
+        <label class="field"><span>НАПОМНИТЬ О КОНТАКТЕ</span><input id="lead-reminder-date" type="date"></label>
         <label class="field"><span>ИСТОЧНИК ДАТЫ</span><input id="lead-activity-evidence" placeholder="Например: пост в Telegram / дата объявления"></label>
         <label class="field"><span>ПРЕДПОЧИТАЕМЫЙ КАНАЛ СВЯЗИ</span><select id="lead-preferred-channel"><option value="">Не указан — уточнить</option><option value="whatsapp">WhatsApp</option><option value="telegram">Telegram</option><option value="instagram">Instagram Direct</option><option value="vk">ВКонтакте</option></select></label>
         <label class="field"><span>ССЫЛКА НА ИСТОЧНИК *</span><input id="lead-source" required type="url" placeholder="https://..."></label>
