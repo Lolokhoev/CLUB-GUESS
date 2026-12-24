@@ -321,6 +321,7 @@ function renderDiscoveryResults() {
     const region = inferred.region || ($("#query-region").value !== "all" ? $("#query-region").value : "Регион не подтверждён");
     const phone = extractPublicPhone(result.markdown);
     const address = extractAddress(result.markdown);
+    const social = extractSocialContact(result.markdown);
     const installment = extractInstallment(result.markdown);
     const hasDetails = Boolean(result.markdown);
     return '<article class="discovery-card">' +
@@ -329,8 +330,9 @@ function renderDiscoveryResults() {
       '<p>' + escapeHtml(result.description || (hasDetails ? result.markdown.slice(0, 420) : "Сниппет не предоставлен. Открой оригинал и проверь данные.")) + '</p>' +
       '<div class="discovery-meta"><span>' + escapeHtml(kind) + '</span><span>' + escapeHtml(region) + '</span>' +
       (inferred.city ? '<span>' + escapeHtml(inferred.city) + '</span>' : '') +
-      (phone ? '<span>Контакт: ' + escapeHtml(phone) + '</span>' : '') +
-      (address ? '<span>Адрес в тексте найден</span>' : '') +
+      (phone ? '<span>Телефон: ' + escapeHtml(phone) + '</span>' : '') +
+      (social.social ? '<span>Профиль: ' + escapeHtml(social.social) + '</span>' : '') +
+      (address ? '<span>Адрес: ' + escapeHtml(address) + '</span>' : '') +
       (installment ? '<span>Упоминается рассрочка</span>' : '') +
       '</div>' +
       (installment ? '<p class="extracted-note"><b>Текст о рассрочке:</b> ' + escapeHtml(installment) + '</p>' : '') +
@@ -816,35 +818,48 @@ function buildContactLink(channel, target, text) {
   return { url: "", behavior: "copy" };
 }
 async function openContact() {
-  const text = $("#message-preview").value.trim();
+  const messageText = $("#message-preview").value.trim();
   const channel = $("#message-channel").value;
   const target = $("#message-target").value.trim();
-  if (!text) {
+  if (!messageText) {
     toast("Сначала подготовь текст сообщения.");
     return;
   }
-  await copyText(text);
   if (channel === "copy") {
-    toast("Текст скопирован.");
+    const copied = await copyText(messageText);
+    toast(copied ? "Текст скопирован." : "Не удалось скопировать текст.");
     return;
   }
-  const link = buildContactLink(channel, target, text);
+  const link = buildContactLink(channel, target, messageText);
   if (!link.url) {
-    $("#message-help").textContent = "Контакт не распознан. Текст уже скопирован: открой профиль или чат вручную и вставь его.";
+    await copyText(messageText);
+    $("#message-help").textContent = "Контакт не распознан. Текст скопирован: открой профиль или чат вручную и вставь его.";
     toast("Текст скопирован. Добавь корректный контакт продавца.");
     return;
   }
+  // Open the tab synchronously in the button click before awaiting clipboard access.
   const newTab = window.open("about:blank", "_blank");
+  const copied = await copyText(messageText);
   if (newTab) {
     newTab.opener = null;
     newTab.location.href = link.url;
+  } else {
+    $("#message-help").innerHTML = 'Браузер заблокировал новое окно. Текст ' +
+      (copied ? "скопирован" : "не удалось скопировать") +
+      '. <a href="' + escapeHtml(link.url) + '" target="_blank" rel="noopener">Открыть чат / профиль ↗</a>';
+    toast("Открой ссылку вручную; текст скопирован, если браузер разрешил.");
+    return;
   }
   if (link.behavior === "prefill") {
-    $("#message-help").textContent = "Чат открыт с черновиком. Проверь адресата и вручную нажми «Отправить».";
+    $("#message-help").textContent = copied
+      ? "Чат открыт с черновиком. Проверь адресата и вручную нажми «Отправить»."
+      : "Чат открыт. Проверь адресата; текст нужно вставить вручную.";
     toast("Чат открыт. Сообщение не отправлено автоматически.");
   } else {
-    $("#message-help").textContent = "Профиль/чат открыт. Текст скопирован — вставь его вручную. Instagram и VK не получают текст через эту ссылку.";
-    toast("Профиль открыт, текст скопирован.");
+    $("#message-help").textContent = copied
+      ? "Профиль/чат открыт. Текст скопирован — вставь его вручную. Instagram и VK не получают текст через эту ссылку."
+      : "Профиль открыт. Скопируй или набери сообщение вручную.";
+    toast("Профиль открыт, отправка остаётся ручной.");
   }
 }
 
