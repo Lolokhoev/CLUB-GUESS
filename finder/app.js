@@ -443,6 +443,7 @@ function saveLead(event) {
     phone: $("#lead-phone").value.trim(),
     contact: $("#lead-contact").value.trim(),
     social: $("#lead-social").value.trim(),
+    preferredChannel: state.editingId ? (state.leads.find((x) => x.id === state.editingId)?.preferredChannel || "") : "",
     sourceUrl: $("#lead-source").value.trim(),
     sourceName: state.pendingSourceName || (state.editingId ? state.leads.find((x) => x.id === state.editingId)?.sourceName : "") || "Добавлено вручную",
     sourceId: state.pendingSourceId || (state.editingId ? state.leads.find((x) => x.id === state.editingId)?.sourceId : "") || "",
@@ -625,7 +626,8 @@ function fillMessageFromLead(lead) {
   state.messageManuallyEdited = false;
   generateMessage(true);
   const channel = $("#message-channel").value;
-  if (lead.phone && channel === "whatsapp") $("#message-channel").value = "whatsapp";
+  if (lead.preferredChannel) $("#message-channel").value = lead.preferredChannel;
+  else if (lead.phone && channel === "whatsapp") $("#message-channel").value = "whatsapp";
   else if (lead.social || lead.contact) {
     if (/instagram\.com/i.test(lead.contact || "") || /instagram/i.test(lead.social || "")) $("#message-channel").value = "instagram";
     else if (/t\.me|telegram/i.test(lead.contact || "")) $("#message-channel").value = "telegram";
@@ -704,7 +706,11 @@ async function openContact() {
     toast("Текст скопирован. Добавь корректный контакт продавца.");
     return;
   }
-  window.open(link.url, "_blank", "noopener");
+  const newTab = window.open("about:blank", "_blank");
+  if (newTab) {
+    newTab.opener = null;
+    newTab.location.href = link.url;
+  }
   if (link.behavior === "prefill") {
     $("#message-help").textContent = "Чат открыт с черновиком. Проверь адресата и вручную нажми «Отправить».";
     toast("Чат открыт. Сообщение не отправлено автоматически.");
