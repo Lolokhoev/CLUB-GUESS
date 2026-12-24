@@ -664,7 +664,7 @@ function buildContactLink(channel, target, text) {
   }
   if (channel === "telegram") {
     const digits = normalizedPhone(trimmed);
-    if (digits) return { url: "https://t.me/+" + digits + "?text=" + encoded, behavior: "prefill" };
+    if (digits) return { url: "https://t.me/+" + digits, behavior: "copy" };
     const social = parseSocialTarget(trimmed);
     if (social.handle && !social.handle.includes(".")) return { url: "https://t.me/" + social.handle + "?text=" + encoded, behavior: "prefill" };
     return social.url && /t\.me/i.test(social.url) ? { url: social.url, behavior: "copy" } : { url: "", behavior: "copy" };
@@ -713,3 +713,143 @@ async function openContact() {
     toast("Профиль открыт, текст скопирован.");
   }
 }
+
+
+/* UI wiring and startup */
+function initSearchModes() {
+  const descriptions = {
+    quick: "Быстрый: один запрос по выбранным источникам. Подходит для быстрой проверки идеи.",
+    smart: "Умный: несколько запросов с вариантами названия товара и признаками продавца. Режим по умолчанию.",
+    deep: "Глубокий: раздельный поиск объявлений, производителей, соцсетей и карт. Больше запросов и времени."
+  };
+  document.querySelectorAll("#search-modes [data-mode]").forEach((button) => {
+    button.classList.toggle("selected", button.dataset.mode === state.searchMode);
+    button.addEventListener("click", () => {
+      state.searchMode = button.dataset.mode;
+      document.querySelectorAll("#search-modes [data-mode]").forEach((item) =>
+        item.classList.toggle("selected", item === button)
+      );
+      $("#mode-description").textContent = descriptions[state.searchMode] || descriptions.smart;
+    });
+  });
+  $("#mode-description").textContent = descriptions[state.searchMode];
+}
+function importJson(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  file.text().then((raw) => {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed) || parsed.some((item) =>
+      !item || typeof item !== "object" || typeof item.id !== "string" ||
+      typeof item.name !== "string" || typeof item.sourceUrl !== "string"
+    )) throw new Error("Неверный формат резервной копии");
+    if (!confirm("Заменить текущую базу данными из файла?")) return;
+    state.leads = parsed;
+    save();
+    refresh();
+    toast("База восстановлена.");
+  }).catch((error) => toast("Не удалось импортировать: " + error.message))
+    .finally(() => { event.target.value = ""; });
+}
+function bindEvents() {
+  document.querySelectorAll("[data-tab]").forEach((button) =>
+    button.addEventListener("click", () => setTab(button.dataset.tab))
+  );
+  document.querySelectorAll("[data-open-tab]").forEach((button) =>
+    button.addEventListener("click", () => setTab(button.dataset.openTab))
+  );
+  $("#start-search").addEventListener("click", () => setTab("search"));
+  $("#add-lead").addEventListener("click", () => openModal());
+  $("#generate-search").addEventListener("click", generateSearch);
+  $("#query-product").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") generateSearch();
+  });
+  document.querySelectorAll("[data-query]").forEach((button) =>
+    button.addEventListener("click", () => {
+      $("#query-product").value = button.dataset.query;
+      generateSearch();
+    })
+  );
+  $("#select-all-sources").addEventListener("click", () => {
+    document.querySelectorAll("[data-search-source]").forEach((input) => { input.checked = true; });
+  });
+  $("#save-firecrawl-key").addEventListener("click", () => {
+    const key = $("#firecrawl-key").value.trim();
+    if (key) localStorage.setItem(FIRECRAWL_KEY, key);
+    else localStorage.removeItem(FIRECRAWL_KEY);
+    toast(key ? "Ключ сохранён только в этом браузере." : "Поиск будет работать без ключа, с ограничениями.");
+  });
+  $("#parse-paste").addEventListener("click", parsePaste);
+  $("#lead-form").addEventListener("submit", saveLead);
+  $("#close-modal").addEventListener("click", closeModal);
+  $("#cancel-modal").addEventListener("click", closeModal);
+  $("#lead-modal").addEventListener("click", (event) => {
+    if (event.target.id === "lead-modal") closeModal();
+  });
+  $("#filter-text").addEventListener("input", renderLeads);
+  ["filter-region", "filter-category", "filter-status"].forEach((id) =>
+    $("#" + id).addEventListener("change", renderLeads)
+  );
+  document.addEventListener("click", (event) => {
+    const edit = event.target.closest("[data-edit]");
+    if (edit) {
+      const lead = state.leads.find((item) => item.id === edit.dataset.edit);
+      if (lead) openModal(lead);
+    }
+    const del = event.target.closest("[data-delete]");
+    if (del) deleteLead(del.dataset.delete);
+    const category = event.target.closest("[data-category-search]");
+    if (category) {
+      $("#query-product").value = category.dataset.categorySearch;
+      setTab("search");
+      generateSearch();
+    }
+    const saveResult = event.target.closest("[data-save-result]");
+    if (saveResult) saveDiscoveryResult(Number(saveResult.dataset.saveResult));
+    const message = event.target.closest("[data-message-id]");
+    if (message) openMessageForLead(message.dataset.messageId);
+  });
+  $("#export-csv").addEventListener("click", exportCsv);
+  $("#export-json").addEventListener("click", exportJson);
+  $("#export-quick").addEventListener("click", exportJson);
+  $("#import-button").addEventListener("click", () => $("#import-json").click());
+  $("#import-json").addEventListener("change", importJson);
+
+  $("#message-lead").addEventListener("change", () => {
+    const lead = state.leads.find((item) => item.id === $("#message-lead").value);
+    if (lead) fillMessageFromLead(lead);
+  });
+  $("#message-template").addEventListener("change", () => {
+    state.messageManuallyEdited = false;
+    generateMessage(true);
+  });
+  $("#message-preview").addEventListener("input", () => { state.messageManuallyEdited = true; });
+  ["message-name", "message-product", "message-source", "message-region"].forEach((id) =>
+    $("#" + id).addEventListener("input", () => generateMessage())
+  );
+  $("#copy-message").addEventListener("click", async () => {
+    const ok = await copyText($("#message-preview").value);
+    toast(ok ? "Текст скопирован." : "Не удалось скопировать текст.");
+  });
+  $("#open-contact").addEventListener("click", openContact);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeModal();
+  });
+}
+
+function startApp() {
+  state.leads = safeLoad();
+  renderDirectorySources();
+  refresh();
+  initSearchModes();
+  bindEvents();
+  const savedKey = localStorage.getItem(FIRECRAWL_KEY) || "";
+  $("#firecrawl-key").value = savedKey;
+  if (state.leads.length) {
+    setDiscoveryStatus("База загружена: " + state.leads.length + " записей. Умный поиск готов к запуску.");
+  }
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+  }
+}
+startApp();
