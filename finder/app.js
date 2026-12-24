@@ -602,6 +602,8 @@ async function generateSearch() {
   const mode = state.searchMode;
   const tasks = buildSearchTasks(product, geography, sellerType, mode, domains);
   const activityDays = activityWindowDays();
+  const hideStale = $("#hide-stale-results")?.checked ?? true;
+  const searchDateWindow = hideStale ? activityDays : 0;
   if ($("#verify-activity")?.checked && mode !== "deep" && tasks.length) tasks[0].scrape = true;
   state.generatedQuery = product + " " + geography;
   state.searchBusy = true;
@@ -615,7 +617,7 @@ async function generateSearch() {
     const apiKey = localStorage.getItem(FIRECRAWL_KEY) || "";
     const limit = mode === "deep" ? 8 : mode === "quick" ? 8 : 10;
     const batches = await Promise.allSettled(tasks.map((task) =>
-      runFirecrawlSearch(task, task.scrape ? Math.min(limit, mode === "deep" ? 5 : 3) : limit, apiKey, activityDays)
+      runFirecrawlSearch(task, task.scrape ? Math.min(limit, mode === "deep" ? 5 : 3) : limit, apiKey, searchDateWindow)
     ));
     const all = [];
     let failed = 0;
