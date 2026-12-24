@@ -1,8 +1,50 @@
 import { CATEGORIES, SOURCES, SEED_LEADS } from "./data.js";
 
 const $ = (selector) => document.querySelector(selector);
-const state = { leads: [], activeTab: "overview", editingId: null, generatedQuery: "" };
-const STORE_KEY = "sever-seller-finder-v1";
+const state = {
+  leads: [],
+  activeTab: "overview",
+  editingId: null,
+  generatedQuery: "",
+  searchMode: "smart",
+  discoveryResults: [],
+  searchBusy: false,
+  pendingSourceName: "",
+  pendingSourceId: "",
+  messageManuallyEdited: false
+};
+const STORE_KEY = "sever-seller-finder-v2";
+const FIRECRAWL_KEY = "sever-firecrawl-key-v1";
+const FIRECRAWL_URL = "https://api.firecrawl.dev/v2/search";
+const SOURCE_DOMAINS = {
+  avito: ["avito.ru"],
+  berkat: ["berkat.ru"],
+  vk: ["vk.com"],
+  telegram: ["t.me"],
+  instagram: ["instagram.com"],
+  other: ["kavkaz-market.ru", "govzal.ru", "kupitak.ru", "ok.ru", "2gis.ru"]
+};
+const REGION_CITIES = {
+  "Ингушетия": ["Назрань", "Магас", "Сунжа", "Карабулак", "Малгобек", "Троицкая", "Плиево", "Галашки"],
+  "Чечня": ["Грозный", "Гудермес", "Аргун", "Шали", "Урус-Мартан", "Ачхой-Мартан", "Наурская"],
+  "Дагестан": ["Махачкала", "Хасавюрт", "Каспийск", "Дербент", "Буйнакск", "Кизляр", "Избербаш", "Кизилюрт"]
+};
+const TERM_VARIANTS = [
+  ["ворота", "ворота на заказ", "изготовление ворот", "продажа ворот", "калитки", "заборы"],
+  ["телефон", "смартфоны", "iphone", "айфон", "андроид", "электроника", "магазин техники"],
+  ["одежда", "обувь", "магазин одежды", "магазин обуви", "оптом одежда"],
+  ["мебель", "мебель на заказ", "мебельный салон", "диваны", "кухни", "шкафы"],
+  ["стройматериалы", "строительные материалы", "двери", "окна", "ремонт"],
+  ["бытовая техника", "холодильники", "стиральные машины", "телевизоры"],
+  ["автозапчасти", "шины", "диски", "автоаксессуары"]
+];
+const SELLER_TERMS = "продаю продам продажа магазин производитель изготовление на заказ оптом в наличии доставка";
+const MESSAGE_TEMPLATES = {
+  intro: (x) => "Ассаляму алейкум. Увидел ваше предложение «" + (x.product || "товар") + "» на " + (x.source || "площадке объявлений") + ". Я занимаюсь привлечением покупателей из " + (x.region || "нашего региона") + " и хотел бы предложить сотрудничество: направлять вам заинтересованных клиентов, а вы выплачиваете заранее согласованную комиссию только за подтверждённые покупки. Покупатель оплачивает товар напрямую вам. Рассматриваете такой формат?",
+  business: (x) => "Ассаляму алейкум. Предлагаю обсудить партнёрство по привлечению клиентов для " + (x.product || "ваших товаров") + ". Я размещаю информацию о вашем предложении и передаю вам заинтересованных покупателей. До начала работы письменно согласуем размер комиссии, способ фиксации заказа, срок выплаты и правила на случай возврата. Никаких платежей от покупателя через меня — расчёт за товар идёт напрямую вам. Кому можно направить детали?",
+  details: (x) => "Ассаляму алейкум. Чтобы корректно представить ваше предложение покупателям, уточните, пожалуйста: какие товары сейчас есть в наличии, актуальные цены, город и адрес, доставку, гарантию и способы оплаты? Есть ли рассрочка, кто именно её предоставляет и можно ли ознакомиться с договором и полной суммой платежей? Ничего не буду указывать в каталоге без вашего подтверждения.",
+  followup: (x) => "Ассаляму алейкум. Напомню о своём сообщении по поводу возможного сотрудничества для " + (x.product || "ваших товаров") + ". Если такой формат вам не подходит, больше беспокоить не буду. Если интересно — сообщите, пожалуйста, с кем можно обсудить условия."
+};
 
 function uid() {
   return "lead-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
@@ -10,7 +52,10 @@ function uid() {
 function safeLoad() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
-    if (Array.isArray(saved)) return saved;
+    if (Array.isArray(saved)) {
+      const currentIds = new Set(saved.map((item) => item.id));
+      return [...saved, ...SEED_LEADS.filter((item) => !currentIds.has(item.id)).map((item) => ({ ...item }))];
+    }
   } catch { /* use initial sample */ }
   return SEED_LEADS.map((lead) => ({ ...lead }));
 }
@@ -26,7 +71,7 @@ function toast(message) {
   box.textContent = message;
   box.classList.add("show");
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => box.classList.remove("show"), 2300);
+  toast.timer = setTimeout(() => box.classList.remove("show"), 2600);
 }
 function escapeHtml(value = "") {
   return String(value).replace(/[&<>"']/g, (char) => ({
@@ -39,15 +84,33 @@ function safeUrl(value) {
     return ["https:", "http:"].includes(url.protocol) ? url.href : "";
   } catch { return ""; }
 }
-function regionName(region) {
-  if (region === "Ингушетия" || region === "Чечня" || region === "Дагестан") return region;
-  return "Не указан";
-}
 function statusClass(status) {
   if (status === "Партнёр") return "partner";
   if (status === "Связался" || status === "Переговоры") return "contact";
   if (status === "Проверен") return "review";
   return "";
+}
+function normalizedPhone(value = "") {
+  let digits = String(value).replace(/\D/g, "");
+  if (digits.length === 11 && digits.startsWith("8")) digits = "7" + digits.slice(1);
+  if (digits.length === 10) digits = "7" + digits;
+  return digits.length >= 10 && digits.length <= 15 ? digits : "";
+}
+function normalizedText(value = "") {
+  return String(value).toLowerCase().replace(/ё/g, "е").replace(/[^a-zа-я0-9]+/gi, " ").trim();
+}
+function leadDuplicate(candidate) {
+  const candidateUrl = safeUrl(candidate.sourceUrl);
+  const candidatePhone = normalizedPhone(candidate.phone);
+  const candidateName = normalizedText(candidate.name);
+  return state.leads.find((item) => {
+    const sameUrl = candidateUrl && safeUrl(item.sourceUrl) === candidateUrl;
+    const samePhone = candidatePhone && normalizedPhone(item.phone) === candidatePhone;
+    const sameNamePlace = candidateName && candidateName === normalizedText(item.name) &&
+      normalizedText(candidate.city || "") === normalizedText(item.city || "") &&
+      normalizedText(candidate.region || "") === normalizedText(item.region || "");
+    return sameUrl || samePhone || sameNamePlace;
+  });
 }
 function renderStats() {
   const total = state.leads.length;
@@ -79,7 +142,7 @@ function renderRecent() {
   const rows = [...state.leads].sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || ""))).slice(0, 6);
   $("#recent-leads").innerHTML = rows.length ? rows.map((lead) =>
     '<div class="recent-row"><div class="recent-main"><b>' + escapeHtml(lead.name) + '</b><small>' + escapeHtml(lead.city || "Город не указан") + ' · ' + escapeHtml(lead.region || "Регион не указан") + '</small></div><span class="recent-category">' + escapeHtml(lead.category) + '</span><span class="status-pill ' + statusClass(lead.status) + '">' + escapeHtml(lead.status) + '</span><button class="recent-open" data-edit="' + escapeHtml(lead.id) + '" title="Открыть">↗</button></div>'
-  ).join("") : '<div class="empty-state"><b>Пока нет продавцов</b><small>Начни с поиска по выбранному товару.</small></div>';
+  ).join("") : '<div class="empty-state"><b>Пока нет продавцов</b><small>Запусти поиск по товару.</small></div>';
 }
 function renderDirectorySources() {
   $("#directory-sources").innerHTML = SOURCES.map((source) => sourceCard(source, "", "")).join("");
@@ -90,7 +153,7 @@ function renderLeads() {
   const category = $("#filter-category").value;
   const status = $("#filter-status").value;
   const filtered = state.leads.filter((lead) => {
-    const haystack = [lead.name, lead.category, lead.region, lead.city, lead.products, lead.address, lead.phone, lead.notes, lead.installmentDetails].join(" ").toLowerCase();
+    const haystack = [lead.name, lead.category, lead.region, lead.city, lead.products, lead.address, lead.phone, lead.notes, lead.installmentDetails, lead.sellerType].join(" ").toLowerCase();
     return (!q || haystack.includes(q)) && (!region || lead.region === region) &&
       (!category || lead.category === category) && (!status || lead.status === status);
   });
@@ -100,10 +163,10 @@ function renderLeads() {
     const contact = safeUrl(lead.contact);
     return '<article class="lead-card">' +
       '<div class="lead-card-head"><div class="lead-title"><h3>' + escapeHtml(lead.name) + '</h3><p>' + escapeHtml(lead.category) + ' · ' + escapeHtml(lead.city || "Город не указан") + ' · ' + escapeHtml(lead.region || "Регион не указан") + '</p></div><span class="status-pill ' + statusClass(lead.status) + '">' + escapeHtml(lead.status) + '</span></div>' +
-      '<div class="lead-tags"><span class="lead-tag">Рассрочка: ' + escapeHtml(lead.installment || "Не проверено") + '</span><span class="lead-tag">Шариат: ' + escapeHtml(lead.sharia || "Не проверено") + '</span>' +
+      '<div class="lead-tags"><span class="lead-tag">' + escapeHtml(lead.sellerType || "Тип не указан") + '</span><span class="lead-tag">Рассрочка: ' + escapeHtml(lead.installment || "Не проверено") + '</span><span class="lead-tag">Шариат: ' + escapeHtml(lead.sharia || "Не проверено") + '</span>' +
       (lead.commission ? '<span class="lead-tag">Комиссия: ' + escapeHtml(lead.commission) + '%</span>' : '<span class="lead-tag">Комиссия не согласована</span>') + '</div>' +
-      '<div class="lead-meta"><div><span>ЧТО ПРОДАЮТ</span><b>' + escapeHtml(lead.products || "Нужно уточнить") + '</b></div><div><span>АДРЕС</span><b>' + escapeHtml(lead.address || "Не указан") + '</b></div><div><span>РАБОЧИЙ ТЕЛЕФОН</span><b>' + escapeHtml(lead.phone || "Не указан") + '</b></div><div><span>ИСТОЧНИК</span><b>' + escapeHtml(lead.sourceName || "Ссылка продавца") + '</b></div></div>' +
-      '<div class="lead-actions">' + (source ? '<a href="' + source + '" target="_blank" rel="noopener">Открыть источник ↗</a>' : '') + (contact ? '<a href="' + contact + '" target="_blank" rel="noopener">Контакт ↗</a>' : '') + '<button class="edit-lead" data-edit="' + escapeHtml(lead.id) + '">Изменить</button><button class="delete-lead" data-delete="' + escapeHtml(lead.id) + '">Удалить</button></div>' +
+      '<div class="lead-meta"><div><span>ЧТО ПРОДАЮТ</span><b>' + escapeHtml(lead.products || "Нужно уточнить") + '</b></div><div><span>АДРЕС</span><b>' + escapeHtml(lead.address || "Не указан") + '</b></div><div><span>ДЕЛОВОЙ КОНТАКТ</span><b>' + escapeHtml(lead.phone || lead.social || "Не подтверждён") + '</b></div><div><span>ИСТОЧНИК</span><b>' + escapeHtml(lead.sourceName || "Ссылка продавца") + '</b></div></div>' +
+      '<div class="lead-actions">' + (source ? '<a href="' + source + '" target="_blank" rel="noopener">Открыть объявление ↗</a>' : '') + (contact ? '<a href="' + contact + '" target="_blank" rel="noopener">Профиль ↗</a>' : '') + '<button class="edit-lead" data-edit="' + escapeHtml(lead.id) + '">Изменить</button><button class="edit-lead" data-message-id="' + escapeHtml(lead.id) + '">Написать</button><button class="delete-lead" data-delete="' + escapeHtml(lead.id) + '">Удалить</button></div>' +
       '</article>';
   }).join("") : '<div class="empty-state"><span>⌕</span><b>Ничего не найдено</b><small>Измени фильтры или добавь новую запись.</small></div>';
 }
@@ -114,54 +177,241 @@ function sourceCard(source, descriptionOverride = "", searchUrl = "") {
 function searchUrl(text) {
   return "https://yandex.ru/search/?text=" + encodeURIComponent(text);
 }
-function generateSearch() {
+function setDiscoveryStatus(text, tone = "") {
+  const el = $("#discovery-status");
+  el.textContent = text;
+  el.className = "discovery-status" + (tone ? " " + tone : "");
+}
+function selectedSources() {
+  return [...document.querySelectorAll("[data-search-source]:checked")].map((el) => el.dataset.searchSource);
+}
+function selectedDomains(sourceIds) {
+  return [...new Set(sourceIds.flatMap((id) => SOURCE_DOMAINS[id] || []))];
+}
+function expandTerms(product) {
+  const normalized = normalizedText(product);
+  for (const group of TERM_VARIANTS) {
+    if (group.some((term) => normalized.includes(normalizedText(term)))) {
+      return [...new Set([product, ...group])].slice(0, 6);
+    }
+  }
+  return [product, product + " на заказ", product + " магазин", product + " продажа"];
+}
+function buildSearchTasks(product, geography, sellerType, mode, domains) {
+  const variants = expandTerms(product);
+  const base = product + " " + sellerType + " " + geography + " " + SELLER_TERMS;
+  if (mode === "quick") {
+    return [{ query: product + " " + geography + " продавец объявление", domains, label: "Быстрый поиск" }];
+  }
+  if (mode === "deep") {
+    const marketDomains = domains.filter((d) => ["avito.ru", "berkat.ru", "kavkaz-market.ru", "kupitak.ru", "govzal.ru"].includes(d));
+    const socialDomains = domains.filter((d) => ["vk.com", "t.me", "instagram.com", "ok.ru"].includes(d));
+    const mapDomains = domains.filter((d) => ["2gis.ru", "yandex.ru"].includes(d));
+    const tasks = [];
+    if (marketDomains.length) tasks.push({ query: product + " продаю продам магазин " + geography, domains: marketDomains, label: "Объявления и маркетплейсы" });
+    if (marketDomains.length) tasks.push({ query: variants.slice(0, 4).join(" OR ") + " производитель на заказ " + geography, domains: marketDomains, label: "Магазины и производители" });
+    if (socialDomains.length) tasks.push({ query: product + " магазин продавец " + geography, domains: socialDomains, label: "Социальные сети" });
+    if (mapDomains.length) tasks.push({ query: product + " магазин мастерская " + geography, domains: mapDomains, label: "Карты и организации" });
+    return tasks.length ? tasks.slice(0, 4) : [{ query: base, domains, label: "Глубокий поиск" }];
+  }
+  return [
+    { query: base, domains, label: "Умный поиск продавцов" },
+    { query: variants.slice(0, 4).join(" OR ") + " частные объявления магазин " + geography, domains, label: "Умный поиск объявлений" }
+  ];
+}
+function domainName(url) {
+  try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return "Источник"; }
+}
+function sellerTypeFromResult(title = "", description = "") {
+  const text = (title + " " + description).toLowerCase();
+  if (/изготов|производ|на заказ|цех|сварк|фабрик/.test(text)) return "Производитель";
+  if (/магазин|салон|торговый центр|склад|оптов/.test(text)) return "Магазин";
+  if (/мастер|ремонт|установк|монтаж|услуг/.test(text)) return "Мастерская / услуги";
+  if (/продаю|продам|куплю|объявлени/.test(text)) return "Частное объявление";
+  return "Не определён";
+}
+function scoreResult(result, product, geography) {
+  const text = normalizedText((result.title || "") + " " + (result.description || ""));
+  let score = 0;
+  if (normalizedText(product).split(" ").some((word) => word.length > 2 && text.includes(word))) score += 3;
+  if (["продаю", "продам", "магазин", "производ", "изготов", "на заказ", "наличии", "доставка"].some((word) => text.includes(word))) score += 2;
+  if (["ингушетия", "чечня", "дагестан", "назрань", "магас", "сунжа", "грозный", "махачкала", "гудермес"].some((word) => text.includes(word))) score += 2;
+  if (normalizedText(geography).split(" ").some((word) => word.length > 3 && text.includes(word))) score += 1;
+  return score;
+}
+function renderDiscoveryResults() {
+  const rows = state.discoveryResults;
+  $("#search-count").textContent = rows.length + " РЕЗУЛЬТАТОВ";
+  if (!rows.length) {
+    $("#live-results").innerHTML = '<div class="empty-state"><span>⌕</span><b>Подходящих результатов не найдено</b><small>Измени формулировку, город или включи больше источников.</small></div>';
+    return;
+  }
+  $("#live-results").innerHTML = rows.map((result, index) => {
+    const domain = domainName(result.url);
+    const kind = sellerTypeFromResult(result.title, result.description);
+    const region = ["Ингушетия", "Чечня", "Дагестан"].find((item) => normalizedText((result.title || "") + " " + (result.description || "")).includes(normalizedText(item))) || "Регион не подтверждён";
+    return '<article class="discovery-card">' +
+      '<div class="discovery-top"><span class="discovery-domain">' + escapeHtml(domain) + '</span><span class="status-pill review">Публичный результат</span></div>' +
+      '<h3>' + escapeHtml(result.title || "Без заголовка") + '</h3>' +
+      '<p>' + escapeHtml(result.description || "Сниппет не предоставлен. Открой оригинал и проверь данные.") + '</p>' +
+      '<div class="discovery-meta"><span>' + escapeHtml(kind) + '</span><span>' + escapeHtml(region) + '</span><span>Проверить активность</span></div>' +
+      '<div class="discovery-actions"><a href="' + escapeHtml(result.url) + '" target="_blank" rel="noopener">Открыть оригинал ↗</a><button type="button" class="save-result" data-save-result="' + index + '">Добавить в мою базу ＋</button></div>' +
+      '</article>';
+  }).join("");
+}
+function buildFallbackLinks(product, region, city, sourceIds) {
+  const regionText = region === "all" ? "Ингушетия Чечня Дагестан" : region;
+  const geography = [city, regionText, "Россия"].filter(Boolean).join(" ");
+  const base = product + " " + geography;
+  const cards = [];
+  if (sourceIds.includes("avito")) {
+    cards.push({ name: "Авито — внутренняя выдача", symbol: "А", badge: "АВИТО", desc: "Открой выдачу Авито. Регион и категорию можно уточнить внутри площадки.", url: "https://www.avito.ru/rossiya?q=" + encodeURIComponent(base) });
+    cards.push({ name: "Авито — поиск по индексу", symbol: "А", badge: "ПОИСК", desc: "Поиск по публичным страницам Avito, которые попали в веб-индекс.", url: searchUrl("site:avito.ru " + base + " продаю магазин") });
+  }
+  if (sourceIds.includes("berkat")) {
+    cards.push({ name: "Berkat — объявления", symbol: "Б", badge: "БЕРКАТ", desc: "Внутренний каталог Беркат. Используй строку поиска на самом сайте.", url: "https://m.berkat.ru/" });
+    cards.push({ name: "Berkat — поиск по объявлениям", symbol: "Б", badge: "ПОИСК", desc: "Поиск по публичным страницам объявлений Berkat.", url: searchUrl("site:berkat.ru " + base + " продаю продам") });
+  }
+  if (sourceIds.includes("vk")) {
+    cards.push({ name: "VK — сообщества и объявления", symbol: "VK", badge: "VK", desc: "Индексируемые публичные страницы, группы и объявления.", url: searchUrl("site:vk.com " + base + " магазин продавец") });
+    cards.push({ name: "Berkat — VK", symbol: "VK", badge: "ГРУППА", desc: "Публичная группа Беркат и связанные объявления.", url: "https://vk.com/Berkat" });
+  }
+  if (sourceIds.includes("telegram")) {
+    cards.push({ name: "Telegram — публичные каналы", symbol: "TG", badge: "TELEGRAM", desc: "Публичные каналы и группы по товару и региону.", url: searchUrl("site:t.me " + base + " продаю") });
+    cards.push({ name: "Авито Чечня / Ингушетия", symbol: "TG", badge: "ГРУППА", desc: "Публичная группа объявлений по Чечне и Ингушетии.", url: "https://t.me/awito95_06" });
+  }
+  if (sourceIds.includes("instagram")) {
+    cards.push({ name: "Instagram — бизнес-страницы", symbol: "IG", badge: "INSTAGRAM", desc: "Индексируемые публичные профили магазинов и производителей.", url: searchUrl("site:instagram.com " + base + " магазин") });
+  }
+  if (sourceIds.includes("other")) {
+    cards.push({ name: "Kavkaz Market", symbol: "К", badge: "МАРКЕТПЛЕЙС", desc: "Региональные объявления и магазины.", url: "https://kavkaz-market.ru/" });
+    cards.push({ name: "КупиТак — партнёры", symbol: "КТ", badge: "КАТАЛОГ", desc: "Каталог партнёров. Коммерческое использование данных — только с разрешением.", url: "https://kupitak.ru/partners" });
+    cards.push({ name: "Govzal", symbol: "G", badge: "КАТАЛОГ", desc: "Каталог магазинов и местных производителей.", url: "https://govzal.ru/stores" });
+    cards.push({ name: "Яндекс Карты", symbol: "Я", badge: "КАРТЫ", desc: "Магазины и мастерские рядом с выбранным городом.", url: "https://yandex.ru/maps/?text=" + encodeURIComponent(base) });
+    cards.push({ name: "2ГИС", symbol: "2", badge: "КАРТЫ", desc: "Организации и торговые точки.", url: "https://2gis.ru/search/" + encodeURIComponent(product + " " + (city || regionText)) });
+  }
+  $("#search-count-links").textContent = cards.length + " ССЫЛОК";
+  $("#search-links").innerHTML = cards.map((x) => sourceCard(x, x.desc, x.url)).join("");
+}
+async function runFirecrawlSearch(task, limit, apiKey) {
+  const payload = { query: task.query, limit, sources: ["web"] };
+  if (task.domains?.length) payload.includeDomains = task.domains;
+  const headers = { "Content-Type": "application/json" };
+  if (apiKey) headers.Authorization = "Bearer " + apiKey;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 25000);
+  try {
+    const response = await fetch(FIRECRAWL_URL, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+      mode: "cors"
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || data.success === false) {
+      const detail = data.error || data.message || ("HTTP " + response.status);
+      throw new Error(String(detail).slice(0, 220));
+    }
+    return Array.isArray(data.data?.web) ? data.data.web : [];
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+async function generateSearch() {
+  if (state.searchBusy) return;
   const product = $("#query-product").value.trim();
   if (!product) {
-    toast("Напиши, какой товар или продавца ищем.");
+    toast("Напиши товар или услугу: например, ворота, телефон, обувь.");
     $("#query-product").focus();
     return;
   }
   const region = $("#query-region").value;
   const city = $("#query-city").value.trim();
-  const type = $("#query-type").value;
+  const sellerType = $("#query-type").value;
+  const sourceIds = selectedSources();
+  const domains = selectedDomains(sourceIds);
+  if (!domains.length) {
+    toast("Отметь хотя бы один источник поиска.");
+    return;
+  }
   const regionText = region === "all" ? "Ингушетия Чечня Дагестан" : region;
   const geography = [city, regionText, "Россия"].filter(Boolean).join(" ");
-  const base = product + " " + type + " " + geography;
-  state.generatedQuery = base;
-  $("#query-summary").textContent = "Запрос: " + base + ". Открой источники по очереди и проверяй каждую карточку.";
-  const cards = [
-    {name:"Яндекс — общий поиск",symbol:"Я",badge:"ПОИСК",desc:"Сайты магазинов, объявления, каталоги и публичные страницы.",url:searchUrl(base + " магазин продавец контакты")},
-    {name:"Яндекс Карты",symbol:"Я",badge:"КАРТА",desc:"Физические магазины, мастерские, точки продаж и адреса.",url:"https://yandex.ru/maps/?text="+encodeURIComponent(base)},
-    {name:"2ГИС",symbol:"2",badge:"КАРТА",desc:"Организации и торговые точки в выбранной местности.",url:"https://2gis.ru/search/"+encodeURIComponent(product+" "+(city||regionText))},
-    {name:"ВКонтакте",symbol:"VK",badge:"СОЦСЕТЬ",desc:"Публичные сообщества, страницы магазинов и каталоги товаров.",url:searchUrl("site:vk.com " + base + " магазин")},
-    {name:"Telegram",symbol:"TG",badge:"СОЦСЕТЬ",desc:"Индексируемые публичные страницы и открытые каналы продавцов. Не использовать автоматический сбор постов.",url:searchUrl("site:t.me " + base)},
-    {name:"Instagram",symbol:"IG",badge:"СОЦСЕТЬ",desc:"Публичные бизнес-страницы, которые доступны поисковому индексу.",url:searchUrl("site:instagram.com " + base)},
-    {name:"Kavkaz Market",symbol:"К",badge:"МАРКЕТПЛЕЙС",desc:"Региональные объявления и магазины. Выставь нужный город и категорию внутри площадки.",url:"https://kavkaz-market.ru/"},
-    {name:"Berkat.ru",symbol:"Б",badge:"ОБЪЯВЛЕНИЯ",desc:"Объявления Ингушетии. Используй приложение или публичные карточки продавцов.",url:"https://play.google.com/store/apps/details?id=ru.berkat.berkat"},
-    {name:"КупиТак — партнёры",symbol:"КТ",badge:"КАТАЛОГ",desc:"Список местных партнёров по категориям и населённым пунктам.",url:"https://kupitak.ru/partners"},
-    {name:"Govzal",symbol:"G",badge:"КАТАЛОГ",desc:"Магазины, ремесленники и товары ингушских производителей.",url:"https://govzal.ru/stores"},
-    {name:"Одноклассники",symbol:"OK",badge:"СОЦСЕТЬ",desc:"Открытые страницы и группы магазинов, индексируемые поиском.",url:searchUrl("site:ok.ru " + base + " магазин")},
-    {name:"Google — дополнительный поиск",symbol:"G",badge:"ПОИСК",desc:"Дополнительная выдача по сайтам и публичным страницам.",url:"https://www.google.com/search?q="+encodeURIComponent(base+" магазин продавец")}
-  ];
-  $("#search-count").textContent = cards.length + " ИСТОЧНИКОВ";
-  $("#search-links").innerHTML = cards.map((x) => sourceCard(x, x.desc, x.url)).join("");
+  const mode = state.searchMode;
+  const tasks = buildSearchTasks(product, geography, sellerType, mode, domains);
+  state.generatedQuery = product + " " + geography;
+  state.searchBusy = true;
+  $("#generate-search").disabled = true;
+  $("#generate-search").textContent = "ИЩУ ПУБЛИЧНЫЕ ПРЕДЛОЖЕНИЯ…";
+  $("#query-summary").textContent = "Ищу: " + state.generatedQuery + ". Режим: " + (mode === "deep" ? "глубокий" : mode === "quick" ? "быстрый" : "умный") + ".";
+  $("#live-results").innerHTML = '<div class="empty-state"><span>⌕</span><b>Поиск выполняется</b><small>Ищем публичные страницы и объявления на выбранных источниках.</small></div>';
+  setDiscoveryStatus("Запущен поиск по " + domains.length + " доменам. Закрытые и неиндексируемые материалы не доступны.", "loading");
+  buildFallbackLinks(product, region, city, sourceIds);
+  try {
+    const apiKey = localStorage.getItem(FIRECRAWL_KEY) || "";
+    const limit = mode === "deep" ? 8 : mode === "quick" ? 8 : 10;
+    const batches = await Promise.allSettled(tasks.map((task) => runFirecrawlSearch(task, limit, apiKey)));
+    const all = [];
+    let failed = 0;
+    batches.forEach((batch) => {
+      if (batch.status !== "fulfilled") { failed += 1; return; }
+      for (const result of batch.value) {
+        const url = safeUrl(result.url);
+        if (!url) continue;
+        all.push({
+          url,
+          title: String(result.title || "").slice(0, 240),
+          description: String(result.description || result.snippet || "").slice(0, 800)
+        });
+      }
+    });
+    const unique = new Map();
+    all.forEach((item) => {
+      const key = item.url.split("#")[0].replace(/\/$/, "");
+      if (!unique.has(key)) unique.set(key, item);
+    });
+    state.discoveryResults = [...unique.values()]
+      .map((item) => ({ ...item, score: scoreResult(item, product, geography) }))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 40);
+    renderDiscoveryResults();
+    if (state.discoveryResults.length) {
+      setDiscoveryStatus("Найдено " + state.discoveryResults.length + " публичных страниц. Это поисковые результаты, а не подтверждённые продавцы: открой оригинал, проверь актуальность и контакты. " + (failed ? "Часть поисковых запросов не выполнилась." : ""), "loading");
+    } else if (failed) {
+      setDiscoveryStatus("Автопоиск не ответил из этого браузера или достиг лимита. Используй ссылки ниже. Для увеличения бесплатного лимита можно указать ключ Firecrawl.", "error");
+    } else {
+      setDiscoveryStatus("По выбранным источникам не найдено результатов. Попробуй более короткий запрос или другой город.");
+    }
+  } catch (error) {
+    state.discoveryResults = [];
+    renderDiscoveryResults();
+    setDiscoveryStatus("Автопоиск недоступен: " + error.message + ". Используй подготовленные ссылки ниже. Если это ошибка браузера/CORS, ручной поиск всё равно работает.", "error");
+  } finally {
+    state.searchBusy = false;
+    $("#generate-search").disabled = false;
+    $("#generate-search").innerHTML = 'Найти продавцов автоматически <b>→</b>';
+  }
 }
 function openModal(lead = null, defaults = {}) {
   state.editingId = lead?.id || null;
+  state.pendingSourceName = defaults.sourceName || lead?.sourceName || "";
+  state.pendingSourceId = defaults.sourceId || lead?.sourceId || "";
   $("#modal-title").textContent = lead ? "Изменить продавца" : "Новый продавец";
   const values = lead || {
     name: defaults.name || "", category: defaults.category || "", region: defaults.region || "",
-    city: defaults.city || "", products: defaults.products || "", address: defaults.address || "",
-    phone: defaults.phone || "", contact: defaults.contact || "", sourceUrl: defaults.sourceUrl || "",
-    sourceName: defaults.sourceName || "", installment: "Не проверено", installmentDetails: "",
-    status: "Найден", commission: "", sharia: "Не проверено", notes: defaults.notes || ""
+    sellerType: defaults.sellerType || "Не определён", city: defaults.city || "",
+    products: defaults.products || "", address: defaults.address || "", phone: defaults.phone || "",
+    contact: defaults.contact || "", social: defaults.social || "", sourceUrl: defaults.sourceUrl || "",
+    installment: defaults.installment || "Не проверено", installmentDetails: defaults.installmentDetails || "",
+    status: defaults.status || "Найден", commission: "", sharia: "Не проверено", notes: defaults.notes || "",
+    sourceDate: defaults.sourceDate || ""
   };
   const mapping = {
     "lead-id": "id", "lead-name": "name", "lead-category": "category", "lead-region": "region",
-    "lead-city": "city", "lead-products": "products", "lead-address": "address", "lead-phone": "phone",
-    "lead-contact": "contact", "lead-source": "sourceUrl", "lead-installment": "installment",
-    "lead-installment-details": "installmentDetails", "lead-status": "status", "lead-commission": "commission",
-    "lead-sharia": "sharia", "lead-notes": "notes"
+    "lead-seller-type": "sellerType", "lead-city": "city", "lead-products": "products",
+    "lead-address": "address", "lead-phone": "phone", "lead-contact": "contact", "lead-social": "social",
+    "lead-source": "sourceUrl", "lead-installment": "installment", "lead-installment-details": "installmentDetails",
+    "lead-status": "status", "lead-commission": "commission", "lead-sharia": "sharia", "lead-notes": "notes"
   };
   Object.entries(mapping).forEach(([id, key]) => {
     const field = $("#" + id);
@@ -176,6 +426,8 @@ function closeModal() {
   $("#lead-modal").setAttribute("aria-hidden", "true");
   $("#lead-form").reset();
   state.editingId = null;
+  state.pendingSourceName = "";
+  state.pendingSourceId = "";
 }
 function saveLead(event) {
   event.preventDefault();
@@ -184,13 +436,16 @@ function saveLead(event) {
     name: $("#lead-name").value.trim(),
     category: $("#lead-category").value.trim(),
     region: $("#lead-region").value,
+    sellerType: $("#lead-seller-type").value,
     city: $("#lead-city").value.trim(),
     products: $("#lead-products").value.trim(),
     address: $("#lead-address").value.trim(),
     phone: $("#lead-phone").value.trim(),
     contact: $("#lead-contact").value.trim(),
+    social: $("#lead-social").value.trim(),
     sourceUrl: $("#lead-source").value.trim(),
-    sourceName: "Добавлено вручную",
+    sourceName: state.pendingSourceName || (state.editingId ? state.leads.find((x) => x.id === state.editingId)?.sourceName : "") || "Добавлено вручную",
+    sourceId: state.pendingSourceId || (state.editingId ? state.leads.find((x) => x.id === state.editingId)?.sourceId : "") || "",
     installment: $("#lead-installment").value,
     installmentDetails: $("#lead-installment-details").value.trim(),
     status: $("#lead-status").value,
@@ -200,7 +455,13 @@ function saveLead(event) {
     createdAt: state.editingId ? (state.leads.find((x) => x.id === state.editingId)?.createdAt || new Date().toISOString().slice(0,10)) : new Date().toISOString().slice(0,10)
   };
   if (!safeUrl(lead.sourceUrl)) {
-    toast("Добавь корректную ссылку на источник.");
+    toast("Добавь корректную ссылку на исходное объявление или страницу.");
+    return;
+  }
+  const duplicate = leadDuplicate(lead);
+  if (duplicate && duplicate.id !== state.editingId) {
+    toast("Похоже, этот продавец уже есть в базе: " + duplicate.name);
+    openModal(duplicate);
     return;
   }
   if (state.editingId) {
@@ -226,46 +487,85 @@ function deleteLead(id) {
 function parsePaste() {
   const text = $("#paste-text").value.trim();
   if (!text) {
-    toast("Сначала вставь текст объявления или страницы.");
+    toast("Сначала вставь текст объявления или открытой страницы.");
     return;
   }
   const lines = text.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
   const links = text.match(/https?:\/\/[^\s<>"']+/gi) || [];
   const phoneMatch = text.match(/(?:\+7|8)[\s(.-]*\d{3}[\s).-]*\d{3}[\s.-]*\d{2}[\s.-]*\d{2}/);
   const priceMatch = text.match(/(?:\d[\d\s]{2,})\s?(?:₽|руб(?:\.|лей)?)/i);
-  const cityCandidates = ["Назрань","Магас","Сунжа","Карабулак","Малгобек","Грозный","Гудермес","Аргун","Шали","Урус-Мартан","Махачкала","Хасавюрт","Каспийск","Дербент","Буйнакск","Кизляр"];
+  const cityCandidates = Object.values(REGION_CITIES).flat();
   const city = cityCandidates.find((name) => text.toLowerCase().includes(name.toLowerCase())) || "";
   const detectedInstallment = /рассрочк|оплата частями|без банка/i.test(text);
   const productCategory = CATEGORIES.find((category) => text.toLowerCase().includes(category.toLowerCase()));
-  const title = lines[0].slice(0, 90);
+  const title = lines[0].slice(0, 110);
+  const sellerType = sellerTypeFromResult(title, text);
+  const contactHandle = text.match(/(?:instagram\.com\/|inst:\s*|инстаграм\s+|@)([a-z0-9._]{3,30})/i);
   const defaults = {
     name: title,
     category: productCategory || $("#query-product").value.trim() || "",
+    sellerType,
     city,
     phone: phoneMatch ? phoneMatch[0] : "",
-    sourceUrl: links[0] || "",
-    products: lines.slice(1, 4).join(" ").slice(0, 500),
+    sourceUrl: links.find((url) => !/instagram\.com|t\.me|vk\.com/i.test(url)) || "",
+    contact: links.find((url) => /instagram\.com|vk\.com/i.test(url)) || "",
+    social: contactHandle ? "@" + contactHandle[1] : "",
+    products: lines.slice(1, 5).join(" ").slice(0, 700),
     installment: detectedInstallment ? "Заявлена продавцом" : "Не проверено",
-    installmentDetails: detectedInstallment ? "В исходном тексте упоминается рассрочка. Условия и договор не проверены." : "",
-    notes: priceMatch ? "Найденная в тексте цена: " + priceMatch[0] + ". Проверить актуальность." : "Проверь, что телефон и контакт являются публичными деловыми контактами продавца."
+    installmentDetails: detectedInstallment ? "В исходном тексте упоминается рассрочка. Договор, конечная цена и условия не проверены." : "",
+    notes: (priceMatch ? "Найденная в тексте цена: " + priceMatch[0] + ". Проверить актуальность. " : "") +
+      "Перед внешним контактом проверь, что данные публично указаны именно для деловой связи. Не сохраняй лишние персональные сведения."
   };
   let region = "";
+  if (/Ингуш|Назран|Магас|Сунжа|Карабулак|Малгобек|Плиево|Троицк/i.test(text)) region = "Ингушетия";
   if (/Чечен|Грозный|Гудермес|Шали|Аргун|Урус-Мартан/i.test(text)) region = "Чечня";
   if (/Дагестан|Махачкала|Хасавюрт|Каспийск|Дербент|Буйнакск|Кизляр/i.test(text)) region = "Дагестан";
   defaults.region = region;
   if (!defaults.sourceUrl) {
-    toast("В тексте не нашёл ссылку. Добавь ссылку на объявление вручную.");
+    toast("Не нашёл ссылку на исходное объявление. Добавь её вручную в карточку.");
     openModal(null, defaults);
     return;
   }
+  defaults.sourceName = domainName(defaults.sourceUrl) + " · импорт из текста";
   openModal(null, defaults);
   $("#paste-text").value = "";
+}
+function saveDiscoveryResult(index) {
+  const result = state.discoveryResults[index];
+  if (!result) return;
+  const existing = leadDuplicate({ sourceUrl: result.url, name: result.title, city: "", region: "" });
+  if (existing) {
+    toast("Эта ссылка или продавец уже есть в базе: " + existing.name);
+    openModal(existing);
+    return;
+  }
+  const region = $("#query-region").value === "all" ? "" : $("#query-region").value;
+  const city = $("#query-city").value.trim();
+  openModal(null, {
+    name: result.title,
+    category: $("#query-product").value.trim(),
+    sellerType: sellerTypeFromResult(result.title, result.description),
+    region,
+    city,
+    products: result.description,
+    sourceUrl: result.url,
+    sourceName: domainName(result.url) + " · результат умного поиска",
+    sourceId: domainName(result.url),
+    notes: "Найдено автоматически в публичном веб-поиске. Проверь оригинальную страницу, дату, актуальность объявления, регион и деловой контакт. Сниппет не является подтверждением."
+  });
+}
+function openMessageForLead(id) {
+  const lead = state.leads.find((x) => x.id === id);
+  if (!lead) return;
+  setTab("messages");
+  $("#message-lead").value = lead.id;
+  fillMessageFromLead(lead);
 }
 function exportJson() {
   downloadFile("sever-sellers-backup.json", JSON.stringify(state.leads, null, 2), "application/json;charset=utf-8");
 }
 function exportCsv() {
-  const fields = ["name","category","region","city","products","address","phone","contact","sourceUrl","installment","installmentDetails","status","commission","sharia","notes"];
+  const fields = ["name","sellerType","category","region","city","products","address","phone","contact","social","sourceUrl","sourceName","sourceDate","installment","installmentDetails","status","commission","sharia","notes"];
   const rows = [fields, ...state.leads.map((lead) => fields.map((field) => lead[field] ?? ""))];
   const csv = "\uFEFF" + rows.map((row) => row.map((cell) => '"' + String(cell).replace(/"/g,'""') + '"').join(";")).join("\r\n");
   downloadFile("sever-sellers.csv", csv, "text/csv;charset=utf-8");
@@ -282,72 +582,134 @@ function refresh() {
   renderStats();
   renderRecent();
   renderLeads();
+  renderMessageLeadOptions();
 }
 function setTab(tab) {
   state.activeTab = tab;
   document.querySelectorAll(".page").forEach((el) => el.classList.toggle("active", el.id === "tab-" + tab));
   document.querySelectorAll("[data-tab]").forEach((el) => el.classList.toggle("active", el.dataset.tab === tab));
-  const titles = { overview: "Обзор", search: "Найти продавцов", leads: "База продавцов", sources: "Источники" };
+  const titles = { overview: "Обзор", search: "Найти продавцов", leads: "База продавцов", sources: "Источники", messages: "Сообщения" };
   $("#page-title").textContent = titles[tab] || "Обзор";
   window.scrollTo({ top: 0, behavior: "smooth" });
   if (tab === "leads") renderLeads();
+  if (tab === "messages") renderMessageLeadOptions();
 }
-function escapeCSV(value) { return '"' + String(value ?? "").replace(/"/g,'""') + '"'; }
-
-document.querySelectorAll("[data-tab]").forEach((button) => button.addEventListener("click", () => setTab(button.dataset.tab)));
-document.querySelectorAll("[data-open-tab]").forEach((button) => button.addEventListener("click", () => setTab(button.dataset.openTab)));
-$("#start-search").addEventListener("click", () => setTab("search"));
-$("#add-lead").addEventListener("click", () => openModal());
-$("#generate-search").addEventListener("click", generateSearch);
-$("#query-product").addEventListener("keydown", (event) => { if (event.key === "Enter") generateSearch(); });
-document.querySelectorAll("[data-query]").forEach((button) => button.addEventListener("click", () => {
-  $("#query-product").value = button.dataset.query;
-  generateSearch();
-}));
-$("#parse-paste").addEventListener("click", parsePaste);
-$("#lead-form").addEventListener("submit", saveLead);
-$("#close-modal").addEventListener("click", closeModal);
-$("#cancel-modal").addEventListener("click", closeModal);
-$("#lead-modal").addEventListener("click", (event) => { if (event.target.id === "lead-modal") closeModal(); });
-$("#filter-text").addEventListener("input", renderLeads);
-["filter-region","filter-category","filter-status"].forEach((id) => $("#" + id).addEventListener("change", renderLeads));
-document.addEventListener("click", (event) => {
-  const edit = event.target.closest("[data-edit]");
-  if (edit) {
-    const lead = state.leads.find((x) => x.id === edit.dataset.edit);
-    if (lead) openModal(lead);
+function renderMessageLeadOptions() {
+  const select = $("#message-lead");
+  if (!select) return;
+  const selected = select.value;
+  select.innerHTML = '<option value="">Не выбран — заполнить вручную</option>' + state.leads.map((lead) =>
+    '<option value="' + escapeHtml(lead.id) + '">' + escapeHtml(lead.name + " · " + (lead.city || lead.region || "регион не указан")) + '</option>'
+  ).join("");
+  if (state.leads.some((lead) => lead.id === selected)) select.value = selected;
+}
+function messageContext() {
+  return {
+    name: $("#message-name").value.trim(),
+    product: $("#message-product").value.trim(),
+    source: $("#message-source").value.trim(),
+    region: $("#message-region").value.trim()
+  };
+}
+function generateMessage(force = false) {
+  if (state.messageManuallyEdited && !force) return;
+  const template = MESSAGE_TEMPLATES[$("#message-template").value] || MESSAGE_TEMPLATES.intro;
+  $("#message-preview").value = template(messageContext());
+}
+function fillMessageFromLead(lead) {
+  $("#message-name").value = lead.name || "";
+  $("#message-product").value = lead.products || lead.category || "";
+  $("#message-source").value = (lead.sourceName || domainName(lead.sourceUrl || "")) + (lead.sourceDate ? ", " + lead.sourceDate : "");
+  $("#message-region").value = [lead.city, lead.region].filter(Boolean).join(", ");
+  $("#message-target").value = lead.phone || lead.social || lead.contact || "";
+  state.messageManuallyEdited = false;
+  generateMessage(true);
+  const channel = $("#message-channel").value;
+  if (lead.phone && channel === "whatsapp") $("#message-channel").value = "whatsapp";
+  else if (lead.social || lead.contact) {
+    if (/instagram\.com/i.test(lead.contact || "") || /instagram/i.test(lead.social || "")) $("#message-channel").value = "instagram";
+    else if (/t\.me|telegram/i.test(lead.contact || "")) $("#message-channel").value = "telegram";
+    else if (/vk\.com/i.test(lead.contact || "")) $("#message-channel").value = "vk";
   }
-  const del = event.target.closest("[data-delete]");
-  if (del) deleteLead(del.dataset.delete);
-  const category = event.target.closest("[data-category-search]");
-  if (category) {
-    $("#query-product").value = category.dataset.categorySearch;
-    setTab("search");
-    generateSearch();
-  }
-});
-$("#export-csv").addEventListener("click", exportCsv);
-$("#export-json").addEventListener("click", exportJson);
-$("#export-quick").addEventListener("click", exportJson);
-$("#import-button").addEventListener("click", () => $("#import-json").click());
-$("#import-json").addEventListener("change", async (event) => {
-  const file = event.target.files?.[0];
-  if (!file) return;
+  $("#message-help").textContent = "Проверь получателя. Текст сообщения можно отредактировать перед открытием чата.";
+}
+async function copyText(text) {
   try {
-    const parsed = JSON.parse(await file.text());
-    if (!Array.isArray(parsed) || parsed.some((item) => !item || typeof item !== "object" || typeof item.name !== "string" || typeof item.id !== "string")) {
-      throw new Error("Неверный формат резервной копии");
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand("copy");
+    area.remove();
+    return ok;
+  }
+}
+function parseSocialTarget(value) {
+  const trimmed = value.trim();
+  const url = safeUrl(trimmed);
+  if (url) return { url, handle: new URL(url).pathname.split("/").filter(Boolean)[0] || "" };
+  return { url: "", handle: trimmed.replace(/^@/, "").replace(/^https?:\/\//, "").split(/[/?\s]/)[0] };
+}
+function buildContactLink(channel, target, text) {
+  const trimmed = target.trim();
+  const encoded = encodeURIComponent(text);
+  if (channel === "whatsapp") {
+    const phone = normalizedPhone(trimmed);
+    return phone ? { url: "https://wa.me/" + phone + "?text=" + encoded, behavior: "prefill" } : { url: "", behavior: "copy" };
+  }
+  if (channel === "telegram") {
+    const digits = normalizedPhone(trimmed);
+    if (digits) return { url: "https://t.me/+" + digits + "?text=" + encoded, behavior: "prefill" };
+    const social = parseSocialTarget(trimmed);
+    if (social.handle && !social.handle.includes(".")) return { url: "https://t.me/" + social.handle + "?text=" + encoded, behavior: "prefill" };
+    return social.url && /t\.me/i.test(social.url) ? { url: social.url, behavior: "copy" } : { url: "", behavior: "copy" };
+  }
+  if (channel === "instagram") {
+    const social = parseSocialTarget(trimmed);
+    let username = social.handle;
+    if (social.url && /instagram\.com/i.test(social.url) || (!social.url && username)) {
+      username = username.replace(/^@/, "");
+      return username ? { url: "https://ig.me/m/" + username, behavior: "copy" } : { url: "", behavior: "copy" };
     }
-    if (!confirm("Заменить текущую базу данными из файла?")) return;
-    state.leads = parsed;
-    save(); refresh(); toast("База восстановлена из резервной копии.");
-  } catch (error) {
-    toast("Не удалось импортировать JSON: " + error.message);
-  } finally { event.target.value = ""; }
-});
-document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeModal(); });
-
-state.leads = safeLoad();
-renderDirectorySources();
-refresh();
-if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+    return social.url ? { url: social.url, behavior: "copy" } : { url: "", behavior: "copy" };
+  }
+  if (channel === "vk") {
+    const social = parseSocialTarget(trimmed);
+    if (social.url && /vk\.com/i.test(social.url)) return { url: social.url, behavior: "copy" };
+    if (social.handle && !social.handle.includes(".")) return { url: "https://vk.com/" + social.handle, behavior: "copy" };
+  }
+  return { url: "", behavior: "copy" };
+}
+async function openContact() {
+  const text = $("#message-preview").value.trim();
+  const channel = $("#message-channel").value;
+  const target = $("#message-target").value.trim();
+  if (!text) {
+    toast("Сначала подготовь текст сообщения.");
+    return;
+  }
+  await copyText(text);
+  if (channel === "copy") {
+    toast("Текст скопирован.");
+    return;
+  }
+  const link = buildContactLink(channel, target, text);
+  if (!link.url) {
+    $("#message-help").textContent = "Контакт не распознан. Текст уже скопирован: открой профиль или чат вручную и вставь его.";
+    toast("Текст скопирован. Добавь корректный контакт продавца.");
+    return;
+  }
+  window.open(link.url, "_blank", "noopener");
+  if (link.behavior === "prefill") {
+    $("#message-help").textContent = "Чат открыт с черновиком. Проверь адресата и вручную нажми «Отправить».";
+    toast("Чат открыт. Сообщение не отправлено автоматически.");
+  } else {
+    $("#message-help").textContent = "Профиль/чат открыт. Текст скопирован — вставь его вручную. Instagram и VK не получают текст через эту ссылку.";
+    toast("Профиль открыт, текст скопирован.");
+  }
+}
