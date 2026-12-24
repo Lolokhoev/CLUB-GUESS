@@ -115,13 +115,15 @@ function leadDuplicate(candidate) {
 }
 function renderStats() {
   const total = state.leads.length;
-  const check = state.leads.filter((x) => x.status === "Найден" || x.installment === "Не проверено").length;
-  const contact = state.leads.filter((x) => ["Связался", "Переговоры"].includes(x.status)).length;
+  const fresh = state.leads.filter((x) => activityInfo(x.lastActivityDate || x.listingDate || x.sourceDate).state === "fresh").length;
+  const stale = state.leads.filter((x) => activityInfo(x.lastActivityDate || x.listingDate || x.sourceDate).state === "stale").length;
+  const unknown = state.leads.filter((x) => activityInfo(x.lastActivityDate || x.listingDate || x.sourceDate).state === "unknown").length;
   const partners = state.leads.filter((x) => x.status === "Партнёр").length;
   $("#stat-total").textContent = total;
-  $("#stat-check").textContent = check;
-  $("#stat-contact").textContent = contact;
+  $("#stat-check").textContent = fresh;
+  $("#stat-contact").textContent = stale;
   $("#stat-partners").textContent = partners;
+  if ($("#stat-unknown")) $("#stat-unknown").textContent = unknown;
   $("#nav-count").textContent = total;
   const counts = ["Ингушетия", "Чечня", "Дагестан"].map((region) => ({
     region, count: state.leads.filter((x) => x.region === region).length
@@ -142,7 +144,7 @@ function renderStats() {
 function renderRecent() {
   const rows = [...state.leads].sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || ""))).slice(0, 6);
   $("#recent-leads").innerHTML = rows.length ? rows.map((lead) =>
-    '<article class="seller-mini-card"><div class="seller-mini-top"><span class="seller-avatar">' + escapeHtml((lead.name || "П").trim().slice(0,1).toUpperCase()) + '</span><span class="status-pill ' + statusClass(lead.status) + '">' + escapeHtml(lead.status) + '</span></div><h3>' + escapeHtml(lead.name) + '</h3><p>' + escapeHtml(lead.category || lead.products || "Товар не указан") + '</p><small>' + escapeHtml(lead.city || "Город не указан") + ' · ' + escapeHtml(lead.region || "Регион не указан") + '</small>' + contactActionLinks(lead) + '<div class="seller-mini-footer"><button data-edit="' + escapeHtml(lead.id) + '">Карточка продавца</button><button data-message-id="' + escapeHtml(lead.id) + '">Написать</button></div></article>'
+    '<article class="seller-mini-card"><div class="seller-mini-top"><span class="seller-avatar">' + escapeHtml((lead.name || "П").trim().slice(0,1).toUpperCase()) + '</span><span class="status-pill ' + statusClass(lead.status) + '">' + escapeHtml(lead.status) + '</span></div><h3>' + escapeHtml(lead.name) + '</h3><p>' + escapeHtml(lead.category || lead.products || "Товар не указан") + '</p><small>' + escapeHtml(lead.city || "Город не указан") + ' · ' + escapeHtml(lead.region || "Регион не указан") + '</small>' + activityMarkup(lead.lastActivityDate || lead.listingDate || lead.sourceDate, lead.activityEvidence || "") + contactActionLinks(lead) + '<div class="seller-mini-footer"><button data-edit="' + escapeHtml(lead.id) + '">Карточка продавца</button><button data-message-id="' + escapeHtml(lead.id) + '">Написать</button></div></article>'
   ).join("") : '<div class="empty-state"><b>Пока нет продавцов</b><small>Запусти поиск по товару.</small></div>';
 }
 function renderDirectorySources() {
@@ -153,16 +155,20 @@ function renderLeads() {
   const region = $("#filter-region").value;
   const category = $("#filter-category").value;
   const status = $("#filter-status").value;
+  const activityFilter = $("#filter-activity")?.value || "";
   const filtered = state.leads.filter((lead) => {
     const haystack = [lead.name, lead.category, lead.region, lead.city, lead.products, lead.address, lead.phone, lead.notes, lead.installmentDetails, lead.sellerType].join(" ").toLowerCase();
+    const activity = activityInfo(lead.lastActivityDate || lead.listingDate || lead.sourceDate);
     return (!q || haystack.includes(q)) && (!region || lead.region === region) &&
-      (!category || lead.category === category) && (!status || lead.status === status);
+      (!category || lead.category === category) && (!status || lead.status === status) &&
+      (!activityFilter || activity.state === activityFilter);
   });
   $("#visible-count").textContent = filtered.length + " из " + state.leads.length + " записей";
   $("#lead-list").innerHTML = filtered.length ? filtered.map((lead) => {
     const source = safeUrl(lead.sourceUrl);
     return '<article class="lead-card">' +
       '<div class="lead-card-head"><div class="lead-title"><h3>' + escapeHtml(lead.name) + '</h3><p>' + escapeHtml(lead.category) + ' · ' + escapeHtml(lead.city || "Город не указан") + ' · ' + escapeHtml(lead.region || "Регион не указан") + '</p></div><span class="status-pill ' + statusClass(lead.status) + '">' + escapeHtml(lead.status) + '</span></div>' +
+      activityMarkup(lead.lastActivityDate || lead.listingDate || lead.sourceDate, lead.activityEvidence || "") +
       '<div class="lead-tags"><span class="lead-tag">' + escapeHtml(lead.sellerType || "Тип не указан") + '</span><span class="lead-tag">Рассрочка: ' + escapeHtml(lead.installment || "Не проверено") + '</span><span class="lead-tag">Шариат: ' + escapeHtml(lead.sharia || "Не проверено") + '</span>' +
       (lead.commission ? '<span class="lead-tag">Комиссия: ' + escapeHtml(lead.commission) + '%</span>' : '<span class="lead-tag">Комиссия не согласована</span>') + '</div>' +
       '<div class="lead-meta"><div><span>ЧТО ПРОДАЮТ</span><b>' + escapeHtml(lead.products || "Нужно уточнить") + '</b></div><div><span>АДРЕС</span><b>' + escapeHtml(lead.address || "Не указан") + '</b></div><div><span>ДЕЛОВОЙ КОНТАКТ</span><b>' + escapeHtml(lead.phone || lead.social || "Не подтверждён") + '</b></div><div><span>ИСТОЧНИК</span><b>' + escapeHtml(lead.sourceName || "Ссылка продавца") + '</b></div></div>' +
@@ -202,6 +208,105 @@ function findPublicSocialUrls(markdown = "") {
   });
   return [...new Set(allowed.map((url) => safeUrl(url)).filter(Boolean))].slice(0, 6);
 }
+
+const RU_MONTHS = { "января":0,"январь":0,"февраля":1,"февраль":1,"марта":2,"март":2,"апреля":3,"апрель":3,"мая":4,"май":4,"июня":5,"июнь":5,"июля":6,"июль":6,"августа":7,"август":7,"сентября":8,"сентябрь":8,"октября":9,"октябрь":9,"ноября":10,"ноябрь":10,"декабря":11,"декабрь":11 };
+const EN_MONTHS = { january:0,february:1,march:2,april:3,may:4,june:5,july:6,august:7,september:8,sept:8,october:9,november:10,december:11,jan:0,feb:1,mar:2,apr:3,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11 };
+function localDateISO(date) {
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+  return local.toISOString().slice(0, 10);
+}
+function parseActivityDate(value) {
+  if (value === null || value === undefined || value === "") return "";
+  if (typeof value === "number") {
+    const ms = value > 1000000000000 ? value : value * 1000;
+    const d = new Date(ms);
+    return Number.isNaN(d.getTime()) ? "" : localDateISO(d);
+  }
+  const raw = String(value).trim();
+  if (!raw) return "";
+  const lower = raw.toLowerCase().replace(/ё/g,"е");
+  const now = new Date();
+  const relative = lower.match(/(сегодня|today|вчера|yesterday|позавчера|(\d+)\s*(минут|мин|час|ч\b|дн|день|дня|дней|недел|нед|месяц|мес|год|лет)|(\d+)\s*(minutes?|mins?|hours?|hrs?|days?|weeks?|months?|years?)\s+ago)/i);
+  if (relative) {
+    let days = 0;
+    if (/вчера|yesterday/.test(lower)) days = 1;
+    else if (/позавчера/.test(lower)) days = 2;
+    else if (relative[2]) {
+      const n = Number(relative[2]), unit = relative[3] || "";
+      if (/час|мин|\bч\b|минут/.test(unit)) days = 0;
+      else if (/нед/.test(unit)) days = n * 7;
+      else if (/месяц|мес/.test(unit)) days = n * 30;
+      else if (/год|лет/.test(unit)) days = n * 365;
+      else days = n;
+    } else if (relative[4]) {
+      const n = Number(relative[4]), unit = relative[5] || "";
+      days = /hour|hr|min/.test(unit) ? 0 : /week/.test(unit) ? n * 7 : /month/.test(unit) ? n * 30 : /year/.test(unit) ? n * 365 : n;
+    }
+    now.setDate(now.getDate() - days);
+    return localDateISO(now);
+  }
+  const iso = raw.match(/\b(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})\b/);
+  if (iso) return iso[1] + "-" + String(iso[2]).padStart(2,"0") + "-" + String(iso[3]).padStart(2,"0");
+  const numeric = raw.match(/\b(\d{1,2})[./-](\d{1,2})[./-](20\d{2})\b/);
+  if (numeric) return numeric[3] + "-" + String(numeric[2]).padStart(2,"0") + "-" + String(numeric[1]).padStart(2,"0");
+  const ru = raw.match(/\b(\d{1,2})\s+(января|январь|февраля|февраль|марта|март|апреля|апрель|мая|май|июня|июнь|июля|июль|августа|август|сентября|сентябрь|октября|октябрь|ноября|ноябрь|декабря|декабрь)\s+(20\d{2})\b/i);
+  if (ru) return ru[3] + "-" + String(RU_MONTHS[ru[2].toLowerCase()]+1).padStart(2,"0") + "-" + String(ru[1]).padStart(2,"0");
+  const en = raw.match(/\b(january|february|march|april|may|june|july|august|september|sept|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|oct|nov|dec)\s+(\d{1,2})(?:,)?\s+(20\d{2})\b/i);
+  if (en) return en[3] + "-" + String(EN_MONTHS[en[1].toLowerCase()]+1).padStart(2,"0") + "-" + String(en[2]).padStart(2,"0");
+  const parsed = Date.parse(raw);
+  if (!Number.isNaN(parsed) && /20\d{2}/.test(raw)) return localDateISO(new Date(parsed));
+  return "";
+}
+function extractActivityFromText(text) {
+  const lines = String(text || "").split(/\r?\n/).map((line) => line.replace(/[*_\x60]/g,"").trim()).filter(Boolean);
+  const label = /(?:опубликован[оа]?|дата публикации|обновлен[оа]?|дата обновления|добавлен[оа]?|размещен[оа]?|последн(?:яя|ей) публикац|дата поста|posted|published|updated|last post|last active|last updated)\s*[:—–-]?\s*(.{1,100})/i;
+  for (const line of lines.slice(0,180)) {
+    const match = line.match(label);
+    if (match) {
+      const date = parseActivityDate(match[1]);
+      if (date) return { date, evidence: line.slice(0,180) };
+    }
+  }
+  for (const line of lines.slice(0,100)) {
+    if (!/\b(?:20\d{2}|\d+\s+(?:дн|days?|weeks?|months?)|сегодня|вчера|today|yesterday|ago)\b/i.test(line)) continue;
+    const date = parseActivityDate(line);
+    if (date) return { date, evidence: line.slice(0,180) };
+  }
+  return { date:"", evidence:"" };
+}
+function activityWindowDays() {
+  const value = $("#activity-window")?.value || "90";
+  return value === "any" ? 0 : Math.max(1, Number(value) || 90);
+}
+function activityInfo(value) {
+  const iso = parseActivityDate(value);
+  if (!iso) return { state:"unknown", date:"", days:null, label:"Дата не найдена" };
+  const date = new Date(iso + "T12:00:00");
+  if (Number.isNaN(date.getTime())) return { state:"unknown", date:"", days:null, label:"Дата не найдена" };
+  const today = new Date(); today.setHours(0,0,0,0);
+  const days = Math.floor((today - new Date(date.getFullYear(),date.getMonth(),date.getDate())) / 86400000);
+  if (days < 0) return { state:"unknown", date:iso, days, label:"Дата требует проверки" };
+  const limit = activityWindowDays() || 90;
+  const formatted = new Intl.DateTimeFormat("ru-RU",{day:"2-digit",month:"short",year:"numeric"}).format(date);
+  return { state:days <= limit ? "fresh" : "stale", date:iso, days, label:(days <= limit ? "Свежая публикация · " : "Старая публикация · ") + formatted, age:days === 0 ? "сегодня" : days === 1 ? "вчера" : days + " дн. назад" };
+}
+function resultActivity(result) {
+  const meta = result?.metadata || result?.meta || {};
+  const candidates = [result?.activityDate,result?.publishedDate,result?.date,result?.published_at,meta?.publishedDate,meta?.datePublished,meta?.publishedTime,meta?.lastModified,meta?.updatedAt,meta?.date];
+  for (const candidate of candidates) {
+    const date = parseActivityDate(candidate);
+    if (date) return { date, evidence:"Дата из метаданных публичной страницы" };
+  }
+  return extractActivityFromText([result?.title || "",result?.description || "",result?.markdown || ""].join("\n"));
+}
+function activityMarkup(value, evidence = "") {
+  const info = activityInfo(value);
+  const icon = info.state === "fresh" ? "🟢" : info.state === "stale" ? "🟠" : "⚪";
+  const label = info.state === "fresh" ? info.label + " · " + info.age : info.state === "stale" ? info.label + " · " + info.age : info.label;
+  return '<div class="activity-block"><span class="activity-pill ' + info.state + '">' + icon + " " + escapeHtml(label) + '</span>' +
+    (evidence ? '<small class="activity-evidence">' + escapeHtml(evidence) + '</small>' : '') + '</div>';
+}
+
 function contactActionLinks(item = {}) {
   const actions = [];
   const added = new Set();
@@ -209,11 +314,13 @@ function contactActionLinks(item = {}) {
     const safe = safeUrl(url);
     if (!safe || added.has(safe)) return;
     added.add(safe);
-    actions.push('<a class="contact-chip ' + type + '" href="' + escapeHtml(safe) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(label) + ' ↗</a>');
+    const icon = /wa\.me|whatsapp/i.test(safe) ? "🟢 " : /t\.me|telegram/i.test(safe) ? "✈️ " : /instagram/i.test(safe) ? "📸 " : /vk\.com/i.test(safe) ? "🔵 " : /avito/i.test(safe) ? "🟠 " : /berkat/i.test(safe) ? "🛍️ " : "↗ ";
+    const channelType = /instagram/i.test(safe) ? "instagram" : /t\.me|telegram/i.test(safe) ? "telegram" : /vk\.com/i.test(safe) ? "vk" : /avito/i.test(safe) ? "avito" : type;
+    actions.push('<a class="contact-chip ' + channelType + '" href="' + escapeHtml(safe) + '" target="_blank" rel="noopener noreferrer">' + icon + escapeHtml(label) + ' ↗</a>');
   };
   const phone = normalizedPhone(item.phone || "");
   if (phone) {
-    actions.push('<a class="contact-chip phone" href="tel:+' + phone + '">Позвонить</a>');
+    actions.push('<a class="contact-chip phone" href="tel:+' + phone + '">📞 Позвонить</a>');
     add("https://wa.me/" + phone, "WhatsApp", "whatsapp");
   }
   const candidates = [...(Array.isArray(item.socialUrls) ? item.socialUrls : []), item.contact || ""];
@@ -262,7 +369,7 @@ function buildSearchTasks(product, geography, sellerType, mode, domains) {
     const tasks = [];
     if (marketDomains.length) tasks.push({ query: product + " продаю продам магазин " + geography, domains: marketDomains, label: "Объявления и маркетплейсы", scrape: true });
     if (marketDomains.length) tasks.push({ query: variants.slice(0, 4).join(" OR ") + " производитель на заказ " + geography, domains: marketDomains, label: "Магазины и производители" });
-    if (socialDomains.length) tasks.push({ query: product + " магазин продавец " + geography, domains: socialDomains, label: "Социальные сети" });
+    if (socialDomains.length) tasks.push({ query: product + " магазин продавец " + geography, domains: socialDomains, label: "Социальные сети", scrape: true });
     return tasks.length ? tasks.slice(0, 4) : [{ query: base, domains, label: "Глубокий поиск" }];
   }
   return [
@@ -358,36 +465,47 @@ function scoreResult(result, product, geography) {
   return score;
 }
 function renderDiscoveryResults() {
-  const rows = state.discoveryResults;
-  $("#search-count").textContent = rows.length + " РЕЗУЛЬТАТОВ";
+  const rawRows = state.discoveryResults;
+  const hideStale = $("#hide-stale-results")?.checked ?? true;
+  const showUnknown = $("#show-unknown-results")?.checked ?? true;
+  const onlyContacts = $("#only-contact-results")?.checked ?? false;
+  const rows = rawRows.map((result,index) => ({ result,index,activity:activityInfo(result.activityDate),phone:extractPublicPhone(result.markdown),social:extractSocialContact(result.markdown) }))
+    .filter((row) => !(hideStale && row.activity.state === "stale"))
+    .filter((row) => showUnknown || row.activity.state !== "unknown")
+    .filter((row) => !onlyContacts || row.phone || row.social.social || row.social.contact || (row.result.socialUrls || []).length);
+  const sort = $("#sort-results")?.value || "relevance";
+  if (sort === "newest") rows.sort((a,b) => (b.activity.date || "").localeCompare(a.activity.date || ""));
+  else if (sort === "contacts") rows.sort((a,b) => Number(Boolean(b.phone || b.social.contact || b.social.social)) - Number(Boolean(a.phone || a.social.contact || a.social.social)) || b.result.score-a.result.score);
+  else rows.sort((a,b) => b.result.score-a.result.score);
+  $("#search-count").textContent = rows.length + " ИЗ " + rawRows.length;
   if (!rows.length) {
-    $("#live-results").innerHTML = '<div class="empty-state"><span>⌕</span><b>Подходящих результатов не найдено</b><small>Измени формулировку, город или включи больше источников.</small></div>';
+    $("#live-results").innerHTML = '<div class="empty-state"><span>⌕</span><b>По текущим настройкам ничего не осталось</b><small>Попробуй увеличить период активности, показать результаты без даты или отключить фильтр контактов.</small></div>';
     return;
   }
-  $("#live-results").innerHTML = rows.map((result, index) => {
+  $("#live-results").innerHTML = rows.map(({result,index,activity,phone,social}) => {
     const domain = domainName(result.url);
     const fullText = [result.title, result.description, result.markdown].join("\n");
     const kind = sellerTypeFromResult(result.title, fullText);
     const inferred = detectRegionAndCity(fullText);
     const region = inferred.region || ($("#query-region").value !== "all" ? $("#query-region").value : "Регион не подтверждён");
-    const phone = extractPublicPhone(result.markdown);
     const address = extractAddress(result.markdown);
-    const social = extractSocialContact(result.markdown);
     const installment = extractInstallment(result.markdown);
+    const socialUrls = result.socialUrls || findPublicSocialUrls(result.markdown);
     const hasDetails = Boolean(result.markdown);
     return '<article class="discovery-card">' +
       '<div class="discovery-top"><span class="discovery-domain">' + escapeHtml(domain) + '</span><span class="status-pill review">' + (hasDetails ? "Страница прочитана" : "Публичный результат") + '</span></div>' +
       '<h3>' + escapeHtml(result.title || "Без заголовка") + '</h3>' +
       '<p>' + escapeHtml(result.description || (hasDetails ? result.markdown.slice(0, 420) : "Сниппет не предоставлен. Открой оригинал и проверь данные.")) + '</p>' +
+      activityMarkup(result.activityDate, result.activityEvidence) +
       '<div class="discovery-meta"><span>' + escapeHtml(kind) + '</span><span>' + escapeHtml(region) + '</span>' +
-      (inferred.city ? '<span>' + escapeHtml(inferred.city) + '</span>' : '') +
-      (phone ? '<span>Телефон: ' + escapeHtml(phone) + '</span>' : '') +
+      (inferred.city ? '<span>📍 ' + escapeHtml(inferred.city) + '</span>' : '') +
+      (phone ? '<span>📞 ' + escapeHtml(phone) + '</span>' : '') +
       (address ? '<span>Адрес: ' + escapeHtml(address) + '</span>' : '') +
-      (installment ? '<span>Упоминается рассрочка</span>' : '') +
+      (installment ? '<span>Рассрочка упоминается продавцом</span>' : '') +
       '</div>' +
-      '<div class="discovery-contacts">' + contactActionLinks({ phone, contact: social.contact, social: social.social, preferredChannel: social.preferredChannel, socialUrls: findPublicSocialUrls(result.markdown), sourceUrl: result.url }) + '</div>' +
+      '<div class="discovery-contacts">' + contactActionLinks({ phone, contact:social.contact, social:social.social, preferredChannel:social.preferredChannel, socialUrls, sourceUrl:result.url }) + '</div>' +
       (installment ? '<p class="extracted-note"><b>Текст о рассрочке:</b> ' + escapeHtml(installment) + '</p>' : '') +
-      '<div class="discovery-actions"><button type="button" data-message-result="' + index + '">Подготовить сообщение</button><button type="button" class="save-result" data-save-result="' + index + '">Добавить в мою базу ＋</button></div>' +
+      '<div class="discovery-actions"><button type="button" data-message-result="' + index + '">✉ Подготовить сообщение</button><button type="button" class="save-result" data-save-result="' + index + '">＋ В мою базу</button></div>' +
       '</article>';
   }).join("");
 }
@@ -427,8 +545,15 @@ function buildFallbackLinks(product, region, city, sourceIds) {
   $("#search-count-links").textContent = cards.length + " ССЫЛОК";
   $("#search-links").innerHTML = cards.map((x) => sourceCard(x, x.desc, x.url)).join("");
 }
-async function runFirecrawlSearch(task, limit, apiKey) {
-  const payload = { query: task.query, limit, sources: ["web"], location: "Russia", tbs: "sbd:1" };
+async function runFirecrawlSearch(task, limit, apiKey, activityDays = 90) {
+  const payload = { query: task.query, limit, sources: ["web"], location: "Russia" };
+  if (activityDays) {
+    const to = localDateISO(new Date());
+    const from = localDateISO(new Date(Date.now() - activityDays * 86400000));
+    payload.date = { from, to };
+  } else {
+    payload.tbs = "sbd:1";
+  }
   if (task.domains?.length) payload.includeDomains = task.domains;
   if (task.scrape) payload.scrapeOptions = { formats: ["markdown", "links"] };
   const headers = { "Content-Type": "application/json" };
@@ -476,6 +601,8 @@ async function generateSearch() {
   const geography = [city, regionText, "Россия"].filter(Boolean).join(" ");
   const mode = state.searchMode;
   const tasks = buildSearchTasks(product, geography, sellerType, mode, domains);
+  const activityDays = activityWindowDays();
+  if ($("#verify-activity")?.checked && mode !== "deep" && tasks.length) tasks[0].scrape = true;
   state.generatedQuery = product + " " + geography;
   state.searchBusy = true;
   $("#generate-search").disabled = true;
@@ -488,7 +615,7 @@ async function generateSearch() {
     const apiKey = localStorage.getItem(FIRECRAWL_KEY) || "";
     const limit = mode === "deep" ? 8 : mode === "quick" ? 8 : 10;
     const batches = await Promise.allSettled(tasks.map((task) =>
-      runFirecrawlSearch(task, task.scrape ? Math.min(limit, 5) : limit, apiKey)
+      runFirecrawlSearch(task, task.scrape ? Math.min(limit, mode === "deep" ? 5 : 3) : limit, apiKey, activityDays)
     ));
     const all = [];
     let failed = 0;
@@ -501,7 +628,9 @@ async function generateSearch() {
           url,
           title: String(result.title || "").slice(0, 240),
           description: String(result.description || result.snippet || "").slice(0, 800),
-          markdown: String(result.markdown || result.content || "").slice(0, 12000)
+          markdown: String(result.markdown || result.content || "").slice(0, 16000),
+          publishedDate: result.publishedDate || result.date || result.published_at || "",
+          metadata: result.metadata || {}
         });
       }
     });
@@ -512,7 +641,10 @@ async function generateSearch() {
       else if (!unique.get(key).markdown && item.markdown) unique.get(key).markdown = item.markdown;
     });
     state.discoveryResults = [...unique.values()]
-      .map((item) => ({ ...item, score: scoreResult(item, product, geography) }))
+      .map((item) => {
+        const activity = resultActivity(item);
+        return { ...item, activityDate: activity.date, activityEvidence: activity.evidence, socialUrls: findPublicSocialUrls(item.markdown), score: scoreResult(item, product, geography) };
+      })
       .sort((a, b) => b.score - a.score)
       .slice(0, 40);
     renderDiscoveryResults();
@@ -542,21 +674,23 @@ function openModal(lead = null, defaults = {}) {
     name: defaults.name || "", category: defaults.category || "", region: defaults.region || "",
     sellerType: defaults.sellerType || "Не определён", city: defaults.city || "",
     products: defaults.products || "", address: defaults.address || "", phone: defaults.phone || "",
-    contact: defaults.contact || "", social: defaults.social || "", preferredChannel: defaults.preferredChannel || "", sourceUrl: defaults.sourceUrl || "",
+    contact: defaults.contact || "", social: defaults.social || "", socialUrls: defaults.socialUrls || [], preferredChannel: defaults.preferredChannel || "", sourceUrl: defaults.sourceUrl || "",
     installment: defaults.installment || "Не проверено", installmentDetails: defaults.installmentDetails || "",
     status: defaults.status || "Найден", commission: "", sharia: "Не проверено", notes: defaults.notes || "",
+    lastActivityDate: defaults.lastActivityDate || defaults.listingDate || "", activityEvidence: defaults.activityEvidence || "",
     sourceDate: defaults.sourceDate || ""
   };
   const mapping = {
     "lead-id": "id", "lead-name": "name", "lead-category": "category", "lead-region": "region",
     "lead-seller-type": "sellerType", "lead-city": "city", "lead-products": "products",
     "lead-address": "address", "lead-phone": "phone", "lead-contact": "contact", "lead-social": "social",
+    "lead-social-links": "socialUrls", "lead-last-activity": "lastActivityDate", "lead-activity-evidence": "activityEvidence",
     "lead-preferred-channel": "preferredChannel", "lead-source": "sourceUrl", "lead-installment": "installment", "lead-installment-details": "installmentDetails",
     "lead-status": "status", "lead-commission": "commission", "lead-sharia": "sharia", "lead-notes": "notes"
   };
   Object.entries(mapping).forEach(([id, key]) => {
     const field = $("#" + id);
-    if (field) field.value = values[key] ?? "";
+    if (field) field.value = key === "socialUrls" ? (Array.isArray(values[key]) ? values[key].join("\n") : values[key] || "") : (key === "lastActivityDate" ? parseActivityDate(values[key] || values.listingDate || values.sourceDate) : (values[key] ?? ""));
   });
   $("#lead-modal").classList.add("open");
   $("#lead-modal").setAttribute("aria-hidden", "false");
@@ -584,6 +718,9 @@ function saveLead(event) {
     phone: $("#lead-phone").value.trim(),
     contact: $("#lead-contact").value.trim(),
     social: $("#lead-social").value.trim(),
+    socialUrls: $("#lead-social-links").value.split(/[\s\n,]+/).map((value) => safeUrl(value.trim())).filter(Boolean),
+    lastActivityDate: $("#lead-last-activity").value,
+    activityEvidence: $("#lead-activity-evidence").value.trim(),
     preferredChannel: $("#lead-preferred-channel").value,
     sourceUrl: $("#lead-source").value.trim(),
     sourceName: state.pendingSourceName || (state.editingId ? state.leads.find((x) => x.id === state.editingId)?.sourceName : "") || "Добавлено вручную",
@@ -639,6 +776,8 @@ function parsePaste() {
   const cityCandidates = Object.values(REGION_CITIES).flat();
   const city = cityCandidates.find((name) => text.toLowerCase().includes(name.toLowerCase())) || "";
   const detectedInstallment = /рассрочк|оплата частями|без банка/i.test(text);
+  const activity = extractActivityFromText(text);
+  const socialUrls = findPublicSocialUrls(text);
   const productCategory = CATEGORIES.find((category) => text.toLowerCase().includes(category.toLowerCase()));
   const title = lines[0].slice(0, 110);
   const sellerType = sellerTypeFromResult(title, text);
@@ -652,6 +791,9 @@ function parsePaste() {
     sourceUrl: links.find((url) => !/instagram\.com|t\.me|vk\.com/i.test(url)) || "",
     contact: links.find((url) => /instagram\.com|vk\.com/i.test(url)) || "",
     social: contactHandle ? "@" + contactHandle[1] : "",
+    socialUrls,
+    lastActivityDate: activity.date,
+    activityEvidence: activity.evidence,
     products: lines.slice(1, 5).join(" ").slice(0, 700),
     installment: detectedInstallment ? "Заявлена продавцом" : "Не проверено",
     installmentDetails: detectedInstallment ? "В исходном тексте упоминается рассрочка. Договор, конечная цена и условия не проверены." : "",
@@ -724,7 +866,10 @@ function saveDiscoveryResult(index) {
     social: social.social,
     preferredChannel: social.preferredChannel,
     sourceUrl: result.url,
-    sourceName: domainName(result.url) + (result.markdown ? " · глубокий поиск и чтение публичной страницы" : " · результат публичного поиска"),
+    socialUrls: result.socialUrls || findPublicSocialUrls(result.markdown),
+    lastActivityDate: result.activityDate || "",
+    activityEvidence: result.activityEvidence || "",
+    sourceName: domainName(result.url) + (result.markdown ? " · чтение публичной страницы" : " · результат публичного поиска"),
     sourceId: domainName(result.url),
     installment: installment ? "Заявлена продавцом" : "Не проверено",
     installmentDetails: installment ? installment + " Автоматически извлечённый текст; договор и фактические условия не проверены." : "",
@@ -744,7 +889,7 @@ function exportJson() {
   downloadFile("sever-sellers-backup.json", JSON.stringify(state.leads, null, 2), "application/json;charset=utf-8");
 }
 function exportCsv() {
-  const fields = ["name","sellerType","category","region","city","products","address","phone","contact","social","sourceUrl","sourceName","sourceDate","installment","installmentDetails","status","commission","sharia","notes"];
+  const fields = ["name","sellerType","category","region","city","products","address","phone","contact","social","socialUrls","lastActivityDate","activityEvidence","sourceUrl","sourceName","sourceDate","installment","installmentDetails","status","commission","sharia","notes"];
   const rows = [fields, ...state.leads.map((lead) => fields.map((field) => lead[field] ?? ""))];
   const csv = "\uFEFF" + rows.map((row) => row.map((cell) => '"' + String(cell).replace(/"/g,'""') + '"').join(";")).join("\r\n");
   downloadFile("sever-sellers.csv", csv, "text/csv;charset=utf-8");
@@ -1001,9 +1146,15 @@ function bindEvents() {
     if (event.target.id === "lead-modal") closeModal();
   });
   $("#filter-text").addEventListener("input", renderLeads);
-  ["filter-region", "filter-category", "filter-status"].forEach((id) =>
+  ["filter-region", "filter-category", "filter-status", "filter-activity"].forEach((id) =>
     $("#" + id).addEventListener("change", renderLeads)
   );
+  ["activity-window","sort-results","hide-stale-results","show-unknown-results","only-contact-results"].forEach((id) => {
+    $("#" + id)?.addEventListener("change", () => {
+      renderDiscoveryResults();
+      renderStats();
+    });
+  });
   document.addEventListener("click", (event) => {
     const edit = event.target.closest("[data-edit]");
     if (edit) {
