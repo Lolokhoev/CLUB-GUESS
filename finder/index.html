@@ -17,27 +17,27 @@
         <span class="brand-mark">С</span>
         <span><b>СЕВЕР</b><small>SELLER FINDER</small></span>
       </a>
-      <div class="sidebar-caption">КАТАЛОГ И КОНТАКТЫ</div>
+      <div class="sidebar-caption">РАБОЧЕЕ ПРОСТРАНСТВО</div>
       <nav class="side-nav">
-        <button class="nav-link active" data-tab="overview"><span>▦</span> Каталог</button>
-        <button class="nav-link" data-tab="search"><span>⌕</span> Поиск продавцов</button>
-        <button class="nav-link" data-tab="leads"><span>▤</span> Мои продавцы <i id="nav-count">0</i></button>
-        <button class="nav-link" data-tab="sources"><span>◎</span> Площадки</button>
-        <button class="nav-link" data-tab="messages"><span>✉</span> Сообщения</button>
+        <button class="nav-link active" data-tab="overview"><span class="nav-ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></span> Обзор</button>
+        <button class="nav-link" data-tab="search"><span class="nav-ic"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></span> Поиск продавцов</button>
+        <button class="nav-link" data-tab="leads"><span class="nav-ic"><svg viewBox="0 0 24 24"><path d="M16 20v-1.6a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V20"/><circle cx="9" cy="7" r="4"/><path d="M20 20v-1.6a4 4 0 0 0-3-3.87M16 3.2a4 4 0 0 1 0 7.6"/></svg></span> Мои продавцы <i id="nav-count">0</i></button>
+        <button class="nav-link" data-tab="sources"><span class="nav-ic"><svg viewBox="0 0 24 24"><path d="M3 9 5 4h14l2 5"/><path d="M4 9v10h16V9"/><path d="M3 9h18"/><path d="M9 19v-6h6v6"/></svg></span> Площадки</button>
+        <button class="nav-link" data-tab="messages"><span class="nav-ic"><svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l-2 2v-6a7.5 7.5 0 1 1 17-3.5Z"/><path d="M8 11h8M8 14h5"/></svg></span> Сообщения</button>
       </nav>
       <div class="sidebar-bottom">
-        <div class="privacy-note"><span>◉</span><div><b>Личная база</b><small>Данные хранятся на этом устройстве</small></div></div>
-        <div class="sidebar-version">СЕВЕР · ПЕРВАЯ ВЕРСИЯ</div>
+        <div class="privacy-note"><span>⌂</span><div><b>Личная база</b><small>Контакты хранятся на этом устройстве</small></div></div>
+        <div class="sidebar-version">СЕВЕР · SELLER INTELLIGENCE</div>
       </div>
     </aside>
 
     <main class="main">
       <header class="topbar">
         <div class="mobile-brand"><span class="brand-mark">С</span><b>СЕВЕР</b></div>
-        <div class="breadcrumbs"><span>РАБОЧЕЕ ПРОСТРАНСТВО</span><b>/</b><strong id="page-title">Обзор</strong></div>
+        <div class="breadcrumbs"><span>SELLER WORKSPACE</span><b>/</b><strong id="page-title">Обзор</strong></div>
         <div class="top-actions">
-          <span class="local-pill"><i></i> МОЯ БАЗА</span>
-          <button class="avatar" id="export-quick" title="Экспорт базы">↥</button>
+          <span class="local-pill"><i></i> ЛИЧНАЯ БАЗА</span>
+          <button class="avatar" id="export-quick" title="Создать резервную копию" aria-label="Экспорт базы"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 18v3h14v-3"/></svg></button>
         </div>
       </header>
 
@@ -51,14 +51,15 @@
         <section class="market-search-hero">
           <div class="market-search-copy"><span>ПОИСК ПО ВСЕМ ПЛОЩАДКАМ</span><h2>Что ищем сегодня?</h2><p>Авито, Berkat, VK, Telegram, Instagram и другие открытые источники.</p></div>
           <div class="market-search-control"><input id="quick-query" type="search" placeholder="Например: ворота, iPhone, мебель, одежда…"><button id="quick-search" type="button">Искать <b>→</b></button></div>
-          <div class="market-quick-tags"><button type="button" data-quick-query="мебель на заказ">Мебель</button><button type="button" data-quick-query="телефоны и iPhone">Телефоны</button><button type="button" data-quick-query="одежда оптом">Одежда оптом</button><button type="button" data-quick-query="ворота и двери">Ворота</button><button type="button" data-quick-query="бытовая техника">Техника</button></div>
+          <div class="market-quick-tags"><button type="button" data-quick-query="мебель на заказ">🪑 Мебель</button><button type="button" data-quick-query="телефоны и iPhone">📱 Техника</button><button type="button" data-quick-query="одежда оптом">👕 Одежда оптом</button><button type="button" data-quick-query="ворота и двери">🚪 Ворота</button><button type="button" data-quick-query="бытовая техника">🏠 Для дома</button></div>
         </section>
         <div class="stat-grid">
-          <article class="stat-card"><span>ВСЕ ПРОДАВЦЫ</span><strong id="stat-total">0</strong><small>В твоей личной базе</small></article>
-          <article class="stat-card"><span>НУЖНО ПРОВЕРИТЬ</span><strong id="stat-check">0</strong><small>Нет подтверждения от продавца</small></article>
-          <article class="stat-card"><span>НА СВЯЗИ</span><strong id="stat-contact">0</strong><small>Написал или ведёшь переговоры</small></article>
+          <article class="stat-card"><span>ВСЕ ПРОДАВЦЫ</span><strong id="stat-total">0</strong><small>В личной базе</small></article>
+          <article class="stat-card fresh-stat"><span>СВЕЖАЯ АКТИВНОСТЬ</span><strong id="stat-check">0</strong><small>Публикации за 90 дней</small></article>
+          <article class="stat-card stale-stat"><span>ДАВНО НЕ ОБНОВЛЯЛИСЬ</span><strong id="stat-contact">0</strong><small>Есть старая дата публикации</small></article>
           <article class="stat-card accent"><span>ПАРТНЁРЫ</span><strong id="stat-partners">0</strong><small>Есть договорённость</small></article>
         </div>
+        <div class="freshness-summary"><span class="freshness-dot unknown"></span><span>Без даты активности: <b id="stat-unknown">0</b></span><span class="freshness-summary-separator">·</span><span>Дата не найдена — нужна ручная проверка.</span></div>
 
         <div class="overview-grid">
           <section class="panel region-panel">
@@ -79,7 +80,7 @@
         </section>
 
         <section class="notice-strip">
-          <span>i</span><div><b>Как работает поиск</b><p>Сервис открывает релевантные страницы каталогов, карт и поисковых систем. Ты проверяешь продавца, сохраняешь подтверждённые деловые сведения и ведёшь переговоры. Он не собирает запрещённым способом личные данные и закрытые публикации.</p></div>
+          <span>i</span><div><b>Как работает поиск</b><p>Сервис открывает релевантные страницы объявлений, страниц магазинов и публичных профилей. Ты проверяешь продавца, сохраняешь подтверждённые деловые сведения и ведёшь переговоры. Он не собирает запрещённым способом личные данные и закрытые публикации.</p></div>
         </section>
       </section>
 
@@ -96,7 +97,7 @@
           </div>
           <div class="popular-queries">
             <span>БЫСТРЫЕ ТЕМЫ</span>
-            <button data-query="ворота и двери">Ворота и двери</button><button data-query="телефоны и электроника">Телефоны</button><button data-query="одежда и обувь">Одежда и обувь</button><button data-query="мебель">Мебель</button><button data-query="стройматериалы">Стройматериалы</button><button data-query="бытовая техника">Бытовая техника</button>
+            <button data-query="ворота и двери">🚪 Ворота и двери</button><button data-query="телефоны и электроника">📱 Телефоны</button><button data-query="одежда и обувь">👟 Одежда и обувь</button><button data-query="мебель">🪑 Мебель</button><button data-query="стройматериалы">🧱 Стройматериалы</button><button data-query="бытовая техника">🏠 Бытовая техника</button>
           </div>
           <div class="search-mode-area">
             <div class="mode-heading"><span>РЕЖИМ ПОИСКА</span><small>Выбери глубину поиска</small></div>
@@ -108,14 +109,26 @@
             <div class="mode-description" id="mode-description">Умный: ищет предложения, магазины и изготовителей по выбранным источникам.</div>
             <div class="source-filter-heading"><span>ИСТОЧНИКИ</span><button type="button" class="text-action" id="select-all-sources">Выбрать все</button></div>
             <div class="source-filter-grid" id="search-source-filters">
-              <label><input type="checkbox" data-search-source="avito" checked><span>Авито</span></label>
-              <label><input type="checkbox" data-search-source="berkat" checked><span>Беркат</span></label>
-              <label><input type="checkbox" data-search-source="vk" checked><span>ВКонтакте</span></label>
-              <label><input type="checkbox" data-search-source="telegram" checked><span>Telegram</span></label>
-              <label><input type="checkbox" data-search-source="instagram" checked><span>Instagram</span></label>
-              <label><input type="checkbox" data-search-source="other" checked><span>Другие каталоги</span></label>
-              <label><input type="checkbox" data-search-source="youla" checked><span>Юла</span></label>
+              <label><input type="checkbox" data-search-source="avito" checked><span>🟠 Авито</span></label>
+              <label><input type="checkbox" data-search-source="berkat" checked><span>🛍️ Беркат</span></label>
+              <label><input type="checkbox" data-search-source="vk" checked><span>🔵 ВКонтакте</span></label>
+              <label><input type="checkbox" data-search-source="telegram" checked><span>✈️ Telegram</span></label>
+              <label><input type="checkbox" data-search-source="instagram" checked><span>📸 Instagram</span></label>
+              <label><input type="checkbox" data-search-source="other" checked><span>🌐 Другие каталоги</span></label>
+              <label><input type="checkbox" data-search-source="youla" checked><span>🟣 Юла</span></label>
             </div>
+            <details class="advanced-settings" open>
+              <summary>⚙️ Точность и активность продавцов</summary>
+              <div class="advanced-settings-grid">
+                <label class="field"><span>ПЕРИОД СВЕЖЕСТИ</span><select id="activity-window"><option value="30">Последние 30 дней</option><option value="90" selected>Последние 90 дней</option><option value="180">Последние 180 дней</option><option value="365">Последний год</option><option value="any">Без ограничения</option></select></label>
+                <label class="field"><span>СОРТИРОВКА</span><select id="sort-results"><option value="relevance">Сначала наиболее подходящие</option><option value="newest">Сначала свежие публикации</option><option value="contacts">Сначала с контактами</option></select></label>
+                <label class="setting-check"><input id="hide-stale-results" type="checkbox" checked><span><b>Скрывать старые публикации</b><small>Старше выбранного периода</small></span></label>
+                <label class="setting-check"><input id="show-unknown-results" type="checkbox" checked><span><b>Показывать без даты</b><small>Но помечать как непроверенные</small></span></label>
+                <label class="setting-check"><input id="only-contact-results" type="checkbox"><span><b>Только с открытым контактом</b><small>Телефон или ссылка на соцсеть</small></span></label>
+                <label class="setting-check"><input id="verify-activity" type="checkbox" checked><span><b>Проверять содержимое страниц</b><small>Искать дату поста / объявления и соцссылки</small></span></label>
+              </div>
+              <p class="settings-footnote">Показываем только даты, найденные в открытом источнике. Дата индексации поисковика не считается активностью. Закрытые профили и публикации недоступны.</p>
+            </details>
             <details class="api-settings">
               <summary>Настройка бесплатного поиска (необязательно)</summary>
               <div class="api-settings-body">
@@ -129,6 +142,7 @@
 
         <div class="search-results-head"><div><h2>Найденные предложения</h2><p id="query-summary">Нажми «Найти продавцов автоматически».</p></div><span class="result-count" id="search-count">0 РЕЗУЛЬТАТОВ</span></div>
         <div class="discovery-status" id="discovery-status" aria-live="polite">Автопоиск ещё не запускался.</div>
+        <div class="activity-legend"><span class="activity-key fresh">● Свежая публикация</span><span class="activity-key stale">● Старая публикация</span><span class="activity-key unknown">● Дата не подтверждена</span></div>
         <div class="discovered-list" id="live-results">
           <div class="empty-state"><span>⌕</span><b>Здесь появятся найденные объявления и страницы продавцов</b><small>Покажем заголовок, источник, сниппет и ссылку на оригинал.</small></div>
         </div>
@@ -152,6 +166,7 @@
           <label class="field"><span>РЕГИОН</span><select id="filter-region"><option value="">Все регионы</option><option>Ингушетия</option><option>Чечня</option><option>Дагестан</option></select></label>
           <label class="field"><span>КАТЕГОРИЯ</span><select id="filter-category"><option value="">Все категории</option></select></label>
           <label class="field"><span>СТАТУС</span><select id="filter-status"><option value="">Все статусы</option><option>Найден</option><option>Проверен</option><option>Связался</option><option>Переговоры</option><option>Партнёр</option><option>Отказ</option></select></label>
+          <label class="field"><span>АКТИВНОСТЬ</span><select id="filter-activity"><option value="">Любая активность</option><option value="fresh">Свежая публикация</option><option value="stale">Давно не обновлялся</option><option value="unknown">Дата не найдена</option></select></label>
         </div>
         <div class="table-toolbar"><span id="visible-count">0 записей</span><div><button class="small-button" id="export-csv">Экспорт CSV ↥</button><button class="small-button" id="export-json">Резервная копия JSON ↥</button><button class="small-button" id="import-button">Восстановить JSON ↧</button><input id="import-json" type="file" accept=".json,application/json" hidden></div></div>
         <div id="lead-list" class="lead-list"></div>
@@ -205,11 +220,11 @@
   </div>
 
   <nav class="mobile-nav">
-    <button class="active" data-tab="overview"><span>▦</span><small>Каталог</small></button>
+    <button class="active" data-tab="overview"><span>▦</span><small>Обзор</small></button>
     <button data-tab="search"><span>⌕</span><small>Поиск</small></button>
     <button data-tab="leads"><span>▤</span><small>База</small></button>
-    <button data-tab="messages"><span>✉</span><small>Сообщения</small></button>
-    <button data-tab="sources"><span>◎</span><small>Площадки</small></button>
+    <button data-tab="messages"><span>✉</span><small>Связь</small></button>
+    <button data-tab="sources"><span>◎</span><small>Сети</small></button>
   </nav>
 
   <div class="modal-backdrop" id="lead-modal" aria-hidden="true">
@@ -226,8 +241,11 @@
         <label class="field wide"><span>ЧТО ПРОДАЮТ</span><textarea id="lead-products" rows="2" placeholder="Товары, модели, услуги, производство..."></textarea></label>
         <label class="field"><span>АДРЕС</span><input id="lead-address" placeholder="Улица, ТЦ, номер"></label>
         <label class="field"><span>РАБОЧИЙ ТЕЛЕФОН</span><input id="lead-phone" inputmode="tel" placeholder="+7 ..."></label>
-        <label class="field"><span>САЙТ / СОЦСЕТЬ</span><input id="lead-contact" placeholder="Ссылка на страницу или сайт"></label>
-        <label class="field"><span>ПУБЛИЧНЫЙ TELEGRAM / INSTAGRAM / VK</span><input id="lead-social" placeholder="@username или ссылка"></label>
+        <label class="field"><span>ОСНОВНОЙ ПРОФИЛЬ / САЙТ</span><input id="lead-contact" placeholder="Ссылка на сайт или страницу"></label>
+        <label class="field"><span>ОСНОВНОЙ TELEGRAM / INSTAGRAM / VK</span><input id="lead-social" placeholder="@username или ссылка"></label>
+        <label class="field wide"><span>ВСЕ ПУБЛИЧНЫЕ ССЫЛКИ ПРОДАВЦА</span><textarea id="lead-social-links" rows="2" placeholder="Instagram, Telegram, VK, WhatsApp, Avito, Berkat — по одной ссылке на строку"></textarea></label>
+        <label class="field"><span>ДАТА ПОСЛЕДНЕЙ ПУБЛИКАЦИИ / ОБНОВЛЕНИЯ</span><input id="lead-last-activity" type="date"></label>
+        <label class="field"><span>ИСТОЧНИК ДАТЫ</span><input id="lead-activity-evidence" placeholder="Например: пост в Telegram / дата объявления"></label>
         <label class="field"><span>ПРЕДПОЧИТАЕМЫЙ КАНАЛ СВЯЗИ</span><select id="lead-preferred-channel"><option value="">Не указан — уточнить</option><option value="whatsapp">WhatsApp</option><option value="telegram">Telegram</option><option value="instagram">Instagram Direct</option><option value="vk">ВКонтакте</option></select></label>
         <label class="field"><span>ССЫЛКА НА ИСТОЧНИК *</span><input id="lead-source" required type="url" placeholder="https://..."></label>
         <label class="field"><span>РАССРОЧКА</span><select id="lead-installment"><option>Не проверено</option><option>Заявлена продавцом</option><option>Нет</option><option>Есть, условия подтверждены</option></select></label>
