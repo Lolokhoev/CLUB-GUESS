@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f7f2">
+  <meta name="description" content="Личный поиск продавцов и база партнёров по Ингушетии, Чечне и Дагестану.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <title>Север — поиск продавцов</title>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#overview" aria-label="На главную">
+        <span class="brand-mark">С</span>
+        <span><b>СЕВЕР</b><small>SELLER FINDER</small></span>
+      </a>
+      <div class="sidebar-caption">РАБОЧЕЕ ПРОСТРАНСТВО</div>
+      <nav class="side-nav">
+        <button class="nav-link active" data-tab="overview"><span>▦</span> Обзор</button>
+        <button class="nav-link" data-tab="search"><span>⌕</span> Найти продавцов</button>
+        <button class="nav-link" data-tab="leads"><span>▤</span> База продавцов <i id="nav-count">0</i></button>
+        <button class="nav-link" data-tab="sources"><span>◎</span> Источники</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="privacy-note"><span>◉</span><div><b>Личная база</b><small>Данные хранятся на этом устройстве</small></div></div>
+        <div class="sidebar-version">СЕВЕР · ПЕРВАЯ ВЕРСИЯ</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="mobile-brand"><span class="brand-mark">С</span><b>СЕВЕР</b></div>
+        <div class="breadcrumbs"><span>РАБОЧЕЕ ПРОСТРАНСТВО</span><b>/</b><strong id="page-title">Обзор</strong></div>
+        <div class="top-actions">
+          <span class="local-pill"><i></i> ЛОКАЛЬНЫЙ РЕЖИМ</span>
+          <button class="avatar" id="export-quick" title="Экспорт базы">↥</button>
+        </div>
+      </header>
+
+      <section id="tab-overview" class="page active">
+        <div class="page-heading">
+          <div><div class="eyebrow">ПЕРСОНАЛЬНЫЙ ИНСТРУМЕНТ ДЛЯ ПРОДШОПИНГА</div><h1>Поиск продавцов</h1><p>Находи магазины, мастерские, производителей и поставщиков в трёх республиках. Сохраняй контакты и условия сотрудничества.</p></div>
+          <button class="primary-button" id="start-search">＋ Новый поиск</button>
+        </div>
+
+        <div class="stat-grid">
+          <article class="stat-card"><span>ВСЕ ПРОДАВЦЫ</span><strong id="stat-total">0</strong><small>В твоей личной базе</small></article>
+          <article class="stat-card"><span>НУЖНО ПРОВЕРИТЬ</span><strong id="stat-check">0</strong><small>Нет подтверждения от продавца</small></article>
+          <article class="stat-card"><span>НА СВЯЗИ</span><strong id="stat-contact">0</strong><small>Написал или ведёшь переговоры</small></article>
+          <article class="stat-card accent"><span>ПАРТНЁРЫ</span><strong id="stat-partners">0</strong><small>Есть договорённость</small></article>
+        </div>
+
+        <div class="overview-grid">
+          <section class="panel region-panel">
+            <div class="panel-heading"><div><h2>География поиска</h2><p>Три региона в одной базе</p></div><span class="panel-icon">⌖</span></div>
+            <div class="region-list" id="region-stats"></div>
+            <button class="text-action" data-open-tab="search">Начать поиск по региону <b>→</b></button>
+          </section>
+          <section class="panel category-panel">
+            <div class="panel-heading"><div><h2>Категории товаров</h2><p>Ищи любой тип товара или услуги</p></div><span class="panel-icon">▦</span></div>
+            <div class="category-cloud" id="category-cloud"></div>
+            <button class="text-action" data-open-tab="search">Открыть все категории <b>→</b></button>
+          </section>
+        </div>
+
+        <section class="panel recent-panel">
+          <div class="panel-heading"><div><h2>Последние найденные</h2><p>Начальные примеры из открытых бизнес-каталогов и карт. Контакты нужно подтвердить.</p></div><button class="small-button" data-open-tab="leads">Вся база →</button></div>
+          <div id="recent-leads" class="recent-list"></div>
+        </section>
+
+        <section class="notice-strip">
+          <span>i</span><div><b>Как работает поиск</b><p>Сервис открывает релевантные страницы каталогов, карт и поисковых систем. Ты проверяешь продавца, сохраняешь подтверждённые деловые сведения и ведёшь переговоры. Он не собирает запрещённым способом личные данные и закрытые публикации.</p></div>
+        </section>
+      </section>
+
+      <section id="tab-search" class="page">
+        <div class="page-heading compact">
+          <div><div class="eyebrow">ОТКРЫТЫЕ ИСТОЧНИКИ</div><h1>Найти продавцов</h1><p>Укажи регион, город и что именно ищешь. Сервис сформирует поисковые запросы для каталогов, карт и открытых страниц.</p></div>
+        </div>
+        <div class="panel search-panel">
+          <div class="search-fields">
+            <label class="field wide"><span>ЧТО ИЩЕМ?</span><input id="query-product" placeholder="Например: ворота, iPhone, обувь, мебель, одежда..." autocomplete="off"></label>
+            <label class="field"><span>РЕГИОН</span><select id="query-region"><option value="all">Все три региона</option><option value="Ингушетия">Ингушетия</option><option value="Чечня">Чечня</option><option value="Дагестан">Дагестан</option></select></label>
+            <label class="field"><span>ГОРОД / РАЙОН</span><input id="query-city" placeholder="Любой город или село"></label>
+            <label class="field"><span>ТИП ПРОДАВЦА</span><select id="query-type"><option value="любой продавец">Любой продавец</option><option value="магазин">Магазин</option><option value="производитель">Производитель</option><option value="мастерская">Мастерская</option><option value="оптовый поставщик">Оптовый поставщик</option><option value="интернет-магазин">Интернет-магазин</option></select></label>
+          </div>
+          <div class="popular-queries">
+            <span>БЫСТРЫЕ ТЕМЫ</span>
+            <button data-query="ворота и двери">Ворота и двери</button><button data-query="телефоны и электроника">Телефоны</button><button data-query="одежда и обувь">Одежда и обувь</button><button data-query="мебель">Мебель</button><button data-query="стройматериалы">Стройматериалы</button><button data-query="бытовая техника">Бытовая техника</button>
+          </div>
+          <button class="primary-button search-submit" id="generate-search">Сформировать поиск <b>→</b></button>
+        </div>
+
+        <div class="search-results-head"><div><h2>Куда искать</h2><p id="query-summary">Сначала заполни запрос и нажми «Сформировать поиск».</p></div><span class="result-count" id="search-count">0 ИСТОЧНИКОВ</span></div>
+        <div class="source-grid" id="search-links">
+          <div class="empty-state"><span>⌕</span><b>Здесь появятся поисковые ссылки</b><small>Мы подготовим запросы по выбранному товару, городу и региону.</small></div>
+        </div>
+
+        <section class="panel paste-panel">
+          <div class="panel-heading"><div><h2>Быстро сохранить найденное</h2><p>Скопируй описание магазина или объявления из открытого источника и вставь сюда.</p></div><span class="panel-icon">＋</span></div>
+          <textarea id="paste-text" rows="4" placeholder="Название продавца, что продаёт, город, телефон магазина, ссылка на источник..."></textarea>
+          <div class="paste-actions"><small>Текст обработается только в браузере на этом устройстве.</small><button class="secondary-button" id="parse-paste">Разобрать и добавить в базу</button></div>
+        </section>
+      </section>
+
+      <section id="tab-leads" class="page">
+        <div class="page-heading compact">
+          <div><div class="eyebrow">ЛИЧНАЯ CRM-БАЗА</div><h1>Продавцы</h1><p>Все найденные компании, магазины, мастерские и поставщики. Отслеживай проверку и переговоры.</p></div>
+          <button class="primary-button" id="add-lead">＋ Добавить продавца</button>
+        </div>
+        <div class="panel filters-panel">
+          <label class="field search-filter"><span>ПОИСК ПО БАЗЕ</span><input id="filter-text" placeholder="Название, товар, телефон, город..."></label>
+          <label class="field"><span>РЕГИОН</span><select id="filter-region"><option value="">Все регионы</option><option>Ингушетия</option><option>Чечня</option><option>Дагестан</option></select></label>
+          <label class="field"><span>КАТЕГОРИЯ</span><select id="filter-category"><option value="">Все категории</option></select></label>
+          <label class="field"><span>СТАТУС</span><select id="filter-status"><option value="">Все статусы</option><option>Найден</option><option>Проверен</option><option>Связался</option><option>Переговоры</option><option>Партнёр</option><option>Отказ</option></select></label>
+        </div>
+        <div class="table-toolbar"><span id="visible-count">0 записей</span><div><button class="small-button" id="export-csv">Экспорт CSV ↥</button><button class="small-button" id="export-json">Резервная копия JSON ↥</button></div></div>
+        <div id="lead-list" class="lead-list"></div>
+      </section>
+
+      <section id="tab-sources" class="page">
+        <div class="page-heading compact"><div><div class="eyebrow">КАРТА ИСТОЧНИКОВ</div><h1>Где искать</h1><p>Список проверенных отправных точек. Открой каталог, найди продавца, затем сохрани его в личную базу.</p></div></div>
+        <div class="source-grid directory-grid" id="directory-sources"></div>
+        <section class="notice-strip warning"><span>!</span><div><b>Ограничения источников</b><p>Не копируй массово объявления, фотографии, закрытые публикации и личные номера. Учитывай пользовательские соглашения площадок. Для автоматической загрузки понадобятся официальные API или разрешение владельца источника.</p></div></section>
+        <section class="panel source-methods"><h2>Поиск в социальных сетях</h2><p>Сформируй запрос в разделе «Найти продавцов». Там будут отдельные ссылки на индексируемые публичные страницы VK, Telegram, Instagram и другие открытые источники. Содержание и контакты нужно проверить вручную.</p></section>
+      </section>
+    </main>
+  </div>
+
+  <nav class="mobile-nav">
+    <button class="active" data-tab="overview"><span>▦</span><small>Обзор</small></button>
+    <button data-tab="search"><span>⌕</span><small>Поиск</small></button>
+    <button data-tab="leads"><span>▤</span><small>База</small></button>
+    <button data-tab="sources"><span>◎</span><small>Источники</small></button>
+  </nav>
+
+  <div class="modal-backdrop" id="lead-modal" aria-hidden="true">
+    <form class="modal-card" id="lead-form">
+      <div class="modal-heading"><div><span class="eyebrow">КАРТОЧКА ПРОДАВЦА</span><h2 id="modal-title">Новый продавец</h2></div><button type="button" class="close-button" id="close-modal">×</button></div>
+      <input type="hidden" id="lead-id">
+      <div class="form-grid">
+        <label class="field wide"><span>НАЗВАНИЕ МАГАЗИНА / ПРОДАВЦА *</span><input id="lead-name" required placeholder="Название или имя бизнеса"></label>
+        <label class="field"><span>КАТЕГОРИЯ *</span><input id="lead-category" required list="category-options" placeholder="Например: ворота"></label>
+        <datalist id="category-options"><option>Электроника</option><option>Ворота и двери</option><option>Одежда и обувь</option><option>Мебель</option><option>Стройматериалы</option><option>Бытовая техника</option><option>Авто и запчасти</option><option>Товары для дома</option><option>Продукты</option><option>Косметика</option><option>Другое</option></datalist>
+        <label class="field"><span>РЕГИОН</span><select id="lead-region"><option>Ингушетия</option><option>Чечня</option><option>Дагестан</option></select></label>
+        <label class="field"><span>ГОРОД / СЕЛО</span><input id="lead-city" placeholder="Город"></label>
+        <label class="field wide"><span>ЧТО ПРОДАЮТ</span><textarea id="lead-products" rows="2" placeholder="Товары, модели, услуги, производство..."></textarea></label>
+        <label class="field"><span>АДРЕС</span><input id="lead-address" placeholder="Улица, ТЦ, номер"></label>
+        <label class="field"><span>РАБОЧИЙ ТЕЛЕФОН</span><input id="lead-phone" inputmode="tel" placeholder="+7 ..."></label>
+        <label class="field"><span>САЙТ / СОЦСЕТЬ</span><input id="lead-contact" placeholder="Ссылка на страницу или сайт"></label>
+        <label class="field"><span>ССЫЛКА НА ИСТОЧНИК *</span><input id="lead-source" required type="url" placeholder="https://..."></label>
+        <label class="field"><span>РАССРОЧКА</span><select id="lead-installment"><option>Не проверено</option><option>Заявлена продавцом</option><option>Нет</option><option>Есть, условия подтверждены</option></select></label>
+        <label class="field"><span>СТАТУС ПРОВЕРКИ / СВЯЗИ</span><select id="lead-status"><option>Найден</option><option>Проверен</option><option>Связался</option><option>Переговоры</option><option>Партнёр</option><option>Отказ</option></select></label>
+        <label class="field wide"><span>УСЛОВИЯ РАССРОЧКИ / КТО ПРЕДОСТАВЛЯЕТ</span><textarea id="lead-installment-details" rows="2" placeholder="Цена, срок, взнос, итоговая сумма, кредитор/продавец, штрафы и ссылка на договор..."></textarea></label>
+        <label class="field"><span>КОМИССИЯ, %</span><input id="lead-commission" type="number" min="0" max="100" step="0.1" placeholder="Пока не согласована"></label>
+        <label class="field"><span>ШАРИАТСКАЯ ПРОВЕРКА</span><select id="lead-sharia"><option>Не проверено</option><option>Запрошены документы</option><option>Передано специалисту</option><option>Заключение специалиста получено</option></select></label>
+        <label class="field wide"><span>ЗАМЕТКИ</span><textarea id="lead-notes" rows="3" placeholder="Когда проверено, с кем разговаривал, договорённости, что запросить..."></textarea></label>
+      </div>
+      <div class="modal-footer"><button type="button" class="secondary-button" id="cancel-modal">Отмена</button><button type="submit" class="primary-button">Сохранить продавца</button></div>
+    </form>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./data.js"></script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
