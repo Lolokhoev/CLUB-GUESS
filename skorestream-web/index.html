@@ -14,7 +14,7 @@
 <header class="topbar">
  <div class="brand-lockup"><div class="brand-symbol">S<span>.</span></div><div><div class="brand-name">SKORE<span>STREAM</span></div><div class="brand-caption">LEAGUE BROADCAST SUITE</div></div></div>
  <div class="top-status"><i id="statusLed"></i><span id="statusText">СТУДИЯ ГОТОВА</span><em></em><small>PROGRAM</small><b id="programName">LIVE</b></div>
- <div class="top-actions"><span class="version-tag">V0.4.0</span><button class="icon-button" id="introAgain" title="Открыть заставку">✦</button><button class="icon-button" id="fullscreenBtn" title="Полный экран">⛶</button><button class="icon-button" id="installBtn" hidden title="Установить">↓</button></div>
+ <div class="top-actions"><span class="version-tag">V0.5.0</span><button class="icon-button" id="introAgain" title="Открыть заставку">✦</button><button class="icon-button" id="fullscreenBtn" title="Полный экран">⛶</button><button class="icon-button" id="installBtn" hidden title="Установить">↓</button></div>
 </header>
 <main class="studio-layout">
 <section class="stage-column">
@@ -58,9 +58,14 @@
     <div class="identity-box org-box"><div class="identity-head"><b>ЭМБЛЕМА ОРГАНИЗАТОРА</b><span id="orgLogoStatus">OPTIONAL</span></div><div class="org-upload"><div id="orgLogoPreview" class="logo-preview small">S</div><div><input class="file-input" id="orgLogoFile" type="file" accept="image/*"><label for="orgLogoFile" class="upload-button">ЗАГРУЗИТЬ ЛОГОТИП</label><p class="helper">PNG/JPG с прозрачным фоном предпочтительнее.</p></div></div></div>
    </div>
    <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">LINEUPS</span><h2>СОСТАВЫ КОМАНД</h2></div></div>
-    <label class="field-label">СОСТАВ ХОЗЯЕВ<textarea id="homeSquad" rows="5" placeholder="1; Имя Фамилия; Вратарь&#10;4; Имя Фамилия; Защитник&#10;10; Имя Фамилия; Нападающий"></textarea></label>
-    <label class="field-label">СОСТАВ ГОСТЕЙ<textarea id="awaySquad" rows="5" placeholder="1; Имя Фамилия; Вратарь&#10;7; Имя Фамилия; Полузащитник"></textarea></label>
-    <p class="helper">Одна строка — один игрок. Формат: номер; имя; позиция.</p>
+    <label class="field-label">ОСНОВНОЙ СОСТАВ · ХОЗЯЕВА<textarea id="homeSquad" rows="6" placeholder="1; Имя Фамилия; Вратарь&#10;4; Имя Фамилия; Защитник&#10;10; Имя Фамилия; Нападающий"></textarea></label>
+    <label class="field-label">ЗАПАСНЫЕ · ХОЗЯЕВА<textarea id="homeSubs" rows="3" placeholder="12; Имя Фамилия; Вратарь&#10;17; Имя Фамилия; Защитник"></textarea></label>
+    <label class="field-label">ТРЕНЕР · ХОЗЯЕВА<input id="homeCoach" placeholder="Имя Фамилия"></label>
+    <label class="field-label">ОСНОВНОЙ СОСТАВ · ГОСТИ<textarea id="awaySquad" rows="6" placeholder="1; Имя Фамилия; Вратарь&#10;7; Имя Фамилия; Полузащитник&#10;9; Имя Фамилия; Нападающий"></textarea></label>
+    <label class="field-label">ЗАПАСНЫЕ · ГОСТИ<textarea id="awaySubs" rows="3" placeholder="12; Имя Фамилия; Вратарь&#10;18; Имя Фамилия; Полузащитник"></textarea></label>
+    <label class="field-label">ТРЕНЕР · ГОСТИ<input id="awayCoach" placeholder="Имя Фамилия"></label>
+    <p class="helper">Стартовый состав — до 11 игроков. Запасные — до 10. Формат: номер; имя; позиция. Тренер вводится отдельно.</p>
+    <button id="showAllLineups" class="action-button full primary">✦ ПРЕДМАТЧЕВАЯ ЗАСТАВКА · СОСТАВЫ КОМАНД</button>
     <div class="button-row"><button id="showHomeLineup" class="action-button">СОСТАВ ХОЗЯЕВ</button><button id="showAwayLineup" class="action-button">СОСТАВ ГОСТЕЙ</button></div>
    </div>
    <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">OFFICIALS</span><h2>СУДЕЙСКАЯ БРИГАДА</h2></div></div>
@@ -81,7 +86,7 @@
    </div>
    <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">SCENE SELECTOR</span><h2>ЗАСТАВКИ И СЦЕНЫ</h2></div></div>
     <div class="scene-grid">
-     <button id="scenePregame" class="scene-tile"><i>✦</i><b>МАТЧ-ДЕНЬ</b><small>Открывающая заставка</small></button>
+     <button id="scenePregame" class="scene-tile"><i>✦</i><b>СОСТАВЫ КОМАНД</b><small>Предматчевая заставка · обе команды</small></button>
      <button id="sceneHomeIntro" class="scene-tile"><i>◈</i><b>ВЫХОД ХОЗЯЕВ</b><small>Эмблема и команда</small></button>
      <button id="sceneAwayIntro" class="scene-tile"><i>◈</i><b>ВЫХОД ГОСТЕЙ</b><small>Эмблема и команда</small></button>
      <button id="sceneOfficials" class="scene-tile"><i>▤</i><b>СУДЕЙСТВО</b><small>Арбитры матча</small></button>
