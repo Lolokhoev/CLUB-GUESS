@@ -1,8 +1,8 @@
-name: PARKSHIFT + SEVER Web Preview
+name: PARKSHIFT + SEVER + SKORESTREAM Web Preview
 
 on:
   push:
-    branches: [main]
+    branches: [main, skorestream]
   workflow_dispatch:
 
 permissions:
@@ -43,6 +43,10 @@ jobs:
           npm run build
           mkdir -p dist/finder
           cp -R finder/. dist/finder/
+          if [ "${GITHUB_REF_NAME}" = "skorestream" ]; then
+            mkdir -p dist/skorestream
+            cp -R skorestream-web/. dist/skorestream/
+          fi
 
       - name: Check seller finder syntax
         run: |
@@ -68,6 +72,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Deploy PARKSHIFT preview
+      - name: Deploy website
         id: deployment
         uses: actions/deploy-pages@v4
