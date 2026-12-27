@@ -26,6 +26,7 @@ var interior_button: Button
 var volumetric_button: Button
 var texture_button: Button
 var greebles_button: Button
+var displacement_button: Button
 var holiday_button: Button
 var settings_open := false
 
@@ -260,6 +261,8 @@ func _build_settings() -> void:
 	texture_button.pressed.connect(func(): world.call("toggle_procedural_textures"))
 	greebles_button = _make_button(stack, "ДЕТАЛИ ФАСАДОВ: ВКЛ", Vector2.ZERO, Vector2(340.0, 34.0))
 	greebles_button.pressed.connect(func(): world.call("toggle_facade_greebles"))
+	displacement_button = _make_button(stack, "РЕЛЬЕФ ПОВЕРХНОСТЕЙ: ВКЛ", Vector2.ZERO, Vector2(340.0, 34.0))
+	displacement_button.pressed.connect(func(): world.call("toggle_displacement_mode"))
 	holiday_button = _make_button(stack, "НОВОГОДНИЙ ДВОР: ВКЛ", Vector2.ZERO, Vector2(340.0, 34.0))
 	holiday_button.pressed.connect(func(): world.call("toggle_holiday_dressing"))
 
@@ -382,7 +385,7 @@ func toggle_map() -> void:
 		map_view.call("set_full_map", false)
 		map_close_button.visible = false
 
-func refresh_settings(weather: String, graphics: String, sound_enabled: bool, auto_save: bool = true, time_text: String = "", winter: bool = true, blue_hour: bool = true, interiors: bool = true, volume: bool = true, procedural: bool = true, greebles: bool = true, holiday: bool = true) -> void:
+func refresh_settings(weather: String, graphics: String, sound_enabled: bool, auto_save: bool = true, time_text: String = "", winter: bool = true, blue_hour: bool = true, interiors: bool = true, volume: bool = true, procedural: bool = true, greebles: bool = true, displacement: bool = true, holiday: bool = true) -> void:
 	if weather_button:
 		weather_button.text = "ПОГОДА: %s" % weather.to_upper()
 	if graphics_button:
@@ -405,5 +408,7 @@ func refresh_settings(weather: String, graphics: String, sound_enabled: bool, au
 		texture_button.text = "ПРОЦЕДУРНЫЕ ТЕКСТУРЫ: ВКЛ" if procedural else "ПРОЦЕДУРНЫЕ ТЕКСТУРЫ: ВЫКЛ"
 	if greebles_button:
 		greebles_button.text = "ДЕТАЛИ ФАСАДОВ: ВКЛ" if greebles else "ДЕТАЛИ ФАСАДОВ: ВЫКЛ"
+	if displacement_button:
+		displacement_button.text = "РЕЛЬЕФ ПОВЕРХНОСТЕЙ: ВКЛ" if displacement else "РЕЛЬЕФ ПОВЕРХНОСТЕЙ: ВЫКЛ"
 	if holiday_button:
 		holiday_button.text = "НОВОГОДНИЙ ДВОР: ВКЛ" if holiday else "НОВОГОДНИЙ ДВОР: ВЫКЛ"
