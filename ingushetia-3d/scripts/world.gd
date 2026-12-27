@@ -1152,46 +1152,149 @@ func _create_barriers() -> void:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var count := 0
+
 	for barrier in barriers:
 		var points: Array = barrier.get("points", [])
 		if points.size() < 2:
 			continue
 		var barrier_type := str(barrier.get("type", "yes"))
-		var height := 1.0 if barrier_type in ["fence", "hedge", "railing"] else 1.5
-		var thickness := 0.12
-		var colour := Color(0.43, 0.39, 0.30)
-		if barrier_type in ["wall", "retaining_wall"]:
-			height = 1.25
-			thickness = 0.35
-			colour = Color(0.48, 0.46, 0.41)
+		var tags: Dictionary = barrier.get("tags", {})
+		var height_text := str(tags.get("height", "")).to_lower().replace("m", "").strip_edges()
+		var height := clampf(height_text.to_float(), 1.2, 3.2) if height_text.is_valid_float() else 1.8
+		var material_type := str(tags.get("material", ""))
+		var colour := Color(0.35, 0.38, 0.36)
+		if material_type in ["wood", "timber"]:
+			colour = Color(0.38, 0.27, 0.17)
+		elif material_type in ["concrete", "brick", "stone"]:
+			colour = Color(0.49, 0.47, 0.42)
+
 		for index in range(points.size() - 1):
 			var a2 := Vector2(float(points[index][0]), float(points[index][1]))
 			var b2 := Vector2(float(points[index + 1][0]), float(points[index + 1][1]))
-			var direction := (b2 - a2).normalized()
-			if direction.length_squared() < 0.001:
+			var segment := b2 - a2
+			var segment_length := segment.length()
+			if segment_length < 0.2:
 				continue
-			var side := Vector2(-direction.y, direction.x) * thickness * 0.5
-			var a := _ground_point(a2 + side, 0.05)
-			var b := _ground_point(b2 + side, 0.05)
-			var c := _ground_point(b2 + side, height)
-			var d := _ground_point(a2 + side, height)
-			var e := _ground_point(a2 - side, 0.05)
-			var f := _ground_point(b2 - side, 0.05)
-			var g := _ground_point(b2 - side, height)
-			var h := _ground_point(a2 - side, height)
-			_add_triangle(surface, a, b, c, colour)
-			_add_triangle(surface, a, c, d, colour)
-			_add_triangle(surface, f, e, h, colour)
-			_add_triangle(surface, f, h, g, colour)
+
+			if barrier_type == "fence":
+				var direction := segment.normalized()
+				var yaw := atan2(direction.x, direction.y)
+				var pieces := maxi(1, int(ceil(segment_length / 2.6)))
+				for piece in range(pieces + 1):
+					var t := float(piece) / float(pieces)
+					var point := a2.lerp(b2, t)
+					var ground := _terrain_height_at(point.x, point.y)
+					_add_oriented_box(
+						surface,
+						Vector3(point.x, ground + height * 0.5, point.y),
+						Vector3(0.12, height, 0.12),
+						yaw,
+						colour
+					)
+
+				# Two metal rails follow the mapped fence line and terrain slope.
+				for rail_ratio in [0.42, 0.91]:
+					var start_ground := _terrain_height_at(a2.x, a2.y)
+					var end_ground := _terrain_height_at(b2.x, b2.y)
+					var centre := Vector3(
+						(a2.x + b2.x) * 0.5,
+						(start_ground + end_ground) * 0.5 + height * rail_ratio,
+						(a2.y + b2.y) * 0.5
+					)
+					_add_oriented_box(
+						surface,
+						centre,
+						Vector3(segment_length + 0.08, 0.075, 0.075),
+						yaw,
+						colour.lightened(0.08)
+					)
+
+			elif barrier_type in ["wall", "retaining_wall", "hedge", "railing"]:
+				var thickness := 0.14
+				var wall_height := height if barrier_type != "railing" else minf(height, 1.1)
+				var direction := segment.normalized()
+				var yaw := atan2(direction.x, direction.y)
+				var start_ground := _terrain_height_at(a2.x, a2.y)
+				var end_ground := _terrain_height_at(b2.x, b2.y)
+				var centre := Vector3(
+					(a2.x + b2.x) * 0.5,
+					(start_ground + end_ground) * 0.5 + wall_height * 0.5,
+					(a2.y + b2.y) * 0.5
+				)
+				var wall_colour := Color(0.25, 0.35, 0.22) if barrier_type == "hedge" else colour
+				_add_oriented_box(
+					surface,
+					centre,
+					Vector3(segment_length + 0.04, wall_height, thickness),
+					yaw,
+					wall_colour
+				)
+			else:
+				var direction := segment.normalized()
+				var yaw := atan2(direction.x, direction.y)
+				var start_ground := _terrain_height_at(a2.x, a2.y)
+				var end_ground := _terrain_height_at(b2.x, b2.y)
+				var centre := Vector3(
+					(a2.x + b2.x) * 0.5,
+					(start_ground + end_ground) * 0.5 + height * 0.5,
+					(a2.y + b2.y) * 0.5
+				)
+				_add_oriented_box(surface, centre, Vector3(segment_length, height, 0.18), yaw, colour)
 		count += 1
+
 	if count > 0:
 		surface.generate_normals()
+		var mesh := surface.commit()
 		var instance := MeshInstance3D.new()
-		instance.name = "OSM_Barriers_Combined"
-		instance.mesh = surface.commit()
+		instance.name = "OSM_Yard_Fences_And_Walls"
+		instance.mesh = mesh
 		instance.material_override = _vertex_material()
-		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		add_child(instance)
+
+		var body := StaticBody3D.new()
+		body.name = "OSM_Yard_Boundary_Collision"
+		var shape := ConcavePolygonShape3D.new()
+		shape.set_faces(mesh.get_faces())
+		var collision := CollisionShape3D.new()
+		collision.shape = shape
+		body.add_child(collision)
+		add_child(body)
+	print("Mapped yard boundaries rendered: ", count)
+
+func _add_oriented_box(surface: SurfaceTool, centre: Vector3, dimensions: Vector3, yaw: float, colour: Color) -> void:
+	var basis := Basis(Vector3.UP, yaw)
+	var half := dimensions * 0.5
+	var corners := [
+		Vector3(-half.x, -half.y, -half.z),
+		Vector3(half.x, -half.y, -half.z),
+		Vector3(half.x, half.y, -half.z),
+		Vector3(-half.x, half.y, -half.z),
+		Vector3(-half.x, -half.y, half.z),
+		Vector3(half.x, -half.y, half.z),
+		Vector3(half.x, half.y, half.z),
+		Vector3(-half.x, half.y, half.z)
+	]
+	var world_points: Array[Vector3] = []
+	for corner in corners:
+		world_points.append(centre + basis * corner)
+
+	var faces := [
+		[0, 1, 2], [0, 2, 3],
+		[5, 4, 7], [5, 7, 6],
+		[4, 0, 3], [4, 3, 7],
+		[1, 5, 6], [1, 6, 2],
+		[3, 2, 6], [3, 6, 7],
+		[4, 5, 1], [4, 1, 0]
+	]
+	for face in faces:
+		_add_triangle(
+			surface,
+			world_points[face[0]],
+			world_points[face[1]],
+			world_points[face[2]],
+			colour
+		)
 
 func _create_trees() -> void:
 	var trees: Array = map_data.get("trees", [])
