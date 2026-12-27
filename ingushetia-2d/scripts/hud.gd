@@ -169,10 +169,10 @@ func _build_dialogue() -> void:
 	dialogue_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	dialogue_panel.anchor_left = 0.5
 	dialogue_panel.anchor_right = 0.5
-	dialogue_panel.offset_left = -260.0
-	dialogue_panel.offset_top = -142.0
-	dialogue_panel.offset_right = 260.0
-	dialogue_panel.offset_bottom = -18.0
+	dialogue_panel.offset_left = -250.0
+	dialogue_panel.offset_top = -106.0
+	dialogue_panel.offset_right = 250.0
+	dialogue_panel.offset_bottom = -12.0
 	dialogue_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.035, 0.065, 0.06, 0.96)))
 	dialogue_panel.visible = false
 	root.add_child(dialogue_panel)
@@ -210,24 +210,24 @@ func _build_settings() -> void:
 	var title := Label.new()
 	title.text = "НАСТРОЙКИ ИГРЫ"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 19)
+	title.add_theme_font_size_override("font_size", 16)
 	title.add_theme_color_override("font_color", Color(0.97, 0.96, 0.88))
 	stack.add_child(title)
 
 	weather_button = _make_button(stack, "ПОГОДА: ЯСНО", Vector2.ZERO, Vector2(320.0, 34.0))
 	weather_button.pressed.connect(func(): world.call("cycle_weather"))
-	time_button = _make_button(stack, "ВРЕМЯ: ПЕРЕКЛЮЧИТЬ", Vector2.ZERO, Vector2(390.0, 42.0))
+	time_button = _make_button(stack, "ВРЕМЯ: ПЕРЕКЛЮЧИТЬ", Vector2.ZERO, Vector2(320.0, 34.0))
 	time_button.pressed.connect(func(): world.call("cycle_time"))
-	graphics_button = _make_button(stack, "ГРАФИКА: БАЛАНС", Vector2.ZERO, Vector2(390.0, 42.0))
+	graphics_button = _make_button(stack, "ГРАФИКА: БАЛАНС", Vector2.ZERO, Vector2(320.0, 34.0))
 	graphics_button.pressed.connect(func(): world.call("toggle_graphics"))
-	sound_button = _make_button(stack, "ЗВУК: ВКЛ", Vector2.ZERO, Vector2(390.0, 42.0))
+	sound_button = _make_button(stack, "ЗВУК: ВКЛ", Vector2.ZERO, Vector2(320.0, 34.0))
 	sound_button.pressed.connect(func(): world.call("toggle_sound"))
-	auto_save_button = _make_button(stack, "АВТОСОХРАНЕНИЕ: ВКЛ", Vector2.ZERO, Vector2(390.0, 42.0))
+	auto_save_button = _make_button(stack, "АВТОСОХРАНЕНИЕ: ВКЛ", Vector2.ZERO, Vector2(320.0, 34.0))
 	auto_save_button.pressed.connect(func(): world.call("toggle_auto_save"))
 
-	var save_button := _make_button(stack, "СОХРАНИТЬ ИГРУ", Vector2.ZERO, Vector2(390.0, 42.0))
+	var save_button := _make_button(stack, "СОХРАНИТЬ ИГРУ", Vector2.ZERO, Vector2(320.0, 34.0))
 	save_button.pressed.connect(func(): world.call("save_game"))
-	var close := _make_button(stack, "ЗАКРЫТЬ", Vector2.ZERO, Vector2(390.0, 42.0))
+	var close := _make_button(stack, "ЗАКРЫТЬ", Vector2.ZERO, Vector2(320.0, 34.0))
 	close.pressed.connect(toggle_settings)
 
 func _build_inventory() -> void:
