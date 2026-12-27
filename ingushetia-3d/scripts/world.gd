@@ -40,8 +40,8 @@ func _process(delta: float) -> void:
 	var player_position: Vector3 = player.global_position
 	for key in sector_nodes:
 		var sector: Node3D = sector_nodes[key]
-		var sector_position: Vector3 = sector.position + Vector3(250.0, 0.0, 250.0)
-		var active := Vector2(player_position.x, player_position.z).distance_to(Vector2(sector_position.x, sector_position.z)) < 850.0
+		var sector_center: Vector2 = sector.get_meta("center")
+		var active := Vector2(player_position.x, player_position.z).distance_to(sector_center) < 850.0
 		if sector.visible != active:
 			sector.visible = active
 			for child in sector.get_children():
@@ -56,7 +56,8 @@ func _get_sector_node(x: float, z: float) -> Node3D:
 	if not sector_nodes.has(key):
 		var sector := Node3D.new()
 		sector.name = "Sector_%s" % key
-		sector.position = Vector3(float(sector_x) * 500.0, 0.0, float(sector_z) * 500.0)
+		sector.position = Vector3.ZERO
+		sector.set_meta("center", Vector2((float(sector_x) + 0.5) * 500.0, (float(sector_z) + 0.5) * 500.0))
 		sector_nodes[key] = sector
 		add_child(sector)
 	return sector_nodes[key]
