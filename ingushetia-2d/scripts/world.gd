@@ -31,8 +31,15 @@ var villagers: Array[Node2D] = []
 var vehicles: Array[Node2D] = []
 var animals: Array[Node2D] = []
 var occupied_spawn_points: Array[Vector2] = []
-var game_hour := 10.0
-var weather := "Ясно"
+var game_hour := 17.35
+var weather := "Снег"
+var winter_mode := true
+var blue_hour_mode := true
+var interior_mapping := true
+var volumetric_light := true
+var procedural_textures := true
+var facade_greebles := true
+var holiday_dressing := true
 var graphics_quality := "Баланс"
 var sound_enabled := true
 var auto_save := true
@@ -127,6 +134,7 @@ func _create_map_renderer() -> void:
 	renderer.z_index = -20
 	add_child(renderer)
 	renderer.call("configure", map_data, player, villagers, vehicles, animals)
+	renderer.call("set_visual_options", winter_mode, blue_hour_mode, interior_mapping, volumetric_light, procedural_textures, facade_greebles, holiday_dressing)
 
 func _create_world_collisions() -> void:
 	var buildings_body := StaticBody2D.new()
@@ -744,7 +752,7 @@ func _update_hud() -> void:
 	hud.call("update_clock", time_text, weather)
 	hud.call("update_quest", _quest_text())
 	hud.call("update_money", coins)
-	hud.call("refresh_settings", weather, graphics_quality, sound_enabled, auto_save, time_text)
+	hud.call("refresh_settings", weather, graphics_quality, sound_enabled, auto_save, time_text, winter_mode, blue_hour_mode, interior_mapping, volumetric_light, procedural_textures, facade_greebles, holiday_dressing)
 
 func _quest_text() -> String:
 	match quest_stage:
@@ -764,7 +772,13 @@ func _quest_text() -> String:
 
 func cycle_weather() -> void:
 	play_ui_sound()
-	weather = "Дождь" if weather == "Ясно" else "Ясно"
+	match weather:
+		"Снег":
+			weather = "Ясно"
+		"Ясно":
+			weather = "Дождь"
+		_:
+			weather = "Снег" if winter_mode else "Ясно"
 	_update_world_look()
 	_update_hud()
 
@@ -793,13 +807,64 @@ func toggle_auto_save() -> void:
 	auto_save = not auto_save
 	_update_hud()
 
+func toggle_winter_mode() -> void:
+	play_ui_sound()
+	winter_mode = not winter_mode
+	if winter_mode:
+		weather = "Снег"
+	elif weather == "Снег":
+		weather = "Ясно"
+	_update_world_look()
+	_update_hud()
+
+func toggle_blue_hour() -> void:
+	play_ui_sound()
+	blue_hour_mode = not blue_hour_mode
+	_update_world_look()
+	_update_hud()
+
+func toggle_interior_mapping() -> void:
+	play_ui_sound()
+	interior_mapping = not interior_mapping
+	_update_world_look()
+	_update_hud()
+
+func toggle_volumetric_light() -> void:
+	play_ui_sound()
+	volumetric_light = not volumetric_light
+	_update_world_look()
+	_update_hud()
+
+func toggle_procedural_textures() -> void:
+	play_ui_sound()
+	procedural_textures = not procedural_textures
+	_update_world_look()
+	_update_hud()
+
+func toggle_facade_greebles() -> void:
+	play_ui_sound()
+	facade_greebles = not facade_greebles
+	_update_world_look()
+	_update_hud()
+
+func toggle_holiday_dressing() -> void:
+	play_ui_sound()
+	holiday_dressing = not holiday_dressing
+	_update_world_look()
+	_update_hud()
+
 func _update_world_look() -> void:
 	var solar := sin((game_hour - 6.0) / 12.0 * PI)
 	var daylight := clampf((solar + 0.05) / 0.55, 0.18, 1.0)
+	if blue_hour_mode:
+		daylight = minf(daylight, 0.38)
 	if renderer:
 		renderer.call("set_environment", daylight, weather, graphics_quality)
+		renderer.call("set_visual_options", winter_mode, blue_hour_mode, interior_mapping, volumetric_light, procedural_textures, facade_greebles, holiday_dressing)
 	if weather == "Дождь":
-		modulate = Color(0.83, 0.88, 0.92)
+		modulate = Color(0.83, 0.88, 0.96)
+	elif weather == "Снег":
+		modulate = Color(0.90, 0.94, 1.0)
 	else:
 		modulate = Color.WHITE.lerp(Color(0.55, 0.62, 0.78), 1.0 - daylight)
 
@@ -816,6 +881,13 @@ func save_game() -> void:
 	config.set_value("settings", "graphics", graphics_quality)
 	config.set_value("settings", "sound", sound_enabled)
 	config.set_value("settings", "auto_save", auto_save)
+	config.set_value("settings", "winter", winter_mode)
+	config.set_value("settings", "blue_hour", blue_hour_mode)
+	config.set_value("settings", "interiors", interior_mapping)
+	config.set_value("settings", "volumetric_light", volumetric_light)
+	config.set_value("settings", "procedural_textures", procedural_textures)
+	config.set_value("settings", "facade_greebles", facade_greebles)
+	config.set_value("settings", "holiday_dressing", holiday_dressing)
 	var error := config.save("user://novy_redant_2d.cfg")
 	if error == OK:
 		if hud:
@@ -839,11 +911,18 @@ func _load_game() -> void:
 		for value in saved_poi_ids:
 			visited_poi_ids.append(int(value))
 	mission_drive_distance = float(config.get_value("player", "mission_drive_distance", 0.0))
-	game_hour = float(config.get_value("world", "hour", 10.0))
-	weather = str(config.get_value("world", "weather", "Ясно"))
+	game_hour = float(config.get_value("world", "hour", 17.35))
+	weather = str(config.get_value("world", "weather", "Снег"))
 	graphics_quality = str(config.get_value("settings", "graphics", "Баланс"))
 	sound_enabled = bool(config.get_value("settings", "sound", true))
 	auto_save = bool(config.get_value("settings", "auto_save", true))
+	winter_mode = bool(config.get_value("settings", "winter", true))
+	blue_hour_mode = bool(config.get_value("settings", "blue_hour", true))
+	interior_mapping = bool(config.get_value("settings", "interiors", true))
+	volumetric_light = bool(config.get_value("settings", "volumetric_light", true))
+	procedural_textures = bool(config.get_value("settings", "procedural_textures", true))
+	facade_greebles = bool(config.get_value("settings", "facade_greebles", true))
+	holiday_dressing = bool(config.get_value("settings", "holiday_dressing", true))
 
 func toggle_map() -> void:
 	play_ui_sound()
