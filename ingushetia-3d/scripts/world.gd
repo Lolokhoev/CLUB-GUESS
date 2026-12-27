@@ -28,6 +28,7 @@ func _ready() -> void:
 
 	_create_roads()
 	_create_buildings()
+	_create_mosque_landmark()
 	_create_barriers()
 	_create_trees()
 	_create_utility_poles()
@@ -549,6 +550,11 @@ func _append_building_geometry(surface: SurfaceTool, polygon: PackedVector2Array
 	]
 	var wall_colour := _read_osm_color(str(tags.get("building:colour", "")), wall_palette[building_index % wall_palette.size()])
 	var roof_colour := _read_osm_color(str(tags.get("roof:colour", "")), roof_palette[building_index % roof_palette.size()])
+	var is_place_of_worship := str(tags.get("amenity", "")) == "place_of_worship"
+	if is_place_of_worship:
+		wall_colour = _read_osm_color(str(tags.get("building:colour", "")), Color(0.83, 0.82, 0.74))
+		roof_colour = _read_osm_color(str(tags.get("roof:colour", "")), Color(0.13, 0.31, 0.19))
+		roof_height = maxf(roof_height, 1.35)
 	var is_small_outbuilding := building_type in ["garage", "shed", "roof", "hut", "storage_tank"]
 	if is_small_outbuilding:
 		roof_shape = "flat"
@@ -766,6 +772,128 @@ func _polygon_centre(polygon: PackedVector2Array) -> Vector2:
 	for point in polygon:
 		sum += point
 	return sum / float(maxi(polygon.size(), 1))
+
+func _create_mosque_landmark() -> void:
+	# The main mosque is mapped in OSM as way 482541761. Its footprint and
+	# position are real; dome/minaret proportions are reconstructed from a
+	# published local description because OSM does not map these roof details.
+	var mosque_data: Dictionary = {}
+	for building in map_data.get("buildings", []):
+		var tags: Dictionary = building.get("tags", {})
+		if int(building.get("id", 0)) == 482541761 or str(tags.get("name", "")) == "Мечеть":
+			mosque_data = building
+			break
+	if mosque_data.is_empty():
+		return
+
+	var points: Array = mosque_data.get("points", [])
+	if points.size() < 3:
+		return
+	var polygon := PackedVector2Array()
+	for value in points:
+		polygon.append(Vector2(float(value[0]), float(value[1])))
+	var centre := _polygon_centre(polygon)
+	var min_x := INF
+	var max_x := -INF
+	var min_z := INF
+	var max_z := -INF
+	for point in polygon:
+		min_x = minf(min_x, point.x)
+		max_x = maxf(max_x, point.x)
+		min_z = minf(min_z, point.y)
+		max_z = maxf(max_z, point.y)
+
+	var ground_y := _terrain_height_at(centre.x, centre.y)
+	var main_roof_y := ground_y + 4.3
+	var white_material := _simple_material(Color(0.88, 0.87, 0.80))
+	var green_material := _simple_material(Color(0.12, 0.29, 0.18))
+	var dark_material := _simple_material(Color(0.12, 0.15, 0.14))
+
+	# Central white dome, placed over the real mapped worship building.
+	var dome_base := CylinderMesh.new()
+	dome_base.top_radius = 1.75
+	dome_base.bottom_radius = 1.82
+	dome_base.height = 0.20
+	dome_base.radial_segments = 16
+	var dome_base_instance := MeshInstance3D.new()
+	dome_base_instance.mesh = dome_base
+	dome_base_instance.position = Vector3(centre.x, main_roof_y + 0.08, centre.y)
+	dome_base_instance.material_override = green_material
+	add_child(dome_base_instance)
+
+	var dome_mesh := SphereMesh.new()
+	dome_mesh.radius = 1.65
+	dome_mesh.height = 2.55
+	dome_mesh.radial_segments = 16
+	dome_mesh.rings = 8
+	var dome := MeshInstance3D.new()
+	dome.mesh = dome_mesh
+	dome.position = Vector3(centre.x, main_roof_y + 1.28, centre.y)
+	dome.material_override = white_material
+	add_child(dome)
+
+	# Tall minaret on the western side of the mapped footprint.
+	var minaret_x := min_x + 4.0
+	var minaret_z := clampf(centre.y + 1.0, min_z + 4.0, max_z - 4.0)
+	var minaret_ground := _terrain_height_at(minaret_x, minaret_z)
+	var minaret_mesh := CylinderMesh.new()
+	minaret_mesh.top_radius = 0.34
+	minaret_mesh.bottom_radius = 0.57
+	minaret_mesh.height = 9.2
+	minaret_mesh.radial_segments = 10
+	var minaret := MeshInstance3D.new()
+	minaret.mesh = minaret_mesh
+	minaret.position = Vector3(minaret_x, minaret_ground + 4.6, minaret_z)
+	minaret.material_override = white_material
+	minaret.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	add_child(minaret)
+
+	var balcony_mesh := CylinderMesh.new()
+	balcony_mesh.top_radius = 0.69
+	balcony_mesh.bottom_radius = 0.62
+	balcony_mesh.height = 0.22
+	balcony_mesh.radial_segments = 10
+	var balcony := MeshInstance3D.new()
+	balcony.mesh = balcony_mesh
+	balcony.position = Vector3(minaret_x, minaret_ground + 7.25, minaret_z)
+	balcony.material_override = green_material
+	add_child(balcony)
+
+	var minaret_cap := PrismMesh.new()
+	minaret_cap.size = Vector3(0.78, 0.95, 0.78)
+	var cap := MeshInstance3D.new()
+	cap.mesh = minaret_cap
+	cap.position = Vector3(minaret_x, minaret_ground + 9.55, minaret_z)
+	cap.material_override = green_material
+	add_child(cap)
+
+	# A pair of small roof turrets to reflect the published building description.
+	for offset in [Vector2(-3.2, -2.0), Vector2(3.2, -2.0)]:
+		var turret_position := Vector2(centre.x + offset.x, centre.y + offset.y)
+		var turret_ground := _terrain_height_at(turret_position.x, turret_position.y)
+		var turret_base := CylinderMesh.new()
+		turret_base.top_radius = 0.25
+		turret_base.bottom_radius = 0.31
+		turret_base.height = 0.55
+		turret_base.radial_segments = 8
+		var turret := MeshInstance3D.new()
+		turret.mesh = turret_base
+		turret.position = Vector3(turret_position.x, turret_ground + 4.3, turret_position.y)
+		turret.material_override = white_material
+		add_child(turret)
+
+		var cap_mesh := SphereMesh.new()
+		cap_mesh.radius = 0.29
+		cap_mesh.height = 0.52
+		cap_mesh.radial_segments = 8
+		cap_mesh.rings = 4
+		var turret_cap := MeshInstance3D.new()
+		turret_cap.mesh = cap_mesh
+		turret_cap.position = Vector3(turret_position.x, turret_ground + 4.78, turret_position.y)
+		turret_cap.material_override = green_material
+		add_child(turret_cap)
+
+	print("Added a reconstructed mosque landmark on OSM footprint 482541761.")
 
 func _create_barriers() -> void:
 	var barriers: Array = map_data.get("barriers", [])
