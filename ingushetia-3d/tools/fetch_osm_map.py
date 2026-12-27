@@ -19,6 +19,7 @@ QUERY = f"""[out:json][timeout:150];
   relation["building"]({SOUTH},{WEST},{NORTH},{EAST});
   way["barrier"]({SOUTH},{WEST},{NORTH},{EAST});
   way["waterway"]({SOUTH},{WEST},{NORTH},{EAST});
+  way["natural"="tree_row"]({SOUTH},{WEST},{NORTH},{EAST});
   node["highway"="street_lamp"]({SOUTH},{WEST},{NORTH},{EAST});
   node["natural"="tree"]({SOUTH},{WEST},{NORTH},{EAST});
   node["power"~"pole|tower"]({SOUTH},{WEST},{NORTH},{EAST});
@@ -177,7 +178,7 @@ def main():
                 if member.get("type") == "way" and member.get("role") == "outer":
                     relation_outer_ids.add(member.get("ref"))
 
-    roads, buildings, barriers, waterways = [], [], [], []
+    roads, buildings, barriers, waterways, tree_rows = [], [], [], [], []
     street_lights, trees, utility_poles = [], [], []
 
     for element in elements:
@@ -238,6 +239,13 @@ def main():
                         "tags": tags, "points": run
                     })
 
+            if tags.get("natural") == "tree_row":
+                for segment_index, run in enumerate(clip_polyline(raw_points)):
+                    tree_rows.append({
+                        "id": element_id, "segment": segment_index,
+                        "tags": tags, "points": run
+                    })
+
         elif element_type == "relation" and "building" in tags:
             for member_index, member in enumerate(element.get("members", [])):
                 if member.get("type") != "way" or member.get("role") != "outer":
@@ -264,12 +272,12 @@ def main():
             "min_z": round(MIN_Z, 2), "max_z": round(MAX_Z, 2)
         },
         "roads": roads, "buildings": buildings,
-        "barriers": barriers, "waterways": waterways,
+        "barriers": barriers, "waterways": waterways, "tree_rows": tree_rows,
         "street_lights": street_lights, "trees": trees,
         "utility_poles": utility_poles,
         "stats": {
             "road_segments": len(roads), "building_footprints": len(buildings),
-            "barriers": len(barriers), "waterways": len(waterways),
+            "barriers": len(barriers), "waterways": len(waterways), "tree_rows": len(tree_rows),
             "street_lights": len(street_lights), "trees": len(trees),
             "utility_poles": len(utility_poles)
         }
