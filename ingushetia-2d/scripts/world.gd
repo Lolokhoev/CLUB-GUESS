@@ -946,13 +946,30 @@ func _load_game() -> void:
 	var migrated_position := false
 	if saved_position is Vector2:
 		var candidate: Vector2 = saved_position
-		if coordinate_version < 2 and _is_valid_map_position(candidate / 8.0):
-			player.global_position = candidate / 8.0
+		var legacy_candidate: Vector2 = candidate / 8.0
+		var direct_valid := _is_valid_map_position(candidate)
+		var legacy_valid := coordinate_version < 2 and _is_valid_map_position(legacy_candidate)
+		if legacy_valid and not direct_valid:
+			player.global_position = legacy_candidate
 			migrated_position = true
 			print("Migrated legacy x8 save position: ", candidate, " -> ", player.global_position)
-		elif _is_valid_map_position(candidate):
+		elif legacy_valid and direct_valid:
+			var direct_road_distance := _nearest_road_distance(candidate)
+			var legacy_road_distance := _nearest_road_distance(legacy_candidate)
+			if legacy_road_distance + 8.0 < direct_road_distance:
+				player.global_position = legacy_candidate
+				migrated_position = true
+				print("Migrated ambiguous legacy x8 save by road proximity: ", candidate, " -> ", player.global_position)
+			else:
+				player.global_position = candidate
+				print("Accepted valid first-person save without legacy coordinate marker: ", candidate)
+		elif direct_valid:
 			player.global_position = candidate
 			print("Save position accepted in current map coordinates: ", candidate)
+		elif legacy_valid:
+			player.global_position = legacy_candidate
+			migrated_position = true
+			print("Migrated legacy x8 save position: ", candidate, " -> ", player.global_position)
 		else:
 			player.global_position = _find_start_position()
 			migrated_position = true
