@@ -347,6 +347,75 @@ func _create_town() -> void:
 		collision.position = Vector3(building_centre.x, building_base_y + height * 0.5, building_centre.y)
 		collider.add_child(collision)
 		building_sector.add_child(collider)
+		if width >= 5.0 and depth >= 5.0 and width <= 30.0 and depth <= 30.0:
+			_create_yard_details(building_sector, building_centre, width, depth, building_base_y, i)
+
+func _create_yard_details(parent: Node3D, centre: Vector2, width: float, depth: float, ground_y: float, building_index: int) -> void:
+	# Decorative yards are procedural dressing, not surveyed property boundaries.
+	if building_index % 5 == 0:
+		_create_tree(parent, Vector3(centre.x - width * 0.5 - 3.0, _terrain_height_at(centre.x - width * 0.5 - 3.0, centre.y + depth * 0.5 + 2.5), centre.y + depth * 0.5 + 2.5), 0.85 + float(building_index % 3) * 0.12)
+	if building_index % 9 == 0:
+		_create_yard_fence(parent, centre, width, depth, ground_y)
+
+func _create_tree(parent: Node3D, position: Vector3, scale_factor: float) -> void:
+	var tree := Node3D.new()
+	tree.position = position
+	tree.scale = Vector3.ONE * scale_factor
+	var trunk := MeshInstance3D.new()
+	var trunk_mesh := CylinderMesh.new()
+	trunk_mesh.top_radius = 0.16
+	trunk_mesh.bottom_radius = 0.24
+	trunk_mesh.height = 2.3
+	trunk.mesh = trunk_mesh
+	trunk.position.y = 1.15
+	trunk.material_override = _material(Color(0.30, 0.20, 0.12))
+	tree.add_child(trunk)
+	var crown := MeshInstance3D.new()
+	var crown_mesh := SphereMesh.new()
+	crown_mesh.radial_segments = 8
+	crown_mesh.rings = 5
+	crown_mesh.radius = 1.25
+	crown.mesh = crown_mesh
+	crown.position.y = 2.65
+	crown.scale = Vector3(1.0, 1.15, 0.95)
+	crown.material_override = _material(Color(0.20, 0.36, 0.19))
+	tree.add_child(crown)
+	var crown_top := MeshInstance3D.new()
+	var top_mesh := SphereMesh.new()
+	top_mesh.radial_segments = 8
+	top_mesh.rings = 5
+	top_mesh.radius = 0.82
+	crown_top.mesh = top_mesh
+	crown_top.position = Vector3(0.18, 3.35, 0.12)
+	crown_top.material_override = _material(Color(0.27, 0.43, 0.22))
+	tree.add_child(crown_top)
+	parent.add_child(tree)
+
+func _create_yard_fence(parent: Node3D, centre: Vector2, width: float, depth: float, ground_y: float) -> void:
+	var half_w := clampf(width * 0.5 + 4.0, 6.0, 16.0)
+	var half_d := clampf(depth * 0.5 + 4.0, 6.0, 16.0)
+	var fence_color := _material(Color(0.43, 0.39, 0.31))
+	var post_mesh := BoxMesh.new()
+	post_mesh.size = Vector3(0.16, 1.0, 0.16)
+	var rail_mesh := BoxMesh.new()
+	# Rear and side rails; a gap on the road-facing side acts as a simple gate.
+	_add_fence_piece(parent, Vector3(centre.x, ground_y + 0.5, centre.y - half_d), Vector3(half_w * 2.0, 0.12, 0.12), fence_color)
+	_add_fence_piece(parent, Vector3(centre.x - half_w, ground_y + 0.5, centre.y), Vector3(0.12, 1.0, half_d * 2.0), fence_color)
+	_add_fence_piece(parent, Vector3(centre.x + half_w, ground_y + 0.5, centre.y), Vector3(0.12, 1.0, half_d * 2.0), fence_color)
+	_add_fence_piece(parent, Vector3(centre.x - half_w * 0.58, ground_y + 0.5, centre.y + half_d), Vector3(half_w * 0.84, 0.12, 0.12), fence_color)
+	_add_fence_piece(parent, Vector3(centre.x + half_w * 0.58, ground_y + 0.5, centre.y + half_d), Vector3(half_w * 0.84, 0.12, 0.12), fence_color)
+	for x_sign in [-1.0, 1.0]:
+		for z_sign in [-1.0, 1.0]:
+			_add_fence_piece(parent, Vector3(centre.x + x_sign * half_w, ground_y + 0.5, centre.y + z_sign * half_d), Vector3(0.18, 1.0, 0.18), fence_color)
+
+func _add_fence_piece(parent: Node3D, position: Vector3, size: Vector3, material: StandardMaterial3D) -> void:
+	var piece := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	piece.mesh = mesh
+	piece.position = position
+	piece.material_override = material
+	parent.add_child(piece)
 
 func _extruded_footprint(polygon: PackedVector2Array, height: float) -> ArrayMesh:
 	var triangles := Geometry2D.triangulate_polygon(polygon)
