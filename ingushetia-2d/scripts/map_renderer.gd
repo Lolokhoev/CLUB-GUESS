@@ -34,6 +34,7 @@ var building_polygons: Array[PackedVector2Array] = []
 var holiday_billboards: Array[Dictionary] = []
 var holiday_lights: Array[Dictionary] = []
 var holiday_garlands: Array[Dictionary] = []
+var seasonal_state_initialized := false
 
 func configure(data: Dictionary, player_node: Node2D, people: Array, cars: Array, wildlife: Array) -> void:
 	map_data = data
@@ -55,6 +56,7 @@ func set_camera_pitch(value: float) -> void:
 	queue_redraw()
 
 func set_visual_options(winter: bool, blue_hour: bool, interiors: bool, volume: bool, procedural: bool, greebles: bool, displacement: bool, holiday: bool) -> void:
+	var rebuild_seasonal_props := not seasonal_state_initialized or winter_mode != winter or holiday_dressing != holiday
 	winter_mode = winter
 	blue_hour_mode = blue_hour
 	interior_mapping = interiors
@@ -63,7 +65,9 @@ func set_visual_options(winter: bool, blue_hour: bool, interiors: bool, volume: 
 	facade_greebles = greebles
 	displacement_mode = displacement
 	holiday_dressing = holiday
-	_build_holiday_courtyard()
+	if rebuild_seasonal_props:
+		seasonal_state_initialized = true
+		_build_holiday_courtyard()
 	queue_redraw()
 
 func _process(delta: float) -> void:
