@@ -6,6 +6,7 @@ on:
       - feature/ingushetia-3d-prototype
     paths:
       - "ingushetia-3d/**"
+      - "ingushetia-2d/**"
       - ".github/workflows/validate-ingushetia-godot.yml"
   workflow_dispatch:
 
@@ -27,5 +28,9 @@ jobs:
           chmod +x Godot_v4.8-stable_linux.x86_64
       - name: Import project in headless mode
         run: ./Godot_v4.8-stable_linux.x86_64 --headless --editor --path ingushetia-3d --quit
-      - name: Run project headlessly
+      - name: Run 3D project headlessly
         run: timeout 20s ./Godot_v4.8-stable_linux.x86_64 --headless --path ingushetia-3d --quit-after 3
+      - name: Import 2D project in headless mode
+        run: ./Godot_v4.8-stable_linux.x86_64 --headless --editor --path ingushetia-2d --quit
+      - name: Run 2D project headlessly
+        run: timeout 20s ./Godot_v4.8-stable_linux.x86_64 --headless --path ingushetia-2d --quit-after 3
