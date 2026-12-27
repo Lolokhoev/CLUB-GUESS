@@ -74,6 +74,8 @@ func _begin_touch(index: int, point: Vector2) -> void:
 		elif point.distance_to(layout["exit"]) <= 46.0:
 			touch_modes[index] = "exit"
 			world.call("exit_vehicle")
+		elif point.x > viewport_size.x * 0.43 and point.y > 112.0 and point.y < viewport_size.y - 112.0:
+			touch_modes[index] = "look"
 	else:
 		if point.distance_to(layout["run"]) <= 49.0:
 			touch_modes[index] = "run"
