@@ -16,6 +16,8 @@ var sun_light: DirectionalLight3D
 var environment_resource: Environment
 var sky_material: ProceduralSkyMaterial
 var active_street_lights: Array[OmniLight3D] = []
+var location_detail_label: Label
+var hud_refresh_timer := 0.0
 var game_hour := 10.0
 
 func _ready() -> void:
@@ -29,6 +31,8 @@ func _ready() -> void:
 	_create_roads()
 	_create_buildings()
 	_create_mosque_landmark()
+	_create_secondary_mosque_landmark()
+	_create_poi_signs()
 	_create_barriers()
 	_create_trees()
 	_create_utility_poles()
@@ -59,6 +63,10 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_update_day_night(delta)
+	hud_refresh_timer += delta
+	if hud_refresh_timer >= 0.5:
+		hud_refresh_timer = 0.0
+		_update_location_detail()
 	# Keep the player on the mapped terrain if a collision edge is missed.
 	var player := get_node_or_null("Player") as CharacterBody3D
 	if player and player.global_position.y < _terrain_height_at(player.global_position.x, player.global_position.z) - 7.0:
@@ -524,11 +532,60 @@ func _create_buildings() -> void:
 
 	print("Combined real OSM building models: ", building_count)
 
+
+func _append_bus_shelter_geometry(surface: SurfaceTool, polygon: PackedVector2Array) -> bool:
+	if polygon.size() < 3:
+		return false
+	var min_x := INF
+	var max_x := -INF
+	var min_z := INF
+	var max_z := -INF
+	for point in polygon:
+		min_x = minf(min_x, point.x)
+		max_x = maxf(max_x, point.x)
+		min_z = minf(min_z, point.y)
+		max_z = maxf(max_z, point.y)
+	var corners := [
+		Vector2(min_x, min_z),
+		Vector2(max_x, min_z),
+		Vector2(max_x, max_z),
+		Vector2(min_x, max_z)
+	]
+	var height := 2.35
+	var roof_colour := Color(0.22, 0.28, 0.28)
+	var post_colour := Color(0.22, 0.24, 0.23)
+	for corner in corners:
+		var ground := _terrain_height_at(corner.x, corner.y)
+		var offset := 0.10
+		var bottom := Vector3(corner.x, ground + offset, corner.y)
+		var top := Vector3(corner.x, ground + height, corner.y)
+		var side := 0.10
+		var a := Vector3(corner.x - side, bottom.y, corner.y - side)
+		var b := Vector3(corner.x + side, bottom.y, corner.y - side)
+		var c := Vector3(corner.x + side, top.y, corner.y - side)
+		var d := Vector3(corner.x - side, top.y, corner.y - side)
+		_add_triangle(surface, a, b, c, post_colour)
+		_add_triangle(surface, a, c, d, post_colour)
+		# Two perpendicular faces give the post a square section.
+		_add_triangle(surface, b, Vector3(corner.x + side, bottom.y, corner.y + side), Vector3(corner.x + side, top.y, corner.y + side), post_colour)
+		_add_triangle(surface, b, Vector3(corner.x + side, top.y, corner.y + side), c, post_colour)
+
+	var roof_a := Vector3(min_x - 0.22, _terrain_height_at(min_x, min_z) + height, min_z - 0.22)
+	var roof_b := Vector3(max_x + 0.22, _terrain_height_at(max_x, min_z) + height, min_z - 0.22)
+	var roof_c := Vector3(max_x + 0.22, _terrain_height_at(max_x, max_z) + height, max_z + 0.22)
+	var roof_d := Vector3(min_x - 0.22, _terrain_height_at(min_x, max_z) + height, max_z + 0.22)
+	_add_triangle(surface, roof_a, roof_b, roof_c, roof_colour)
+	_add_triangle(surface, roof_a, roof_c, roof_d, roof_colour)
+	return true
+
 func _append_building_geometry(surface: SurfaceTool, polygon: PackedVector2Array, building_type: String, tags: Dictionary, building_index: int) -> bool:
 	var triangles := Geometry2D.triangulate_polygon(polygon)
 	if triangles.size() < 3:
 		return false
 
+	var amenity := str(tags.get("amenity", ""))
+	if amenity == "shelter" and str(tags.get("shelter_type", "")) == "public_transport":
+		return _append_bus_shelter_geometry(surface, polygon)
 	var centre := _polygon_centre(polygon)
 	var base_height := _terrain_height_at(centre.x, centre.y)
 	var total_height := _building_height(building_type, tags)
@@ -550,11 +607,22 @@ func _append_building_geometry(surface: SurfaceTool, polygon: PackedVector2Array
 	]
 	var wall_colour := _read_osm_color(str(tags.get("building:colour", "")), wall_palette[building_index % wall_palette.size()])
 	var roof_colour := _read_osm_color(str(tags.get("roof:colour", "")), roof_palette[building_index % roof_palette.size()])
-	var is_place_of_worship := str(tags.get("amenity", "")) == "place_of_worship"
+	var is_place_of_worship := amenity == "place_of_worship"
 	if is_place_of_worship:
 		wall_colour = _read_osm_color(str(tags.get("building:colour", "")), Color(0.83, 0.82, 0.74))
 		roof_colour = _read_osm_color(str(tags.get("roof:colour", "")), Color(0.13, 0.31, 0.19))
 		roof_height = maxf(roof_height, 1.35)
+	elif amenity == "community_centre":
+		wall_colour = Color(0.77, 0.72, 0.61)
+		roof_colour = Color(0.31, 0.25, 0.21)
+	elif amenity == "fuel":
+		wall_colour = Color(0.76, 0.78, 0.73)
+		roof_colour = Color(0.16, 0.29, 0.34)
+		roof_shape = "flat"
+		roof_height = 0.0
+	elif building_type == "school" or amenity == "school":
+		wall_colour = Color(0.78, 0.74, 0.63)
+		roof_colour = Color(0.32, 0.25, 0.20)
 	var is_small_outbuilding := building_type in ["garage", "shed", "roof", "hut", "storage_tank"]
 	if is_small_outbuilding:
 		roof_shape = "flat"
@@ -894,6 +962,190 @@ func _create_mosque_landmark() -> void:
 		add_child(turret_cap)
 
 	print("Added a reconstructed mosque landmark on OSM footprint 482541761.")
+
+
+func _create_secondary_mosque_landmark() -> void:
+	for building in map_data.get("buildings", []):
+		var tags: Dictionary = building.get("tags", {})
+		if int(building.get("id", 0)) != 1338309504:
+			continue
+		var points: Array = building.get("points", [])
+		if points.size() < 3:
+			continue
+		var polygon := PackedVector2Array()
+		for value in points:
+			polygon.append(Vector2(float(value[0]), float(value[1])))
+		var centre := _polygon_centre(polygon)
+		var min_x := INF
+		var max_x := -INF
+		for point in polygon:
+			min_x = minf(min_x, point.x)
+			max_x = maxf(max_x, point.x)
+		var ground := _terrain_height_at(centre.x, centre.y)
+		var white := _simple_material(Color(0.88, 0.87, 0.80))
+		var green := _simple_material(Color(0.13, 0.30, 0.19))
+		var dome_mesh := SphereMesh.new()
+		dome_mesh.radius = 0.82
+		dome_mesh.height = 1.28
+		dome_mesh.radial_segments = 12
+		dome_mesh.rings = 6
+		var dome := MeshInstance3D.new()
+		dome.mesh = dome_mesh
+		dome.position = Vector3(centre.x, ground + 4.65, centre.y)
+		dome.material_override = white
+		add_child(dome)
+		var minaret := CylinderMesh.new()
+		minaret.top_radius = 0.16
+		minaret.bottom_radius = 0.25
+		minaret.height = 5.2
+		minaret.radial_segments = 8
+		var tower := MeshInstance3D.new()
+		tower.mesh = minaret
+		tower.position = Vector3(min_x + 1.2, ground + 2.6, centre.y)
+		tower.material_override = white
+		add_child(tower)
+		var cap := CylinderMesh.new()
+		cap.top_radius = 0.0
+		cap.bottom_radius = 0.25
+		cap.height = 0.55
+		cap.radial_segments = 8
+		var minaret_cap := MeshInstance3D.new()
+		minaret_cap.mesh = cap
+		minaret_cap.position = Vector3(min_x + 1.2, ground + 5.45, centre.y)
+		minaret_cap.material_override = green
+		add_child(minaret_cap)
+		print("Added a small reconstruction for mosque named M. A. Guliev.")
+		break
+
+func _create_poi_signs() -> void:
+	var pois: Array = map_data.get("pois", [])
+	for poi in pois:
+		var tags: Dictionary = poi.get("tags", {})
+		var poi_type := str(poi.get("type", ""))
+		if poi_type not in ["place_of_worship", "community_centre", "school", "fuel", "shelter", "outpost"]:
+			continue
+		var point: Array = poi.get("point", [])
+		if point.size() < 2:
+			continue
+		var display_name := str(poi.get("name", ""))
+		if display_name.is_empty():
+			match poi_type:
+				"community_centre":
+					display_name = "ДОМ КУЛЬТУРЫ"
+				"school":
+					display_name = "ШКОЛА"
+				"fuel":
+					display_name = "АЗС"
+				"shelter":
+					display_name = "ОСТАНОВКА"
+				"outpost":
+					display_name = "ПУНКТ ВЫДАЧИ"
+				_:
+					continue
+		var x := float(point[0])
+		var z := float(point[1])
+		var y := _terrain_height_at(x, z)
+		_create_world_sign(Vector3(x, y, z), display_name, poi_type)
+
+func _create_world_sign(location: Vector3, display_name: String, sign_type: String) -> void:
+	var post_mesh := CylinderMesh.new()
+	post_mesh.top_radius = 0.045
+	post_mesh.bottom_radius = 0.065
+	post_mesh.height = 1.8
+	post_mesh.radial_segments = 6
+	var post := MeshInstance3D.new()
+	post.mesh = post_mesh
+	post.position = location + Vector3(0.0, 0.9, 0.0)
+	post.material_override = _simple_material(Color(0.25, 0.28, 0.26))
+	add_child(post)
+
+	var plate_mesh := BoxMesh.new()
+	plate_mesh.size = Vector3(0.95, 0.43, 0.09)
+	var plate := MeshInstance3D.new()
+	plate.mesh = plate_mesh
+	plate.position = location + Vector3(0.0, 1.83, 0.0)
+	var plate_material := _simple_material(Color(0.12, 0.20, 0.18))
+	if sign_type == "place_of_worship":
+		plate_material = _simple_material(Color(0.12, 0.28, 0.17))
+	plate.material_override = plate_material
+	add_child(plate)
+
+	var label := Label3D.new()
+	label.text = display_name
+	label.position = location + Vector3(0.0, 2.35, 0.0)
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.font_size = 24
+	label.pixel_size = 0.006
+	label.modulate = Color(0.95, 0.97, 0.90)
+	label.outline_size = 5
+	label.outline_modulate = Color(0.04, 0.06, 0.05, 0.92)
+	label.no_depth_test = false
+	add_child(label)
+
+func _nearest_road_info(position: Vector2) -> Dictionary:
+	var best_distance := INF
+	var best_name := ""
+	var best_type := ""
+	for road in map_data.get("roads", []):
+		var points: Array = road.get("points", [])
+		for index in range(points.size() - 1):
+			var a := Vector2(float(points[index][0]), float(points[index][1]))
+			var b := Vector2(float(points[index + 1][0]), float(points[index + 1][1]))
+			var segment := b - a
+			if segment.length_squared() < 0.1:
+				continue
+			var t := clampf((position - a).dot(segment) / segment.length_squared(), 0.0, 1.0)
+			var nearest := a + segment * t
+			var distance := position.distance_to(nearest)
+			if distance < best_distance:
+				best_distance = distance
+				best_name = str(road.get("name", ""))
+				best_type = str(road.get("type", ""))
+	return {"name": best_name, "distance": best_distance, "type": best_type}
+
+func _nearest_poi_info(position: Vector2) -> Dictionary:
+	var best_distance := INF
+	var best_name := ""
+	for poi in map_data.get("pois", []):
+		var point: Array = poi.get("point", [])
+		if point.size() < 2:
+			continue
+		var poi_position := Vector2(float(point[0]), float(point[1]))
+		var distance := position.distance_to(poi_position)
+		if distance < best_distance:
+			best_distance = distance
+			best_name = str(poi.get("name", ""))
+			if best_name.is_empty():
+				match str(poi.get("type", "")):
+					"community_centre":
+						best_name = "Дом культуры"
+					"school":
+						best_name = "Школа"
+					"fuel":
+						best_name = "АЗС"
+					"shelter":
+						best_name = "Остановка"
+					"outpost":
+						best_name = "Пункт выдачи"
+	return {"name": best_name, "distance": best_distance}
+
+func _update_location_detail() -> void:
+	if location_detail_label == null:
+		return
+	var player := get_node_or_null("Player") as CharacterBody3D
+	if player == null:
+		return
+	var position := Vector2(player.global_position.x, player.global_position.z)
+	var road := _nearest_road_info(position)
+	var poi := _nearest_poi_info(position)
+	var road_name := str(road.get("name", ""))
+	if road_name.is_empty():
+		road_name = "Без названия"
+	var detail := road_name
+	var poi_name := str(poi.get("name", ""))
+	if not poi_name.is_empty() and float(poi.get("distance", INF)) < 220.0:
+		detail += "  •  " + poi_name
+	location_detail_label.text = detail
 
 func _create_barriers() -> void:
 	var barriers: Array = map_data.get("barriers", [])
@@ -1369,13 +1621,20 @@ func _create_map_hud() -> void:
 	panel.add_theme_stylebox_override("panel", style)
 	root.add_child(panel)
 
-	var label := Label.new()
-	label.text = "НОВЫЙ РЕДАНТ  •  ИНГУШЕТИЯ\nЛевый стик — движение · правый — обзор"
-	label.add_theme_font_size_override("font_size", 13)
-	label.add_theme_color_override("font_color", Color(0.95, 0.97, 0.91))
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	panel.add_child(label)
+	var labels := VBoxContainer.new()
+	labels.add_theme_constant_override("separation", 3)
+	panel.add_child(labels)
+	var title := Label.new()
+	title.text = "НОВЫЙ РЕДАНТ  •  ИНГУШЕТИЯ"
+	title.add_theme_font_size_override("font_size", 14)
+	title.add_theme_color_override("font_color", Color(0.95, 0.97, 0.91))
+	labels.add_child(title)
+	location_detail_label = Label.new()
+	location_detail_label.text = "Определяем улицу…"
+	location_detail_label.add_theme_font_size_override("font_size", 12)
+	location_detail_label.add_theme_color_override("font_color", Color(0.78, 0.84, 0.75))
+	location_detail_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	labels.add_child(location_detail_label)
 
 	var attribution := Label.new()
 	attribution.anchor_left = 1.0
@@ -1401,4 +1660,11 @@ func _create_map_hud() -> void:
 	minimap.offset_right = -22.0
 	minimap.offset_bottom = 202.0
 	root.add_child(minimap)
-	minimap.call("configure", get_node("Player"), map_data.get("roads", []))
+	minimap.call(
+		"configure",
+		get_node("Player"),
+		map_data.get("roads", []),
+		map_data.get("buildings", []),
+		map_data.get("pois", [])
+	)
+	_update_location_detail()
