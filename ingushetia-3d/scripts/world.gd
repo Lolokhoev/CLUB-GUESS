@@ -2,6 +2,9 @@ extends Node3D
 
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player.tscn")
 const MOBILE_CONTROLS_SCRIPT: Script = preload("res://scripts/mobile_controls.gd")
+const MINIMAP_SCRIPT: Script = preload("res://scripts/minimap.gd")
+const TERRAIN_SHADER: Shader = preload("res://shaders/terrain_surface.gdshader")
+const ROAD_SHADER: Shader = preload("res://shaders/road_surface.gdshader")
 const OSM_DATA_PATH := "res://data/novy_redant_osm.json"
 const DEM_DATA_PATH := "res://data/novy_redant_dem.json"
 
@@ -11,6 +14,9 @@ var safe_spawn_position := Vector3.ZERO
 var landcover_regions: Array[Dictionary] = []
 var sun_light: DirectionalLight3D
 var environment_resource: Environment
+var sky_material: ProceduralSkyMaterial
+var active_street_lights: Array[OmniLight3D] = []
+var game_hour := 10.0
 
 func _ready() -> void:
 	_load_map_data()
@@ -41,6 +47,7 @@ func _ready() -> void:
 
 	_create_mobile_controls(player)
 	_create_map_hud()
+	_update_day_night(0.0)
 
 	print(
 		"Novy Redant world ready: roads=", map_data.get("roads", []).size(),
@@ -50,10 +57,33 @@ func _ready() -> void:
 	)
 
 func _process(delta: float) -> void:
+	_update_day_night(delta)
 	# Keep the player on the mapped terrain if a collision edge is missed.
 	var player := get_node_or_null("Player") as CharacterBody3D
 	if player and player.global_position.y < _terrain_height_at(player.global_position.x, player.global_position.z) - 7.0:
 		player.call("recover_to_safe_spawn")
+
+func _update_day_night(delta: float) -> void:
+	# One in-game day lasts 24 real minutes.
+	game_hour = fposmod(game_hour + delta * (24.0 / 1440.0), 24.0)
+	var solar_height := sin((game_hour - 6.0) / 12.0 * PI)
+	var daylight := clampf((solar_height + 0.06) / 0.48, 0.0, 1.0)
+	var night := 1.0 - daylight
+	if sun_light:
+		sun_light.rotation_degrees = Vector3(-solar_height * 68.0, game_hour * 15.0 - 90.0, 0.0)
+		sun_light.light_energy = lerpf(0.015, 1.18, daylight)
+		sun_light.light_color = Color(1.0, 0.73, 0.52).lerp(Color(1.0, 0.95, 0.82), clampf(daylight * 1.6, 0.0, 1.0))
+	if environment_resource:
+		environment_resource.ambient_light_energy = lerpf(0.13, 0.62, daylight)
+		environment_resource.ambient_light_color = Color(0.16, 0.21, 0.32).lerp(Color(0.47, 0.53, 0.44), daylight)
+	if sky_material:
+		sky_material.sky_top_color = Color(0.018, 0.035, 0.09).lerp(Color(0.24, 0.43, 0.62), daylight)
+		sky_material.sky_horizon_color = Color(0.12, 0.15, 0.25).lerp(Color(0.69, 0.77, 0.79), daylight)
+		sky_material.ground_bottom_color = Color(0.035, 0.045, 0.07).lerp(Color(0.22, 0.25, 0.20), daylight)
+		sky_material.ground_horizon_color = Color(0.11, 0.15, 0.20).lerp(Color(0.40, 0.46, 0.37), daylight)
+	for lamp in active_street_lights:
+		if is_instance_valid(lamp):
+			lamp.light_energy = night * 0.58
 
 func _load_map_data() -> void:
 	if not FileAccess.file_exists(OSM_DATA_PATH):
@@ -88,7 +118,7 @@ func _create_environment() -> void:
 	environment_resource.background_mode = Environment.BG_SKY
 
 	var sky := Sky.new()
-	var sky_material := ProceduralSkyMaterial.new()
+	sky_material = ProceduralSkyMaterial.new()
 	sky_material.sky_top_color = Color(0.24, 0.43, 0.62)
 	sky_material.sky_horizon_color = Color(0.69, 0.77, 0.79)
 	sky_material.ground_bottom_color = Color(0.22, 0.25, 0.20)
@@ -152,10 +182,8 @@ func _create_terrain() -> bool:
 	var terrain_instance := MeshInstance3D.new()
 	terrain_instance.name = "SRTM_Terrain_Surface"
 	terrain_instance.mesh = terrain_mesh
-	var terrain_material := StandardMaterial3D.new()
-	terrain_material.vertex_color_use_as_albedo = true
-	terrain_material.roughness = 1.0
-	terrain_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var terrain_material := ShaderMaterial.new()
+	terrain_material.shader = TERRAIN_SHADER
 	terrain_instance.material_override = terrain_material
 	terrain_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(terrain_instance)
@@ -353,20 +381,23 @@ func _road_width(road_type: String, width_tag: String) -> float:
 		_:
 			return 3.2
 
-func _road_material(road_type: String, surface_type: String, shoulder: bool) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.roughness = 1.0
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+func _road_material(road_type: String, surface_type: String, shoulder: bool) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = ROAD_SHADER
 	var surface_name := surface_type.to_lower()
+	var tint := Color(0.115, 0.125, 0.13)
+	var grain := 0.075
 	if shoulder:
-		material.albedo_color = Color(0.28, 0.25, 0.19)
+		tint = Color(0.28, 0.25, 0.19)
+		grain = 0.12
 	elif surface_name in ["gravel", "unpaved", "dirt", "earth", "ground", "compacted"]:
-		material.albedo_color = Color(0.42, 0.36, 0.26)
+		tint = Color(0.43, 0.36, 0.26)
+		grain = 0.16
 	elif road_type in ["track", "footway", "path", "pedestrian"]:
-		material.albedo_color = Color(0.49, 0.42, 0.30)
-	else:
-		material.albedo_color = Color(0.105, 0.12, 0.125)
+		tint = Color(0.48, 0.41, 0.30)
+		grain = 0.15
+	material.set_shader_parameter("road_tint", tint)
+	material.set_shader_parameter("grain_amount", grain)
 	return material
 
 func _build_road_mesh(points: PackedVector2Array, width: float, vertical_offset: float) -> ArrayMesh:
@@ -585,8 +616,9 @@ func _append_building_geometry(surface: SurfaceTool, polygon: PackedVector2Array
 
 	return true
 
-func _add_gabled_roof(surface: SurfaceTool, polygon: PackedVector2Array, centre: Vector2, base_height: float, eaves_height: float, roof_height: float, roof_colour: Color) -> void:
-	# Principal-axis fit keeps the ridge aligned with the longest direction of each mapped footprint.
+func _add_gabled_roof(surface: SurfaceTool, polygon: PackedVector2Array, centre: Vector2, _base_height: float, eaves_height: float, roof_height: float, roof_colour: Color) -> void:
+	# Fit the ridge direction to the real building footprint, then clip both
+	# roof planes to the footprint. No rectangular roof can extend beyond the house.
 	var covariance_xx := 0.0
 	var covariance_zz := 0.0
 	var covariance_xz := 0.0
@@ -595,57 +627,71 @@ func _add_gabled_roof(surface: SurfaceTool, polygon: PackedVector2Array, centre:
 		covariance_xx += offset.x * offset.x
 		covariance_zz += offset.y * offset.y
 		covariance_xz += offset.x * offset.y
+
 	var angle := 0.5 * atan2(2.0 * covariance_xz, covariance_xx - covariance_zz)
 	var long_axis := Vector2(cos(angle), sin(angle))
 	var short_axis := Vector2(-long_axis.y, long_axis.x)
-	var min_long := INF
-	var max_long := -INF
 	var min_short := INF
 	var max_short := -INF
 	for point in polygon:
-		var offset := point - centre
-		var along := offset.dot(long_axis)
-		var across := offset.dot(short_axis)
-		min_long = minf(min_long, along)
-		max_long = maxf(max_long, along)
+		var across := (point - centre).dot(short_axis)
 		min_short = minf(min_short, across)
 		max_short = maxf(max_short, across)
 
-	var overhang := 0.22
-	min_long -= overhang
-	max_long += overhang
-	min_short -= overhang
-	max_short += overhang
-	var half_short := maxf((max_short - min_short) * 0.5, 0.5)
-	var mid_short := (min_short + max_short) * 0.5
-	var left_u := min_long
-	var right_u := max_long
-	var low_v := min_short
-	var high_v := max_short
-	var ridge_v := mid_short
+	var ridge_position := (min_short + max_short) * 0.5
+	var half_span := maxf((max_short - min_short) * 0.5, 0.5)
+	var low_roof := _clip_polygon_axis(polygon, centre, short_axis, ridge_position, true)
+	var high_roof := _clip_polygon_axis(polygon, centre, short_axis, ridge_position, false)
+	_add_roof_plane(surface, low_roof, centre, short_axis, ridge_position, half_span, eaves_height, roof_height, roof_colour)
+	_add_roof_plane(surface, high_roof, centre, short_axis, ridge_position, half_span, eaves_height, roof_height, roof_colour)
 
-	var a := centre + long_axis * left_u + short_axis * low_v
-	var b := centre + long_axis * right_u + short_axis * low_v
-	var c := centre + long_axis * right_u + short_axis * high_v
-	var d := centre + long_axis * left_u + short_axis * high_v
-	var e := centre + long_axis * left_u + short_axis * ridge_v
-	var f := centre + long_axis * right_u + short_axis * ridge_v
-	var eave_y := base_height + eaves_height
-	var ridge_y := eave_y + roof_height
+func _clip_polygon_axis(polygon: PackedVector2Array, centre: Vector2, axis: Vector2, threshold: float, keep_less: bool) -> PackedVector2Array:
+	var output := PackedVector2Array()
+	if polygon.size() < 3:
+		return output
+	var previous := polygon[polygon.size() - 1]
+	var previous_value := (previous - centre).dot(axis)
+	var previous_inside := previous_value <= threshold if keep_less else previous_value >= threshold
+	for current in polygon:
+		var current_value := (current - centre).dot(axis)
+		var current_inside := current_value <= threshold if keep_less else current_value >= threshold
+		if current_inside != previous_inside:
+			var denominator := current_value - previous_value
+			if absf(denominator) > 0.0001:
+				var t := clampf((threshold - previous_value) / denominator, 0.0, 1.0)
+				output.append(previous.lerp(current, t))
+		if current_inside:
+			output.append(current)
+		previous = current
+		previous_value = current_value
+		previous_inside = current_inside
+	return output
 
-	var A := Vector3(a.x, eave_y, a.y)
-	var B := Vector3(b.x, eave_y, b.y)
-	var C := Vector3(c.x, eave_y, c.y)
-	var D := Vector3(d.x, eave_y, d.y)
-	var E := Vector3(e.x, ridge_y, e.y)
-	var F := Vector3(f.x, ridge_y, f.y)
+func _add_roof_plane(surface: SurfaceTool, roof_polygon: PackedVector2Array, centre: Vector2, short_axis: Vector2, ridge_position: float, half_span: float, eaves_height: float, roof_height: float, roof_colour: Color) -> void:
+	if roof_polygon.size() < 3:
+		return
+	var triangles := Geometry2D.triangulate_polygon(roof_polygon)
+	if triangles.size() < 3:
+		return
+	for index in range(0, triangles.size(), 3):
+		var a: Vector2 = roof_polygon[triangles[index]]
+		var b: Vector2 = roof_polygon[triangles[index + 1]]
+		var c: Vector2 = roof_polygon[triangles[index + 2]]
+		var a_height := _roof_vertex_height(a, centre, short_axis, ridge_position, half_span, eaves_height, roof_height)
+		var b_height := _roof_vertex_height(b, centre, short_axis, ridge_position, half_span, eaves_height, roof_height)
+		var c_height := _roof_vertex_height(c, centre, short_axis, ridge_position, half_span, eaves_height, roof_height)
+		_add_triangle(
+			surface,
+			Vector3(a.x, a_height, a.y),
+			Vector3(b.x, b_height, b.y),
+			Vector3(c.x, c_height, c.y),
+			roof_colour
+		)
 
-	_add_triangle(surface, A, B, F, roof_colour)
-	_add_triangle(surface, A, F, E, roof_colour)
-	_add_triangle(surface, D, E, F, roof_colour)
-	_add_triangle(surface, D, F, C, roof_colour)
-	_add_triangle(surface, A, E, D, roof_colour)
-	_add_triangle(surface, B, C, F, roof_colour)
+func _roof_vertex_height(point: Vector2, centre: Vector2, short_axis: Vector2, ridge_position: float, half_span: float, eaves_height: float, roof_height: float) -> float:
+	var across := absf((point - centre).dot(short_axis) - ridge_position)
+	var ridge_factor := 1.0 - clampf(across / half_span, 0.0, 1.0)
+	return _terrain_height_at(point.x, point.y) + eaves_height + roof_height * ridge_factor
 
 func _add_facade_window(surface: SurfaceTool, centre: Vector2, direction: Vector2, bottom_y: float, wall_colour: Color) -> void:
 	var half_width := 0.46
@@ -844,6 +890,7 @@ func _create_single_tree(point: Vector2) -> void:
 
 func _create_utility_poles() -> void:
 	var poles: Array = map_data.get("utility_poles", [])
+	var pole_top_positions: Array[Vector3] = []
 	for item in poles:
 		var point: Array = item.get("point", [])
 		if point.size() < 2:
@@ -859,6 +906,7 @@ func _create_utility_poles() -> void:
 		var pole := MeshInstance3D.new()
 		pole.mesh = pole_mesh
 		pole.position = Vector3(x, ground_y + 3.4, z)
+		pole_top_positions.append(Vector3(x, ground_y + 6.8, z))
 		pole.material_override = _simple_material(Color(0.39, 0.34, 0.27))
 		add_child(pole)
 		var crossbar := BoxMesh.new()
@@ -868,6 +916,57 @@ func _create_utility_poles() -> void:
 		beam.position = Vector3(x, ground_y + 6.35, z)
 		beam.material_override = _simple_material(Color(0.31, 0.29, 0.25))
 		add_child(beam)
+	_create_power_lines(pole_top_positions)
+
+func _create_power_lines(pole_positions: Array[Vector3]) -> void:
+	var linked_pairs: Dictionary = {}
+	for index in range(pole_positions.size()):
+		var best_index := -1
+		var best_distance := 80.0
+		for candidate_index in range(pole_positions.size()):
+			if candidate_index == index:
+				continue
+			var distance := pole_positions[index].distance_to(pole_positions[candidate_index])
+			if distance > 7.0 and distance < best_distance:
+				best_distance = distance
+				best_index = candidate_index
+		if best_index < 0:
+			continue
+		var low_index := mini(index, best_index)
+		var high_index := maxi(index, best_index)
+		var key := "%d:%d" % [low_index, high_index]
+		if linked_pairs.has(key):
+			continue
+		linked_pairs[key] = true
+		var start := pole_positions[low_index]
+		var finish := pole_positions[high_index]
+		var segment_count := 5
+		for segment_index in range(segment_count):
+			var t0 := float(segment_index) / float(segment_count)
+			var t1 := float(segment_index + 1) / float(segment_count)
+			var point0 := start.lerp(finish, t0)
+			var point1 := start.lerp(finish, t1)
+			point0.y -= 1.0 * 4.0 * t0 * (1.0 - t0)
+			point1.y -= 1.0 * 4.0 * t1 * (1.0 - t1)
+			_add_wire_segment(point0, point1)
+
+func _add_wire_segment(start: Vector3, finish: Vector3) -> void:
+	var direction := finish - start
+	var length := direction.length()
+	if length < 0.05:
+		return
+	var wire_mesh := CylinderMesh.new()
+	wire_mesh.top_radius = 0.018
+	wire_mesh.bottom_radius = 0.018
+	wire_mesh.height = length
+	wire_mesh.radial_segments = 5
+	var wire := MeshInstance3D.new()
+	wire.mesh = wire_mesh
+	wire.position = (start + finish) * 0.5
+	wire.quaternion = Quaternion(Vector3.UP, direction.normalized())
+	wire.material_override = _simple_material(Color(0.12, 0.13, 0.12))
+	wire.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(wire)
 
 func _create_street_lights() -> void:
 	var lights: Array = map_data.get("street_lights", [])
@@ -986,7 +1085,9 @@ func _create_single_street_light(point: Vector2, create_lamp_light: bool, road_d
 		light.light_energy = 0.35
 		light.omni_range = 11.0
 		light.shadow_enabled = false
+		light.light_energy = 0.0
 		add_child(light)
+		active_street_lights.append(light)
 
 func _create_waterways() -> void:
 	var waterways: Array = map_data.get("waterways", [])
@@ -1155,3 +1256,14 @@ func _create_map_hud() -> void:
 	attribution.add_theme_color_override("font_color", Color(0.93, 0.95, 0.88, 0.75))
 	attribution.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	root.add_child(attribution)
+
+	var minimap := Control.new()
+	minimap.name = "WorldMap"
+	minimap.set_script(MINIMAP_SCRIPT)
+	minimap.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	minimap.offset_left = -202.0
+	minimap.offset_top = -202.0
+	minimap.offset_right = -22.0
+	minimap.offset_bottom = -22.0
+	root.add_child(minimap)
+	minimap.call("configure", get_node("Player"), map_data.get("roads", []))
