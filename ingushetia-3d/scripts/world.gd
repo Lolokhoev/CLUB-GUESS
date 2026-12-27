@@ -8,6 +8,7 @@ const DEM_DATA_PATH := "res://data/novy_redant_dem.json"
 var map_data: Dictionary = {}
 var dem_data: Dictionary = {}
 var safe_spawn_position := Vector3.ZERO
+var landcover_regions: Array[Dictionary] = []
 var sun_light: DirectionalLight3D
 var environment_resource: Environment
 
@@ -19,7 +20,6 @@ func _ready() -> void:
 	if not _create_terrain():
 		push_warning("SRTM terrain unavailable; using a flat emergency surface.")
 
-	_create_landcover()
 	_create_roads()
 	_create_buildings()
 	_create_barriers()
@@ -66,6 +66,7 @@ func _load_map_data() -> void:
 	var parsed: Variant = JSON.parse_string(file.get_as_text())
 	if parsed is Dictionary:
 		map_data = parsed
+		_cache_landcover_regions()
 		print("OSM real-world features loaded.")
 
 func _load_dem_data() -> void:
@@ -197,6 +198,12 @@ func _add_terrain_vertex(surface: SurfaceTool, point: Vector3, height_range: flo
 	var lowland := Color(0.24, 0.29, 0.19)
 	var highland := Color(0.39, 0.39, 0.29)
 	var colour := lowland.lerp(highland, elevation_blend)
+	var sample_point := Vector2(point.x, point.z)
+	for region in landcover_regions:
+		var region_polygon: PackedVector2Array = region["polygon"]
+		if Geometry2D.is_point_in_polygon(sample_point, region_polygon):
+			colour = region["colour"]
+			break
 	colour = Color(
 		clampf(colour.r + variation, 0.0, 1.0),
 		clampf(colour.g + variation, 0.0, 1.0),
@@ -245,14 +252,9 @@ func _create_fallback_ground() -> void:
 	body.add_child(collision)
 	add_child(body)
 
-func _create_landcover() -> void:
-	var areas: Array = map_data.get("landcover", [])
-	if areas.is_empty():
-		return
-	var surface := SurfaceTool.new()
-	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var area_count := 0
-	for area in areas:
+func _cache_landcover_regions() -> void:
+	landcover_regions.clear()
+	for area in map_data.get("landcover", []):
 		var raw_points: Array = area.get("points", [])
 		if raw_points.size() < 3:
 			continue
@@ -265,57 +267,34 @@ func _create_landcover() -> void:
 			polygon.remove_at(polygon.size() - 1)
 		if polygon.size() < 3:
 			continue
-		var triangles := Geometry2D.triangulate_polygon(polygon)
-		if triangles.size() < 3:
-			continue
 		var tags: Dictionary = area.get("tags", {})
 		var land_type := str(area.get("type", ""))
-		var colour := _landcover_colour(land_type, tags)
-		for index in range(0, triangles.size(), 3):
-			var p0: Vector2 = polygon[triangles[index]]
-			var p1: Vector2 = polygon[triangles[index + 1]]
-			var p2: Vector2 = polygon[triangles[index + 2]]
-			_add_triangle(
-				surface,
-				Vector3(p0.x, _terrain_height_at(p0.x, p0.y) + 0.045, p0.y),
-				Vector3(p2.x, _terrain_height_at(p2.x, p2.y) + 0.045, p2.y),
-				Vector3(p1.x, _terrain_height_at(p1.x, p1.y) + 0.045, p1.y),
-				colour
-			)
-		area_count += 1
-	if area_count == 0:
-		return
-	surface.generate_normals()
-	var instance := MeshInstance3D.new()
-	instance.name = "OSM_Landcover_Combined"
-	instance.mesh = surface.commit()
-	var material := _vertex_material()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	instance.material_override = material
-	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(instance)
-	print("Mapped land-cover polygons: ", area_count)
+		landcover_regions.append({
+			"polygon": polygon,
+			"colour": _landcover_colour(land_type, tags)
+		})
+	print("Mapped land-cover regions cached: ", landcover_regions.size())
 
-func _landcover_colour(land_type: String, tags: Dictionary) -> Color:
+func _landcover_colour(land_type: String, _tags: Dictionary) -> Color:
 	match land_type:
 		"residential":
-			return Color(0.39, 0.38, 0.29)
+			return Color(0.35, 0.35, 0.27)
 		"farmland", "farmyard":
-			return Color(0.36, 0.39, 0.26)
+			return Color(0.37, 0.39, 0.25)
 		"forest", "wood":
-			return Color(0.18, 0.29, 0.17)
+			return Color(0.16, 0.27, 0.15)
 		"orchard":
-			return Color(0.25, 0.34, 0.19)
+			return Color(0.23, 0.32, 0.18)
 		"meadow", "grass", "grassland":
 			return Color(0.31, 0.39, 0.23)
 		"industrial", "commercial":
-			return Color(0.35, 0.34, 0.30)
+			return Color(0.33, 0.33, 0.30)
 		"water", "wetland":
-			return Color(0.18, 0.32, 0.35)
+			return Color(0.17, 0.32, 0.36)
 		"cemetery":
-			return Color(0.26, 0.36, 0.23)
+			return Color(0.25, 0.35, 0.22)
 		_:
-			return Color(0.30, 0.35, 0.24)
+			return Color(0.29, 0.35, 0.24)
 
 func _create_roads() -> void:
 	var roads: Array = map_data.get("roads", [])
