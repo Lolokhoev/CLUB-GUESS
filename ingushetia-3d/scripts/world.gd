@@ -7,6 +7,8 @@ const WORLD_SIZE := 2200.0
 var map_data: Dictionary = {}
 var dem_data: Dictionary = {}
 var terrain_loaded := false
+var sector_nodes: Dictionary = {}
+var sector_update_timer := 0.0
 
 func _ready() -> void:
 	_load_map_data()
@@ -26,6 +28,38 @@ func _ready() -> void:
 	add_child(player)
 	_create_mobile_controls(player)
 	_create_map_attribution()
+
+func _process(delta: float) -> void:
+	sector_update_timer += delta
+	if sector_update_timer < 0.5:
+		return
+	sector_update_timer = 0.0
+	var player := get_node_or_null("Player")
+	if player == null:
+		return
+	var player_position: Vector3 = player.global_position
+	for key in sector_nodes:
+		var sector: Node3D = sector_nodes[key]
+		var sector_position: Vector3 = sector.position + Vector3(250.0, 0.0, 250.0)
+		var active := Vector2(player_position.x, player_position.z).distance_to(Vector2(sector_position.x, sector_position.z)) < 850.0
+		if sector.visible != active:
+			sector.visible = active
+			for child in sector.get_children():
+				if child is StaticBody3D:
+					child.collision_layer = 1 if active else 0
+					child.collision_mask = 1 if active else 0
+
+func _get_sector_node(x: float, z: float) -> Node3D:
+	var sector_x := floori(x / 500.0)
+	var sector_z := floori(z / 500.0)
+	var key := "%d_%d" % [sector_x, sector_z]
+	if not sector_nodes.has(key):
+		var sector := Node3D.new()
+		sector.name = "Sector_%s" % key
+		sector.position = Vector3(float(sector_x) * 500.0, 0.0, float(sector_z) * 500.0)
+		sector_nodes[key] = sector
+		add_child(sector)
+	return sector_nodes[key]
 
 func _load_map_data() -> void:
 	if not FileAccess.file_exists(OSM_DATA_PATH):
@@ -197,7 +231,8 @@ func _create_road() -> void:
 			segment.position = (start + finish) * 0.5
 			segment.rotation.y = atan2(delta.x, delta.z)
 			segment.material_override = _road_material(road_type)
-			add_child(segment)
+			var sector := _get_sector_node(segment.position.x, segment.position.z)
+			sector.add_child(segment)
 			var body := StaticBody3D.new()
 			body.position = segment.position
 			body.rotation = segment.rotation
@@ -206,7 +241,7 @@ func _create_road() -> void:
 			shape.size = mesh.size
 			collision.shape = shape
 			body.add_child(collision)
-			add_child(body)
+			sector.add_child(body)
 
 func _road_width(road_type: String) -> float:
 	match road_type:
@@ -293,7 +328,8 @@ func _create_town() -> void:
 		var building_material := _material(palette[i % palette.size()])
 		building_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 		instance.material_override = building_material
-		add_child(instance)
+		var building_sector := _get_sector_node(building_centre.x, building_centre.y)
+		building_sector.add_child(instance)
 		# Lightweight approximate collider; the rendered footprint follows the real OSM polygon.
 		var collider := StaticBody3D.new()
 		var collision := CollisionShape3D.new()
@@ -302,7 +338,7 @@ func _create_town() -> void:
 		collision.shape = box
 		collision.position = Vector3(building_centre.x, building_base_y + height * 0.5, building_centre.y)
 		collider.add_child(collision)
-		add_child(collider)
+		building_sector.add_child(collider)
 
 func _extruded_footprint(polygon: PackedVector2Array, height: float) -> ArrayMesh:
 	var triangles := Geometry2D.triangulate_polygon(polygon)
