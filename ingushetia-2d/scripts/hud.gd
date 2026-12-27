@@ -18,6 +18,8 @@ var map_close_button: Button
 var weather_button: Button
 var graphics_button: Button
 var sound_button: Button
+var time_button: Button
+var auto_save_button: Button
 var settings_open := false
 
 func configure(world_node: Node, data: Dictionary) -> void:
@@ -214,10 +216,14 @@ func _build_settings() -> void:
 
 	weather_button = _make_button(stack, "ПОГОДА: ЯСНО", Vector2.ZERO, Vector2(390.0, 42.0))
 	weather_button.pressed.connect(func(): world.call("cycle_weather"))
+	time_button = _make_button(stack, "ВРЕМЯ: ПЕРЕКЛЮЧИТЬ", Vector2.ZERO, Vector2(390.0, 42.0))
+	time_button.pressed.connect(func(): world.call("cycle_time"))
 	graphics_button = _make_button(stack, "ГРАФИКА: БАЛАНС", Vector2.ZERO, Vector2(390.0, 42.0))
 	graphics_button.pressed.connect(func(): world.call("toggle_graphics"))
 	sound_button = _make_button(stack, "ЗВУК: ВКЛ", Vector2.ZERO, Vector2(390.0, 42.0))
 	sound_button.pressed.connect(func(): world.call("toggle_sound"))
+	auto_save_button = _make_button(stack, "АВТОСОХРАНЕНИЕ: ВКЛ", Vector2.ZERO, Vector2(390.0, 42.0))
+	auto_save_button.pressed.connect(func(): world.call("toggle_auto_save"))
 
 	var save_button := _make_button(stack, "СОХРАНИТЬ ИГРУ", Vector2.ZERO, Vector2(390.0, 42.0))
 	save_button.pressed.connect(func(): world.call("save_game"))
@@ -338,10 +344,14 @@ func toggle_map() -> void:
 		map_view.call("set_full_map", false)
 		map_close_button.visible = false
 
-func refresh_settings(weather: String, graphics: String, sound_enabled: bool) -> void:
+func refresh_settings(weather: String, graphics: String, sound_enabled: bool, auto_save: bool = true, time_text: String = "") -> void:
 	if weather_button:
 		weather_button.text = "ПОГОДА: %s" % weather.to_upper()
 	if graphics_button:
 		graphics_button.text = "ГРАФИКА: %s" % graphics.to_upper()
 	if sound_button:
 		sound_button.text = "ЗВУК: ВКЛ" if sound_enabled else "ЗВУК: ВЫКЛ"
+	if time_button and not time_text.is_empty():
+		time_button.text = "ВРЕМЯ: %s  ·  +6 ЧАСОВ" % time_text
+	if auto_save_button:
+		auto_save_button.text = "АВТОСОХРАНЕНИЕ: ВКЛ" if auto_save else "АВТОСОХРАНЕНИЕ: ВЫКЛ"
