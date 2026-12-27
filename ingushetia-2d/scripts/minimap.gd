@@ -3,6 +3,8 @@ extends Control
 var player: Node2D
 var map_data: Dictionary = {}
 var full_map := false
+var last_player_position := Vector2.INF
+var redraw_timer := 0.0
 
 func configure(player_node: Node2D, data: Dictionary) -> void:
 	player = player_node
@@ -13,8 +15,15 @@ func set_full_map(value: bool) -> void:
 	full_map = value
 	queue_redraw()
 
-func _process(_delta: float) -> void:
-	queue_redraw()
+func _process(delta: float) -> void:
+	redraw_timer += delta
+	if redraw_timer < 0.12:
+		return
+	redraw_timer = 0.0
+	if player == null or player.global_position.distance_squared_to(last_player_position) > 16.0:
+		if player:
+			last_player_position = player.global_position
+		queue_redraw()
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.035, 0.055, 0.05, 0.94), true)
