@@ -31,6 +31,7 @@ func _ready() -> void:
 	var player := PLAYER_SCENE.instantiate()
 	player.name = "Player"
 	player.position = spawn_position
+	player.call("set_safe_spawn_position", spawn_position)
 	add_child(player)
 	_create_mobile_controls(player)
 	_create_map_attribution()
@@ -146,13 +147,13 @@ func _create_terrain() -> bool:
 			var p10 := _terrain_vertex(xs, zs, heights, row, col + 1, min_height)
 			var p01 := _terrain_vertex(xs, zs, heights, row + 1, col, min_height)
 			var p11 := _terrain_vertex(xs, zs, heights, row + 1, col + 1, min_height)
-			# Clockwise winding when viewed from above; normals point toward +Y.
+			# Keep triangle winding consistent so the visible terrain normals point upward.
 			_add_terrain_vertex(surface, p00)
-			_add_terrain_vertex(surface, p10)
 			_add_terrain_vertex(surface, p01)
 			_add_terrain_vertex(surface, p10)
+			_add_terrain_vertex(surface, p10)
+			_add_terrain_vertex(surface, p01)
 			_add_terrain_vertex(surface, p11)
-			_add_terrain_vertex(surface, p01)
 	surface.index()
 	surface.generate_normals()
 	var terrain_mesh := surface.commit()
@@ -670,15 +671,24 @@ func _create_mobile_controls(_player: Node) -> void:
 func _create_map_attribution() -> void:
 	var layer := CanvasLayer.new()
 	layer.name = "MapAttribution"
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(root)
 	var label := Label.new()
-	label.text = "Map data © OpenStreetMap contributors\\nTerrain: NASA SRTM via AWS Terrain Tiles"
+	label.text = "© OpenStreetMap contributors  ·  NASA SRTM"
+	label.anchor_left = 1.0
+	label.anchor_right = 1.0
+	label.anchor_top = 0.0
+	label.anchor_bottom = 0.0
+	label.offset_left = -360.0
+	label.offset_right = -16.0
+	label.offset_top = 14.0
+	label.offset_bottom = 34.0
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	label.add_theme_font_size_override("font_size", 10)
-	label.add_theme_color_override("font_color", Color(1, 1, 1, 0.85))
-	label.position = Vector2(18, 110)
-	label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
-	label.add_theme_constant_override("shadow_offset_x", 1)
-	label.add_theme_constant_override("shadow_offset_y", 1)
-	layer.add_child(label)
+	label.add_theme_color_override("font_color", Color(0.90, 0.94, 0.97, 0.72))
+	root.add_child(label)
 	add_child(layer)
 
 func _box(node_name: String, pos: Vector3, size: Vector3, color: Color) -> void:
