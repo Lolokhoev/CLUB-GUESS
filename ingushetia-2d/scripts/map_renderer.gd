@@ -21,6 +21,7 @@ var graphics_quality := "Баланс"
 var camera_pitch := 0.0
 var depth_buffer := PackedFloat32Array()
 var frame_counter := 0
+var last_ray_hit_count := 0
 var flicker := 0.0
 var winter_mode := true
 var blue_hour_mode := true
@@ -417,6 +418,18 @@ func _draw() -> void:
 	_draw_world_billboards(width, height, player_position, forward, right, focal, horizon, camera_height)
 	_draw_weather(width, height)
 	_draw_first_person_overlay(width, height, in_vehicle)
+	if wall_segments.is_empty():
+		_draw_diagnostic(width, height, "КАРТА НЕ ЗАГРУЖЕНА", "Нет геометрии домов и ограждений")
+	elif last_ray_hit_count == 0:
+		_draw_diagnostic(width, height, "МИР ВНЕ ОБЗОРА", "Позиция игрока вне дорожной зоны")
+
+func _draw_diagnostic(width: int, height: int, heading: String, detail: String) -> void:
+	var panel_width := minf(float(width) - 48.0, 420.0)
+	var panel := Rect2((float(width) - panel_width) * 0.5, float(height) * 0.43, panel_width, 68.0)
+	draw_rect(panel, Color(0.025, 0.045, 0.07, 0.94))
+	draw_rect(panel, Color(0.42, 0.72, 0.88, 0.78), false, 1.5)
+	draw_string(ThemeDB.fallback_font, Vector2(panel.position.x + 14.0, panel.position.y + 27.0), heading, HORIZONTAL_ALIGNMENT_LEFT, panel_width - 28.0, 16, Color(0.95, 0.98, 1.0))
+	draw_string(ThemeDB.fallback_font, Vector2(panel.position.x + 14.0, panel.position.y + 50.0), detail, HORIZONTAL_ALIGNMENT_LEFT, panel_width - 28.0, 11, Color(0.73, 0.82, 0.88))
 
 func _draw_sky(width: int, height: int, horizon: float, top_colour: Color, horizon_colour: Color) -> void:
 	var bands := 22
@@ -539,6 +552,7 @@ func _draw_road_surfaces(width: int, height: int, camera_position: Vector2, forw
 			draw_line(inner[0].lerp(inner[1], 0.5), inner[2].lerp(inner[3], 0.5), line_colour, 1.0)
 
 func _draw_wall_rays(width: int, height: int, camera_position: Vector2, yaw: float, forward: Vector2, right: Vector2, focal: float, horizon: float, camera_height: float) -> void:
+	last_ray_hit_count = 0
 	var columns := int(ceil(float(width) / RAY_STEP))
 	depth_buffer.resize(columns)
 	var nearby: Array[Dictionary] = []
@@ -572,6 +586,7 @@ func _draw_wall_rays(width: int, height: int, camera_position: Vector2, yaw: flo
 
 		var corrected_depth := MAX_VIEW_DISTANCE
 		if not closest_wall.is_empty():
+			last_ray_hit_count += 1
 			var hit_point := camera_position + ray_direction * closest_distance
 			corrected_depth = maxf((hit_point - camera_position).dot(forward), 0.15)
 			var wall_height := float(closest_wall["height"])
