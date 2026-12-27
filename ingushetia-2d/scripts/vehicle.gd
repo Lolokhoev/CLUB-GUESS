@@ -46,7 +46,7 @@ func get_display_name() -> String:
 	return "Автомобиль"
 
 func _draw() -> void:
-	draw_ellipse(Vector2(3.0, 7.0), Vector2(19.0, 34.0), Color(0.04, 0.06, 0.06, 0.27))
+	_draw_oval(Vector2(3.0, 7.0), Vector2(19.0, 34.0), Color(0.04, 0.06, 0.06, 0.27))
 	# Wheels
 	draw_rect(Rect2(Vector2(-18.0, -21.0), Vector2(6.0, 15.0)), Color(0.08, 0.09, 0.09), true)
 	draw_rect(Rect2(Vector2(12.0, -21.0), Vector2(6.0, 15.0)), Color(0.08, 0.09, 0.09), true)
@@ -59,7 +59,7 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2(-12.0, 23.0), Vector2(24.0, 4.0)), Color(0.68, 0.16, 0.13), true)
 	draw_arc(Rect2(Vector2(-15.0, -30.0), Vector2(30.0, 60.0)).get_center(), 11.0, 0.0, TAU, 24, Color(0.04, 0.06, 0.06), 1.2, true)
 
-func draw_ellipse(at: Vector2, radii: Vector2, colour: Color) -> void:
+func _draw_oval(at: Vector2, radii: Vector2, colour: Color) -> void:
 	var points := PackedVector2Array()
 	for i in range(24):
 		var angle := TAU * float(i) / 24.0
