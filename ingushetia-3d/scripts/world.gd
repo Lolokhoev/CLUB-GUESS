@@ -789,15 +789,79 @@ func _create_utility_poles() -> void:
 
 func _create_street_lights() -> void:
 	var lights: Array = map_data.get("street_lights", [])
-	var player_spawn := Vector2(safe_spawn_position.x, safe_spawn_position.z)
-	for item in lights:
-		var point: Array = item.get("point", [])
-		if point.size() < 2:
-			continue
-		var position := Vector2(float(point[0]), float(point[1]))
-		_create_single_street_light(position, player_spawn.distance_to(position) < 450.0)
+	if not lights.is_empty():
+		for item in lights:
+			var point: Array = item.get("point", [])
+			if point.size() < 2:
+				continue
+			var position := Vector2(float(point[0]), float(point[1]))
+			var road_direction := _nearest_road_direction(position)
+			_create_single_street_light(position, position.length() < 450.0, road_direction)
+		return
 
-func _create_single_street_light(point: Vector2, create_lamp_light: bool) -> void:
+	# OSM has no street-lamp nodes in this area. These are explicitly approximate
+	# game fixtures, positioned along mapped residential roads rather than random spots.
+	var placed := 0
+	var roads: Array = map_data.get("roads", [])
+	for road in roads:
+		if placed >= 18:
+			break
+		var road_type := str(road.get("type", "residential"))
+		if road_type not in ["residential", "tertiary", "secondary", "primary"]:
+			continue
+		var points: Array = road.get("points", [])
+		if points.size() < 2:
+			continue
+		var next_distance := 55.0
+		for i in range(points.size() - 1):
+			if placed >= 18:
+				break
+			var a := Vector2(float(points[i][0]), float(points[i][1]))
+			var b := Vector2(float(points[i + 1][0]), float(points[i + 1][1]))
+			var segment := b - a
+			var segment_length := segment.length()
+			if segment_length < 0.1:
+				continue
+			var travelled := 0.0
+			while travelled < segment_length and placed < 18:
+				var remaining := segment_length - travelled
+				if next_distance <= remaining:
+					travelled += next_distance
+					var t := travelled / segment_length
+					var road_position := a.lerp(b, t)
+					var direction := segment.normalized()
+					var side := Vector2(-direction.y, direction.x)
+					var road_width := _road_width(road_type, "")
+					var lamp_position := road_position + side * (road_width * 0.5 + 1.8)
+					_create_single_street_light(lamp_position, lamp_position.length() < 450.0, direction)
+					placed += 1
+					next_distance = 55.0
+				else:
+					next_distance -= remaining
+					travelled = segment_length
+	print("Approximate street lamps placed along mapped roads: ", placed)
+
+func _nearest_road_direction(point: Vector2) -> Vector2:
+	var best_direction := Vector2(1.0, 0.0)
+	var best_distance := INF
+	var roads: Array = map_data.get("roads", [])
+	for road in roads:
+		var points: Array = road.get("points", [])
+		for i in range(points.size() - 1):
+			var a := Vector2(float(points[i][0]), float(points[i][1]))
+			var b := Vector2(float(points[i + 1][0]), float(points[i + 1][1]))
+			var segment := b - a
+			if segment.length_squared() < 0.1:
+				continue
+			var t := clampf((point - a).dot(segment) / segment.length_squared(), 0.0, 1.0)
+			var nearest := a + segment * t
+			var distance := point.distance_squared_to(nearest)
+			if distance < best_distance:
+				best_distance = distance
+				best_direction = segment.normalized()
+	return best_direction
+
+func _create_single_street_light(point: Vector2, create_lamp_light: bool, road_direction: Vector2 = Vector2(1.0, 0.0)) -> void:
 	var ground_y := _terrain_height_at(point.x, point.y)
 	var pole_mesh := CylinderMesh.new()
 	pole_mesh.top_radius = 0.055
@@ -810,11 +874,13 @@ func _create_single_street_light(point: Vector2, create_lamp_light: bool) -> voi
 	pole.material_override = _simple_material(Color(0.20, 0.23, 0.22))
 	add_child(pole)
 
+	var arm_direction := Vector2(-road_direction.y, road_direction.x)
 	var arm := BoxMesh.new()
 	arm.size = Vector3(1.0, 0.07, 0.07)
 	var arm_instance := MeshInstance3D.new()
 	arm_instance.mesh = arm
-	arm_instance.position = Vector3(point.x + 0.42, ground_y + 5.35, point.y)
+	arm_instance.position = Vector3(point.x - arm_direction.x * 0.42, ground_y + 5.35, point.y - arm_direction.y * 0.42)
+	arm_instance.rotation.y = atan2(arm_direction.y, arm_direction.x)
 	arm_instance.material_override = _simple_material(Color(0.20, 0.23, 0.22))
 	add_child(arm_instance)
 
@@ -824,7 +890,7 @@ func _create_single_street_light(point: Vector2, create_lamp_light: bool) -> voi
 	lamp_mesh.radial_segments = 8
 	var lamp := MeshInstance3D.new()
 	lamp.mesh = lamp_mesh
-	lamp.position = Vector3(point.x + 0.86, ground_y + 5.22, point.y)
+	lamp.position = Vector3(point.x - arm_direction.x * 0.86, ground_y + 5.22, point.y - arm_direction.y * 0.86)
 	var lamp_material := _simple_material(Color(1.0, 0.82, 0.52))
 	lamp_material.emission_enabled = true
 	lamp_material.emission = Color(0.75, 0.42, 0.16)
@@ -833,7 +899,7 @@ func _create_single_street_light(point: Vector2, create_lamp_light: bool) -> voi
 
 	if create_lamp_light:
 		var light := OmniLight3D.new()
-		light.position = Vector3(point.x + 0.86, ground_y + 5.0, point.y)
+		light.position = Vector3(point.x - arm_direction.x * 0.86, ground_y + 5.0, point.y - arm_direction.y * 0.86)
 		light.light_color = Color(1.0, 0.76, 0.48)
 		light.light_energy = 0.35
 		light.omni_range = 11.0
@@ -971,8 +1037,8 @@ func _create_map_hud() -> void:
 	panel.anchor_top = 0.025
 	panel.anchor_right = 0.018
 	panel.anchor_bottom = 0.025
-	panel.offset_right = 330.0
-	panel.offset_bottom = 70.0
+	panel.offset_right = 365.0
+	panel.offset_bottom = 72.0
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.025, 0.045, 0.043, 0.86)
 	style.border_color = Color(0.78, 0.83, 0.75, 0.24)
@@ -986,26 +1052,12 @@ func _create_map_hud() -> void:
 	root.add_child(panel)
 
 	var label := Label.new()
-	label.text = "НОВЫЙ РЕДАНТ  •  ИНГУШЕТИЯ\nРеальная уличная сеть и здания OSM"
-	label.add_theme_font_size_override("font_size", 14)
+	label.text = "НОВЫЙ РЕДАНТ  •  ИНГУШЕТИЯ\nЛевый стик — движение · правый — обзор"
+	label.add_theme_font_size_override("font_size", 13)
 	label.add_theme_color_override("font_color", Color(0.95, 0.97, 0.91))
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	panel.add_child(label)
-
-	var controls_hint := Label.new()
-	controls_hint.anchor_left = 0.0
-	controls_hint.anchor_top = 1.0
-	controls_hint.anchor_right = 0.6
-	controls_hint.anchor_bottom = 1.0
-	controls_hint.offset_left = 22.0
-	controls_hint.offset_top = -32.0
-	controls_hint.offset_right = 360.0
-	controls_hint.offset_bottom = -10.0
-	controls_hint.text = "СЛЕВА — ДВИЖЕНИЕ     СПРАВА — ОБЗОР"
-	controls_hint.add_theme_font_size_override("font_size", 10)
-	controls_hint.add_theme_color_override("font_color", Color(0.97, 0.98, 0.92, 0.70))
-	root.add_child(controls_hint)
 
 	var attribution := Label.new()
 	attribution.anchor_left = 1.0
