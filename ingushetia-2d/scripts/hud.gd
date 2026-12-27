@@ -1,0 +1,347 @@
+extends CanvasLayer
+
+const MINIMAP_SCRIPT: Script = preload("res://scripts/minimap.gd")
+
+var world: Node
+var map_data: Dictionary = {}
+var root: Control
+var location_label: Label
+var clock_label: Label
+var quest_label: Label
+var money_label: Label
+var dialogue_panel: PanelContainer
+var dialogue_label: Label
+var settings_panel: PanelContainer
+var inventory_panel: PanelContainer
+var map_view: Control
+var map_close_button: Button
+var weather_button: Button
+var graphics_button: Button
+var sound_button: Button
+var settings_open := false
+
+func configure(world_node: Node, data: Dictionary) -> void:
+	world = world_node
+	map_data = data
+
+func _ready() -> void:
+	root = Control.new()
+	root.name = "HUDRoot"
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_PASS
+	add_child(root)
+	_build_top_panels()
+	_build_map()
+	_build_dialogue()
+	_build_settings()
+	_build_inventory()
+
+func _panel_style(colour: Color = Color(0.035, 0.065, 0.06, 0.90)) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = colour
+	style.border_color = Color(0.77, 0.84, 0.75, 0.30)
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(15)
+	style.content_margin_left = 14.0
+	style.content_margin_right = 14.0
+	style.content_margin_top = 10.0
+	style.content_margin_bottom = 10.0
+	return style
+
+func _build_top_panels() -> void:
+	var top := PanelContainer.new()
+	top.name = "VillageInfo"
+	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	top.position = Vector2(18.0, 16.0)
+	top.size = Vector2(350.0, 90.0)
+	top.add_theme_stylebox_override("panel", _panel_style())
+	root.add_child(top)
+
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 3)
+	top.add_child(stack)
+
+	var title := Label.new()
+	title.text = "НОВЫЙ РЕДАНТ  ·  ИНГУШЕТИЯ"
+	title.add_theme_font_size_override("font_size", 17)
+	title.add_theme_color_override("font_color", Color(0.97, 0.96, 0.88))
+	stack.add_child(title)
+
+	location_label = Label.new()
+	location_label.text = "Рядом: Шоссейная улица"
+	location_label.add_theme_font_size_override("font_size", 13)
+	location_label.add_theme_color_override("font_color", Color(0.78, 0.85, 0.78))
+	stack.add_child(location_label)
+
+	clock_label = Label.new()
+	clock_label.text = "10:00  ·  Ясно"
+	clock_label.add_theme_font_size_override("font_size", 12)
+	clock_label.add_theme_color_override("font_color", Color(0.86, 0.85, 0.75))
+	stack.add_child(clock_label)
+
+	var quest := PanelContainer.new()
+	quest.position = Vector2(18.0, 116.0)
+	quest.size = Vector2(350.0, 82.0)
+	quest.add_theme_stylebox_override("panel", _panel_style(Color(0.08, 0.12, 0.10, 0.88)))
+	root.add_child(quest)
+
+	var qbox := VBoxContainer.new()
+	qbox.add_theme_constant_override("separation", 2)
+	quest.add_child(qbox)
+	var qtitle := Label.new()
+	qtitle.text = "ТЕКУЩЕЕ ЗАДАНИЕ"
+	qtitle.add_theme_font_size_override("font_size", 11)
+	qtitle.add_theme_color_override("font_color", Color(0.73, 0.82, 0.73))
+	qbox.add_child(qtitle)
+	quest_label = Label.new()
+	quest_label.text = "Познакомиться с селом\nПоговорить с местным жителем"
+	quest_label.add_theme_font_size_override("font_size", 13)
+	quest_label.add_theme_color_override("font_color", Color(0.97, 0.96, 0.88))
+	qbox.add_child(quest_label)
+
+	money_label = Label.new()
+	money_label.position = Vector2(18.0, 207.0)
+	money_label.size = Vector2(200.0, 28.0)
+	money_label.text = "Кошелёк: 250"
+	money_label.add_theme_font_size_override("font_size", 13)
+	money_label.add_theme_color_override("font_color", Color(0.91, 0.84, 0.62))
+	root.add_child(money_label)
+
+	var map_button := _make_button(root, "КАРТА", Vector2(-232.0, 193.0), Vector2(104.0, 38.0))
+	map_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	map_button.offset_left = -232.0
+	map_button.offset_top = 193.0
+	map_button.offset_right = -122.0
+	map_button.offset_bottom = 235.0
+	map_button.pressed.connect(toggle_map)
+
+	var bag_button := Button.new()
+	bag_button.text = "СУМКА"
+	bag_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	bag_button.offset_left = -116.0
+	bag_button.offset_top = 193.0
+	bag_button.offset_right = -14.0
+	bag_button.offset_bottom = 235.0
+	_style_button(bag_button)
+	bag_button.pressed.connect(toggle_inventory)
+	root.add_child(bag_button)
+
+	var settings_button := Button.new()
+	settings_button.text = "НАСТР."
+	settings_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	settings_button.offset_left = -116.0
+	settings_button.offset_top = 241.0
+	settings_button.offset_right = -14.0
+	settings_button.offset_bottom = 283.0
+	_style_button(settings_button)
+	settings_button.pressed.connect(toggle_settings)
+	root.add_child(settings_button)
+
+func _build_map() -> void:
+	map_view = Control.new()
+	map_view.name = "VillageMinimap"
+	map_view.set_script(MINIMAP_SCRIPT)
+	map_view.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	map_view.offset_left = -232.0
+	map_view.offset_top = 18.0
+	map_view.offset_right = -14.0
+	map_view.offset_bottom = 178.0
+	root.add_child(map_view)
+	map_view.call("configure", world.get("player"), map_data)
+
+	map_close_button = Button.new()
+	map_close_button.text = "ЗАКРЫТЬ КАРТУ"
+	map_close_button.visible = false
+	map_close_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	map_close_button.offset_left = -92.0
+	map_close_button.offset_top = 288.0
+	map_close_button.offset_right = 92.0
+	map_close_button.offset_bottom = 332.0
+	_style_button(map_close_button)
+	map_close_button.pressed.connect(toggle_map)
+	root.add_child(map_close_button)
+
+func _build_dialogue() -> void:
+	dialogue_panel = PanelContainer.new()
+	dialogue_panel.name = "DialoguePanel"
+	dialogue_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	dialogue_panel.anchor_left = 0.5
+	dialogue_panel.anchor_right = 0.5
+	dialogue_panel.offset_left = -260.0
+	dialogue_panel.offset_top = -142.0
+	dialogue_panel.offset_right = 260.0
+	dialogue_panel.offset_bottom = -18.0
+	dialogue_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.035, 0.065, 0.06, 0.96)))
+	dialogue_panel.visible = false
+	root.add_child(dialogue_panel)
+
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	dialogue_panel.add_child(box)
+
+	dialogue_label = Label.new()
+	dialogue_label.text = ""
+	dialogue_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dialogue_label.add_theme_font_size_override("font_size", 16)
+	dialogue_label.add_theme_color_override("font_color", Color(0.97, 0.96, 0.88))
+	box.add_child(dialogue_label)
+
+	var close := _make_button(box, "ПОНЯТНО", Vector2.ZERO, Vector2(120.0, 38.0))
+	close.pressed.connect(func(): world.call("close_dialogue"))
+
+func _build_settings() -> void:
+	settings_panel = PanelContainer.new()
+	settings_panel.name = "SettingsPanel"
+	settings_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	settings_panel.offset_left = -220.0
+	settings_panel.offset_top = -220.0
+	settings_panel.offset_right = 220.0
+	settings_panel.offset_bottom = 220.0
+	settings_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.035, 0.055, 0.052, 0.98)))
+	settings_panel.visible = false
+	root.add_child(settings_panel)
+
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 9)
+	settings_panel.add_child(stack)
+
+	var title := Label.new()
+	title.text = "НАСТРОЙКИ ИГРЫ"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 19)
+	title.add_theme_color_override("font_color", Color(0.97, 0.96, 0.88))
+	stack.add_child(title)
+
+	weather_button = _make_button(stack, "ПОГОДА: ЯСНО", Vector2.ZERO, Vector2(390.0, 42.0))
+	weather_button.pressed.connect(func(): world.call("cycle_weather"))
+	graphics_button = _make_button(stack, "ГРАФИКА: БАЛАНС", Vector2.ZERO, Vector2(390.0, 42.0))
+	graphics_button.pressed.connect(func(): world.call("toggle_graphics"))
+	sound_button = _make_button(stack, "ЗВУК: ВКЛ", Vector2.ZERO, Vector2(390.0, 42.0))
+	sound_button.pressed.connect(func(): world.call("toggle_sound"))
+
+	var save_button := _make_button(stack, "СОХРАНИТЬ ИГРУ", Vector2.ZERO, Vector2(390.0, 42.0))
+	save_button.pressed.connect(func(): world.call("save_game"))
+	var close := _make_button(stack, "ЗАКРЫТЬ", Vector2.ZERO, Vector2(390.0, 42.0))
+	close.pressed.connect(toggle_settings)
+
+func _build_inventory() -> void:
+	inventory_panel = PanelContainer.new()
+	inventory_panel.name = "InventoryPanel"
+	inventory_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	inventory_panel.offset_left = -190.0
+	inventory_panel.offset_top = -160.0
+	inventory_panel.offset_right = 190.0
+	inventory_panel.offset_bottom = 160.0
+	inventory_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.035, 0.055, 0.052, 0.98)))
+	inventory_panel.visible = false
+	root.add_child(inventory_panel)
+
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 10)
+	inventory_panel.add_child(stack)
+	var title := Label.new()
+	title.text = "РЮКЗАК"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 20)
+	title.add_theme_color_override("font_color", Color(0.97, 0.96, 0.88))
+	stack.add_child(title)
+
+	var info := Label.new()
+	info.text = "Телефон       ×1\nКлючи            ×1\nБутылка воды ×1\nКарта села     ×1"
+	info.add_theme_font_size_override("font_size", 16)
+	info.add_theme_color_override("font_color", Color(0.83, 0.87, 0.80))
+	stack.add_child(info)
+
+	var close := _make_button(stack, "ЗАКРЫТЬ", Vector2.ZERO, Vector2(340.0, 42.0))
+	close.pressed.connect(toggle_inventory)
+
+func _make_button(parent: Node, label: String, _position: Vector2, dimensions: Vector2) -> Button:
+	var button := Button.new()
+	button.text = label
+	button.custom_minimum_size = dimensions
+	_style_button(button)
+	parent.add_child(button)
+	return button
+
+func _style_button(button: Button) -> void:
+	button.add_theme_font_size_override("font_size", 13)
+	button.add_theme_color_override("font_color", Color(0.96, 0.96, 0.89))
+	button.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 0.96))
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.10, 0.18, 0.17, 0.95)
+	normal.border_color = Color(0.66, 0.76, 0.68, 0.45)
+	normal.set_border_width_all(1)
+	normal.set_corner_radius_all(10)
+	normal.content_margin_left = 10
+	normal.content_margin_right = 10
+	normal.content_margin_top = 6
+	normal.content_margin_bottom = 6
+	var hover := normal.duplicate()
+	hover.bg_color = Color(0.15, 0.28, 0.25, 0.98)
+	var pressed := normal.duplicate()
+	pressed.bg_color = Color(0.08, 0.13, 0.12, 0.98)
+	button.add_theme_stylebox_override("normal", normal)
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_stylebox_override("pressed", pressed)
+	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+
+func update_location(value: String) -> void:
+	if location_label:
+		location_label.text = value
+
+func update_clock(time_text: String, weather: String) -> void:
+	if clock_label:
+		clock_label.text = "%s  ·  %s" % [time_text, weather]
+
+func update_quest(value: String) -> void:
+	if quest_label:
+		quest_label.text = value
+
+func update_money(amount: int) -> void:
+	if money_label:
+		money_label.text = "Кошелёк: %d" % amount
+
+func show_dialogue(text_value: String) -> void:
+	dialogue_label.text = text_value
+	dialogue_panel.visible = true
+
+func hide_dialogue() -> void:
+	dialogue_panel.visible = false
+
+func toggle_settings() -> void:
+	settings_panel.visible = not settings_panel.visible
+	inventory_panel.visible = false
+	dialogue_panel.visible = false
+	settings_open = settings_panel.visible
+
+func toggle_inventory() -> void:
+	inventory_panel.visible = not inventory_panel.visible
+	settings_panel.visible = false
+	dialogue_panel.visible = false
+
+func toggle_map() -> void:
+	var expanded := not bool(map_view.get("full_map"))
+	if expanded:
+		map_view.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		map_view.offset_left = -500.0
+		map_view.offset_top = -310.0
+		map_view.offset_right = 500.0
+		map_view.offset_bottom = 270.0
+		map_view.call("set_full_map", true)
+		map_close_button.visible = true
+	else:
+		map_view.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+		map_view.offset_left = -232.0
+		map_view.offset_top = 18.0
+		map_view.offset_right = -14.0
+		map_view.offset_bottom = 178.0
+		map_view.call("set_full_map", false)
+		map_close_button.visible = false
+
+func refresh_settings(weather: String, graphics: String, sound_enabled: bool) -> void:
+	if weather_button:
+		weather_button.text = "ПОГОДА: %s" % weather.to_upper()
+	if graphics_button:
+		graphics_button.text = "ГРАФИКА: %s" % graphics.to_upper()
+	if sound_button:
+		sound_button.text = "ЗВУК: ВКЛ" if sound_enabled else "ЗВУК: ВЫКЛ"
