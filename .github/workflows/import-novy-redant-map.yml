@@ -25,7 +25,8 @@ jobs:
         with:
           python-version: "3.x"
       - name: Download OpenStreetMap data
-        run: python ingushetia-3d/tools/fetch_osm_map.py
+        working-directory: ingushetia-3d
+        run: python tools/fetch_osm_map.py
       - name: Commit imported map
         run: |
           git config user.name "github-actions[bot]"
