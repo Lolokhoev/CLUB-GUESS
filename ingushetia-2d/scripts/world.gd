@@ -58,6 +58,23 @@ func _ready() -> void:
 		", animals=", animals.size()
 	)
 
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.keycode:
+			KEY_E:
+				press_action()
+			KEY_M:
+				toggle_map()
+			KEY_I:
+				toggle_inventory()
+			KEY_ESCAPE:
+				if dialogue_open:
+					close_dialogue()
+				else:
+					toggle_settings()
+			KEY_F5:
+				save_game()
+
 func _process(delta: float) -> void:
 	session_clock += delta
 	game_hour = fposmod(game_hour + delta * (24.0 / 1440.0), 24.0)
@@ -388,9 +405,13 @@ func set_sprint(value: bool) -> void:
 
 func set_vehicle_gas(value: bool) -> void:
 	vehicle_gas = value
+	if player:
+		player.call("set_vehicle_gas", value)
 
 func set_vehicle_brake(value: bool) -> void:
 	vehicle_brake = value
+	if player:
+		player.call("set_vehicle_brake", value)
 
 func press_action() -> void:
 	if dialogue_open:
@@ -574,10 +595,18 @@ func toggle_sound() -> void:
 	sound_enabled = not sound_enabled
 	_update_hud()
 
+func cycle_time() -> void:
+	game_hour = fposmod(game_hour + 6.0, 24.0)
+	_update_world_look()
+	_update_hud()
+
+func toggle_auto_save() -> void:
+	auto_save = not auto_save
+	_update_hud()
+
 func _update_world_look() -> void:
 	var solar := sin((game_hour - 6.0) / 12.0 * PI)
 	var daylight := clampf((solar + 0.05) / 0.55, 0.18, 1.0)
-	var weather_tone := Color(0.78, 0.85, 0.90) if weather == "Дождь" else Color.WHITE
 	if renderer:
 		renderer.call("set_environment", daylight, weather, graphics_quality)
 	if weather == "Дождь":
