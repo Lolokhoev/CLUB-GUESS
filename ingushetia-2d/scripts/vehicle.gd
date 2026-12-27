@@ -1,8 +1,8 @@
 extends CharacterBody2D
 
 @export var body_colour := Color(0.16, 0.40, 0.61)
-@export var max_speed := 180.0
-@export var acceleration := 260.0
+@export var max_speed := 13.0
+@export var acceleration := 7.5
 @export var steering_speed := 2.1
 
 var controlled := false
@@ -13,9 +13,10 @@ var engine_on := false
 func _ready() -> void:
 	add_to_group("vehicles")
 	z_index = 18
+	visible = false
 	var collision := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
-	shape.size = Vector2(30.0, 60.0)
+	shape.size = Vector2(1.75, 3.8)
 	collision.shape = shape
 	add_child(collision)
 
