@@ -2,12 +2,17 @@
 
 Professional 16:9 football broadcast control room for Android Chrome and installable PWA.
 
-## Version 0.5.0
+## Version 0.6.0
 - Landscape 16:9 production monitor and broadcast control room
 - Cinematic SKORE opening and animated transition stingers
 - Top-left scorebug: team emblems, names, score, league and match time
 - Upload home/away crests and organization logo
 - Dual-team pre-match lineup graphic: starting XI, substitutes, coaches, side-by-side
+- Director desk with a separate Preview canvas and Cut / Take to Program
+- Camera and microphone device selection, microphone gain, mute and level meter
+- Match statistics overlays, editable league standings and JSON match report
+- Event protocol for goals, cards and substitutions
+- Configurable local recording bitrate and audio routing
 - Separate team intros and full match officials data
 - Full-screen scenes: dual-team pre-match lineups, individual team intros, referees, halftime and sponsor spot
 - Sponsor/ad library: multiple creatives, full-screen ad break or on-air corner banner
@@ -30,6 +35,8 @@ https://lolokhoev.github.io/CLUB-GUESS/skorestream/
 7. Start the camera and local recording. The scorebug and graphic scenes are composited into the program canvas.
 
 ## Limitations
+- The browser version can select one video input at a time; it does not mix several physical cameras simultaneously.
+- Direct RTMP/SRT platform streaming is not available in this browser build; native Android media integration or a streaming server is required.
 - Browser mode does not send RTMP/SRT to a platform. Native Android media integration is required for a real network live stream.
 - Browser-based MediaRecorder replay seeking is device-dependent. Stop recording before replay playback for the most reliable result.
 - Uploaded images and match setup are stored locally in the browser on this device. They are not synced to another phone.
