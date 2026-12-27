@@ -21,6 +21,11 @@ func _ready() -> void:
 	add_to_group("animals")
 	z_index = 22
 	visible = false
+	var collision := CollisionShape2D.new()
+	var shape := CircleShape2D.new()
+	shape.radius = 0.22
+	collision.shape = shape
+	add_child(collision)
 
 func _physics_process(delta: float) -> void:
 	phase += delta
