@@ -29,3 +29,5 @@ jobs:
         run: ./Godot_v4.8-stable_linux.x86_64 --headless --editor --path ingushetia-2d --quit
       - name: Run project headlessly
         run: timeout 20s ./Godot_v4.8-stable_linux.x86_64 --headless --path ingushetia-2d --quit-after 3
+      - name: Verify legacy save migration and real village geometry
+        run: timeout 30s ./Godot_v4.8-stable_linux.x86_64 --headless --path ingushetia-2d --script res://tools/test_save_migration.gd
