@@ -24,6 +24,15 @@ QUERY = f"""[out:json][timeout:120];
   node["natural"="tree"]({SOUTH},{WEST},{NORTH},{EAST});
   node["power"~"pole|tower"]({SOUTH},{WEST},{NORTH},{EAST});
   node["man_made"="utility_pole"]({SOUTH},{WEST},{NORTH},{EAST});
+  node["amenity"~"place_of_worship|community_centre|fuel|school|post_office|police|clinic|marketplace"]({SOUTH},{WEST},{NORTH},{EAST});
+  node["shop"]({SOUTH},{WEST},{NORTH},{EAST});
+  node["tourism"]({SOUTH},{WEST},{NORTH},{EAST});
+  node["historic"]({SOUTH},{WEST},{NORTH},{EAST});
+  node["highway"="bus_stop"]({SOUTH},{WEST},{NORTH},{EAST});
+  way["amenity"~"place_of_worship|community_centre|fuel|school|post_office|police|clinic|marketplace"]({SOUTH},{WEST},{NORTH},{EAST});
+  way["shop"]({SOUTH},{WEST},{NORTH},{EAST});
+  way["tourism"]({SOUTH},{WEST},{NORTH},{EAST});
+  way["historic"]({SOUTH},{WEST},{NORTH},{EAST});
 );
 out body geom;
 """
@@ -189,7 +198,7 @@ def main():
                     relation_outer_ids.add(member.get("ref"))
 
     roads, buildings, barriers, waterways, tree_rows, landcover = [], [], [], [], [], []
-    street_lights, trees, utility_poles = [], [], []
+    street_lights, trees, utility_poles, pois = [], [], [], []
 
     for element in elements:
         element_type = element.get("type")
@@ -205,6 +214,14 @@ def main():
                 trees.append(item)
             elif tags.get("power") in ("pole", "tower") or tags.get("man_made") == "utility_pole":
                 utility_poles.append(item)
+            if (tags.get("amenity") or tags.get("shop") or tags.get("tourism")
+                    or tags.get("historic") or tags.get("highway") == "bus_stop"):
+                pois.append({
+                    "id": element_id, "element_type": "node",
+                    "name": tags.get("name", ""),
+                    "type": tags.get("amenity", tags.get("shop", tags.get("tourism", tags.get("historic", tags.get("highway", "poi"))))),
+                    "tags": tags, "point": point
+                })
             continue
 
         if element_type == "way":
@@ -247,6 +264,20 @@ def main():
                         "id": element_id, "segment": segment_index,
                         "type": tags.get("waterway", "stream"),
                         "tags": tags, "points": run
+                    })
+
+            poi_type = tags.get("amenity", tags.get("shop", tags.get("tourism", tags.get("historic", ""))))
+            if poi_type:
+                poi_polygon = clip_polygon(raw_points)
+                if poi_polygon:
+                    centre_x = sum(point[0] for point in poi_polygon) / len(poi_polygon)
+                    centre_z = sum(point[1] for point in poi_polygon) / len(poi_polygon)
+                    pois.append({
+                        "id": element_id, "element_type": "way",
+                        "name": tags.get("name", ""),
+                        "type": poi_type, "tags": tags,
+                        "point": [round(centre_x, 2), round(centre_z, 2)],
+                        "footprint": poi_polygon
                     })
 
             if tags.get("natural") == "tree_row":
@@ -312,12 +343,12 @@ def main():
         "roads": roads, "buildings": buildings,
         "barriers": barriers, "waterways": waterways, "tree_rows": tree_rows, "landcover": landcover,
         "street_lights": street_lights, "trees": trees,
-        "utility_poles": utility_poles,
+        "utility_poles": utility_poles, "pois": pois,
         "stats": {
             "road_segments": len(roads), "building_footprints": len(buildings),
             "barriers": len(barriers), "waterways": len(waterways), "tree_rows": len(tree_rows), "landcover": len(landcover),
             "street_lights": len(street_lights), "trees": len(trees),
-            "utility_poles": len(utility_poles)
+            "utility_poles": len(utility_poles), "pois": len(pois)
         }
     }
 
