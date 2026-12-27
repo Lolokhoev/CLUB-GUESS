@@ -1267,10 +1267,10 @@ func _create_map_hud() -> void:
 	var minimap := Control.new()
 	minimap.name = "WorldMap"
 	minimap.set_script(MINIMAP_SCRIPT)
-	minimap.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	minimap.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	minimap.offset_left = -202.0
-	minimap.offset_top = -202.0
+	minimap.offset_top = 22.0
 	minimap.offset_right = -22.0
-	minimap.offset_bottom = -22.0
+	minimap.offset_bottom = 202.0
 	root.add_child(minimap)
 	minimap.call("configure", get_node("Player"), map_data.get("roads", []))
