@@ -15,7 +15,7 @@ func _ready() -> void:
 	z_index = 18
 	var collision := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
-	shape.size = Vector2(40.0, 76.0)
+	shape.size = Vector2(30.0, 60.0)
 	collision.shape = shape
 	add_child(collision)
 
@@ -46,18 +46,18 @@ func get_display_name() -> String:
 	return "Автомобиль"
 
 func _draw() -> void:
-	draw_ellipse(Vector2(3.0, 8.0), Vector2(25.0, 43.0), Color(0.04, 0.06, 0.06, 0.27))
+	draw_ellipse(Vector2(3.0, 7.0), Vector2(19.0, 34.0), Color(0.04, 0.06, 0.06, 0.27))
 	# Wheels
-	draw_rect(Rect2(Vector2(-23.0, -27.0), Vector2(7.0, 19.0)), Color(0.08, 0.09, 0.09), true)
-	draw_rect(Rect2(Vector2(16.0, -27.0), Vector2(7.0, 19.0)), Color(0.08, 0.09, 0.09), true)
-	draw_rect(Rect2(Vector2(-23.0, 12.0), Vector2(7.0, 18.0)), Color(0.08, 0.09, 0.09), true)
-	draw_rect(Rect2(Vector2(16.0, 12.0), Vector2(7.0, 18.0)), Color(0.08, 0.09, 0.09), true)
-	draw_rect(Rect2(Vector2(-19.0, -39.0), Vector2(38.0, 76.0)), body_colour, true)
-	draw_rect(Rect2(Vector2(-14.0, -28.0), Vector2(28.0, 21.0)), Color(0.12, 0.20, 0.23), true)
-	draw_rect(Rect2(Vector2(-14.0, 6.0), Vector2(28.0, 21.0)), Color(0.13, 0.21, 0.23), true)
-	draw_rect(Rect2(Vector2(-15.0, -35.0), Vector2(30.0, 5.0)), Color(0.92, 0.82, 0.56), true)
-	draw_rect(Rect2(Vector2(-15.0, 32.0), Vector2(30.0, 4.0)), Color(0.68, 0.16, 0.13), true)
-	draw_arc(Rect2(Vector2(-19.0, -39.0), Vector2(38.0, 76.0)).get_center(), 14.0, 0.0, TAU, 24, Color(0.04, 0.06, 0.06), 1.2, true)
+	draw_rect(Rect2(Vector2(-18.0, -21.0), Vector2(6.0, 15.0)), Color(0.08, 0.09, 0.09), true)
+	draw_rect(Rect2(Vector2(12.0, -21.0), Vector2(6.0, 15.0)), Color(0.08, 0.09, 0.09), true)
+	draw_rect(Rect2(Vector2(-18.0, 7.0), Vector2(6.0, 14.0)), Color(0.08, 0.09, 0.09), true)
+	draw_rect(Rect2(Vector2(12.0, 7.0), Vector2(6.0, 14.0)), Color(0.08, 0.09, 0.09), true)
+	draw_rect(Rect2(Vector2(-15.0, -30.0), Vector2(30.0, 60.0)), body_colour, true)
+	draw_rect(Rect2(Vector2(-11.0, -21.0), Vector2(22.0, 17.0)), Color(0.12, 0.20, 0.23), true)
+	draw_rect(Rect2(Vector2(-11.0, 4.0), Vector2(22.0, 17.0)), Color(0.13, 0.21, 0.23), true)
+	draw_rect(Rect2(Vector2(-12.0, -27.0), Vector2(24.0, 4.0)), Color(0.92, 0.82, 0.56), true)
+	draw_rect(Rect2(Vector2(-12.0, 23.0), Vector2(24.0, 4.0)), Color(0.68, 0.16, 0.13), true)
+	draw_arc(Rect2(Vector2(-15.0, -30.0), Vector2(30.0, 60.0)).get_center(), 11.0, 0.0, TAU, 24, Color(0.04, 0.06, 0.06), 1.2, true)
 
 func draw_ellipse(at: Vector2, radii: Vector2, colour: Color) -> void:
 	var points := PackedVector2Array()
