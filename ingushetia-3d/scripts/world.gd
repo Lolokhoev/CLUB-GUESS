@@ -174,7 +174,6 @@ func _create_terrain() -> bool:
 	height_shape.map_depth = zs.size()
 	var step_x := absf(float(xs[1]) - float(xs[0]))
 	var step_z := absf(float(zs[1]) - float(zs[0]))
-	height_shape.cell_scale = Vector3(step_x, 1.0, step_z)
 	var height_samples := PackedFloat32Array()
 	height_samples.resize(xs.size() * zs.size())
 	for row in range(zs.size()):
@@ -191,6 +190,8 @@ func _create_terrain() -> bool:
 	)
 	var height_collision := CollisionShape3D.new()
 	height_collision.shape = height_shape
+	# HeightMapShape3D uses one-unit grid spacing; scale it to the SRTM sample spacing.
+	height_collision.scale = Vector3(step_x, 1.0, step_z)
 	terrain_body.add_child(height_collision)
 	add_child(terrain_body)
 
