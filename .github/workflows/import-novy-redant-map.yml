@@ -28,6 +28,7 @@ jobs:
           python-version: "3.x"
       - name: Download OpenStreetMap data
         working-directory: ingushetia-3d
+        continue-on-error: true
         run: python tools/fetch_osm_map.py
       - name: Download SRTM terrain
         working-directory: ingushetia-3d
