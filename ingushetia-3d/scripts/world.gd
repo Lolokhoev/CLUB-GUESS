@@ -1212,7 +1212,7 @@ func _create_barriers() -> void:
 					_add_oriented_box(
 						surface,
 						centre,
-						Vector3(segment_length + 0.08, 0.075, 0.075),
+						Vector3(0.075, 0.075, segment_length + 0.08),
 						yaw,
 						colour.lightened(0.08)
 					)
@@ -1233,7 +1233,7 @@ func _create_barriers() -> void:
 				_add_oriented_box(
 					surface,
 					centre,
-					Vector3(segment_length + 0.04, wall_height, thickness),
+					Vector3(thickness, wall_height, segment_length + 0.04),
 					yaw,
 					wall_colour
 				)
@@ -1247,7 +1247,7 @@ func _create_barriers() -> void:
 					(start_ground + end_ground) * 0.5 + height * 0.5,
 					(a2.y + b2.y) * 0.5
 				)
-				_add_oriented_box(surface, centre, Vector3(segment_length, height, 0.18), yaw, colour)
+				_add_oriented_box(surface, centre, Vector3(0.18, height, segment_length), yaw, colour)
 		count += 1
 
 	if count > 0:
