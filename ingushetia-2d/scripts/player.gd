@@ -14,11 +14,14 @@ var vehicle_gas_pressed := false
 var vehicle_brake_pressed := false
 var player_name := "Игрок"
 
+func _touch_enabled() -> bool:
+	return OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()
+
 func _ready() -> void:
 	add_to_group("player")
 	visible = false
 	z_index = 30
-	if not OS.has_feature("mobile"):
+	if not _touch_enabled():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func set_start_yaw(value: float) -> void:
@@ -41,10 +44,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		add_look_delta(event.relative * (mouse_sensitivity / touch_sensitivity))
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		if not OS.has_feature("mobile"):
+		if not _touch_enabled():
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
-		if not OS.has_feature("mobile"):
+		if not _touch_enabled():
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func set_virtual_move(value: Vector2) -> void:
