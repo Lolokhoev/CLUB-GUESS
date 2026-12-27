@@ -407,7 +407,7 @@ func _road_material(road_type: String, surface_type: String, shoulder: bool) -> 
 	if shoulder:
 		tint = Color(0.28, 0.25, 0.19)
 		grain = 0.12
-	elif surface_name in ["gravel", "unpaved", "dirt", "earth", "ground", "compacted"]:
+	elif surface_name in ["gravel", "unpaved", "dirt", "earth", "ground", "compacted"] or (road_type == "service" and surface_name.is_empty()):
 		tint = Color(0.43, 0.36, 0.26)
 		grain = 0.16
 	elif road_type in ["track", "footway", "path", "pedestrian"]:
