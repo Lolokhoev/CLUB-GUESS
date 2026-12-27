@@ -20,6 +20,8 @@ QUERY = f"""[out:json][timeout:150];
   way["barrier"]({SOUTH},{WEST},{NORTH},{EAST});
   way["waterway"]({SOUTH},{WEST},{NORTH},{EAST});
   way["natural"="tree_row"]({SOUTH},{WEST},{NORTH},{EAST});
+  way["landuse"~"residential|farmland|forest|orchard|meadow|grass|cemetery|industrial|commercial"]({SOUTH},{WEST},{NORTH},{EAST});
+  way["natural"~"wood|scrub|grassland|water|wetland"]({SOUTH},{WEST},{NORTH},{EAST});
   node["highway"="street_lamp"]({SOUTH},{WEST},{NORTH},{EAST});
   node["natural"="tree"]({SOUTH},{WEST},{NORTH},{EAST});
   node["power"~"pole|tower"]({SOUTH},{WEST},{NORTH},{EAST});
@@ -178,7 +180,7 @@ def main():
                 if member.get("type") == "way" and member.get("role") == "outer":
                     relation_outer_ids.add(member.get("ref"))
 
-    roads, buildings, barriers, waterways, tree_rows = [], [], [], [], []
+    roads, buildings, barriers, waterways, tree_rows, landcover = [], [], [], [], [], []
     street_lights, trees, utility_poles = [], [], []
 
     for element in elements:
@@ -246,6 +248,16 @@ def main():
                         "tags": tags, "points": run
                     })
 
+            if "landuse" in tags or tags.get("natural") in ["wood", "scrub", "grassland", "water", "wetland"]:
+                clipped_area = clip_polygon(raw_points)
+                if clipped_area:
+                    landcover.append({
+                        "id": element_id,
+                        "type": tags.get("landuse", tags.get("natural", "unknown")),
+                        "tags": tags,
+                        "points": clipped_area
+                    })
+
         elif element_type == "relation" and "building" in tags:
             for member_index, member in enumerate(element.get("members", [])):
                 if member.get("type") != "way" or member.get("role") != "outer":
@@ -272,12 +284,12 @@ def main():
             "min_z": round(MIN_Z, 2), "max_z": round(MAX_Z, 2)
         },
         "roads": roads, "buildings": buildings,
-        "barriers": barriers, "waterways": waterways, "tree_rows": tree_rows,
+        "barriers": barriers, "waterways": waterways, "tree_rows": tree_rows, "landcover": landcover,
         "street_lights": street_lights, "trees": trees,
         "utility_poles": utility_poles,
         "stats": {
             "road_segments": len(roads), "building_footprints": len(buildings),
-            "barriers": len(barriers), "waterways": len(waterways), "tree_rows": len(tree_rows),
+            "barriers": len(barriers), "waterways": len(waterways), "tree_rows": len(tree_rows), "landcover": len(landcover),
             "street_lights": len(street_lights), "trees": len(trees),
             "utility_poles": len(utility_poles)
         }
