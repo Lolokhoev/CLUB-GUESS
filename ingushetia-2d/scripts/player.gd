@@ -35,7 +35,7 @@ func get_forward_vector() -> Vector2:
 func add_look_delta(delta_pixels: Vector2) -> void:
 	if driving_vehicle == null:
 		yaw = wrapf(yaw - delta_pixels.x * touch_sensitivity, -TAU, TAU)
-		pitch = clampf(pitch + delta_pixels.y * touch_sensitivity, -0.22, 0.22)
+		pitch = clampf(pitch - delta_pixels.y * touch_sensitivity, -0.22, 0.22)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
