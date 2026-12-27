@@ -238,6 +238,8 @@ func _extruded_footprint(polygon: PackedVector2Array, height: float) -> ArrayMes
 			normal = Vector3.UP
 		else:
 			normal = normal.normalized()
+		if i0 < triangles.size() and i1 < triangles.size() and i2 < triangles.size() and normal.y < 0.0:
+			normal = -normal
 		normals[i0] = normal
 		normals[i1] = normal
 		normals[i2] = normal
