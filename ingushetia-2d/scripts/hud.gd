@@ -55,7 +55,7 @@ func _build_top_panels() -> void:
 	top.name = "VillageInfo"
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	top.position = Vector2(18.0, 16.0)
-	top.size = Vector2(350.0, 90.0)
+	top.size = Vector2(260.0, 72.0)
 	top.add_theme_stylebox_override("panel", _panel_style())
 	root.add_child(top)
 
@@ -64,8 +64,8 @@ func _build_top_panels() -> void:
 	top.add_child(stack)
 
 	var title := Label.new()
-	title.text = "НОВЫЙ РЕДАНТ  ·  ИНГУШЕТИЯ"
-	title.add_theme_font_size_override("font_size", 17)
+	title.text = "НОВЫЙ РЕДАНТ  ·  ПУТЬ ГОР"
+	title.add_theme_font_size_override("font_size", 14)
 	title.add_theme_color_override("font_color", Color(0.97, 0.96, 0.88))
 	stack.add_child(title)
 
@@ -82,8 +82,8 @@ func _build_top_panels() -> void:
 	stack.add_child(clock_label)
 
 	var quest := PanelContainer.new()
-	quest.position = Vector2(18.0, 116.0)
-	quest.size = Vector2(350.0, 82.0)
+	quest.position = Vector2(18.0, 98.0)
+	quest.size = Vector2(260.0, 66.0)
 	quest.add_theme_stylebox_override("panel", _panel_style(Color(0.08, 0.12, 0.10, 0.88)))
 	root.add_child(quest)
 
@@ -102,8 +102,8 @@ func _build_top_panels() -> void:
 	qbox.add_child(quest_label)
 
 	money_label = Label.new()
-	money_label.position = Vector2(18.0, 207.0)
-	money_label.size = Vector2(200.0, 28.0)
+	money_label.position = Vector2(18.0, 170.0)
+	money_label.size = Vector2(170.0, 24.0)
 	money_label.text = "Кошелёк: 250"
 	money_label.add_theme_font_size_override("font_size", 13)
 	money_label.add_theme_color_override("font_color", Color(0.91, 0.84, 0.62))
@@ -111,19 +111,19 @@ func _build_top_panels() -> void:
 
 	var map_button := _make_button(root, "КАРТА", Vector2(-232.0, 193.0), Vector2(104.0, 38.0))
 	map_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	map_button.offset_left = -232.0
-	map_button.offset_top = 193.0
-	map_button.offset_right = -122.0
-	map_button.offset_bottom = 235.0
+	map_button.offset_left = -176.0
+	map_button.offset_top = 120.0
+	map_button.offset_right = -93.0
+	map_button.offset_bottom = 153.0
 	map_button.pressed.connect(toggle_map)
 
 	var bag_button := Button.new()
 	bag_button.text = "СУМКА"
 	bag_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	bag_button.offset_left = -116.0
-	bag_button.offset_top = 193.0
+	bag_button.offset_left = -87.0
+	bag_button.offset_top = 120.0
 	bag_button.offset_right = -14.0
-	bag_button.offset_bottom = 235.0
+	bag_button.offset_bottom = 153.0
 	_style_button(bag_button)
 	bag_button.pressed.connect(toggle_inventory)
 	root.add_child(bag_button)
@@ -131,10 +131,10 @@ func _build_top_panels() -> void:
 	var settings_button := Button.new()
 	settings_button.text = "НАСТР."
 	settings_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	settings_button.offset_left = -116.0
-	settings_button.offset_top = 241.0
+	settings_button.offset_left = -87.0
+	settings_button.offset_top = 160.0
 	settings_button.offset_right = -14.0
-	settings_button.offset_bottom = 283.0
+	settings_button.offset_bottom = 193.0
 	_style_button(settings_button)
 	settings_button.pressed.connect(toggle_settings)
 	root.add_child(settings_button)
@@ -144,10 +144,10 @@ func _build_map() -> void:
 	map_view.name = "VillageMinimap"
 	map_view.set_script(MINIMAP_SCRIPT)
 	map_view.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	map_view.offset_left = -232.0
+	map_view.offset_left = -176.0
 	map_view.offset_top = 18.0
 	map_view.offset_right = -14.0
-	map_view.offset_bottom = 178.0
+	map_view.offset_bottom = 112.0
 	root.add_child(map_view)
 	map_view.call("configure", world.get("player"), map_data)
 
@@ -156,9 +156,9 @@ func _build_map() -> void:
 	map_close_button.visible = false
 	map_close_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	map_close_button.offset_left = -92.0
-	map_close_button.offset_top = 288.0
+	map_close_button.offset_top = 125.0
 	map_close_button.offset_right = 92.0
-	map_close_button.offset_bottom = 332.0
+	map_close_button.offset_bottom = 165.0
 	_style_button(map_close_button)
 	map_close_button.pressed.connect(toggle_map)
 	root.add_child(map_close_button)
@@ -195,16 +195,16 @@ func _build_settings() -> void:
 	settings_panel = PanelContainer.new()
 	settings_panel.name = "SettingsPanel"
 	settings_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	settings_panel.offset_left = -220.0
-	settings_panel.offset_top = -220.0
-	settings_panel.offset_right = 220.0
-	settings_panel.offset_bottom = 220.0
+	settings_panel.offset_left = -180.0
+	settings_panel.offset_top = -160.0
+	settings_panel.offset_right = 180.0
+	settings_panel.offset_bottom = 160.0
 	settings_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.035, 0.055, 0.052, 0.98)))
 	settings_panel.visible = false
 	root.add_child(settings_panel)
 
 	var stack := VBoxContainer.new()
-	stack.add_theme_constant_override("separation", 9)
+	stack.add_theme_constant_override("separation", 5)
 	settings_panel.add_child(stack)
 
 	var title := Label.new()
@@ -214,7 +214,7 @@ func _build_settings() -> void:
 	title.add_theme_color_override("font_color", Color(0.97, 0.96, 0.88))
 	stack.add_child(title)
 
-	weather_button = _make_button(stack, "ПОГОДА: ЯСНО", Vector2.ZERO, Vector2(390.0, 42.0))
+	weather_button = _make_button(stack, "ПОГОДА: ЯСНО", Vector2.ZERO, Vector2(320.0, 34.0))
 	weather_button.pressed.connect(func(): world.call("cycle_weather"))
 	time_button = _make_button(stack, "ВРЕМЯ: ПЕРЕКЛЮЧИТЬ", Vector2.ZERO, Vector2(390.0, 42.0))
 	time_button.pressed.connect(func(): world.call("cycle_time"))
@@ -234,10 +234,10 @@ func _build_inventory() -> void:
 	inventory_panel = PanelContainer.new()
 	inventory_panel.name = "InventoryPanel"
 	inventory_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	inventory_panel.offset_left = -190.0
-	inventory_panel.offset_top = -160.0
-	inventory_panel.offset_right = 190.0
-	inventory_panel.offset_bottom = 160.0
+	inventory_panel.offset_left = -170.0
+	inventory_panel.offset_top = -120.0
+	inventory_panel.offset_right = 170.0
+	inventory_panel.offset_bottom = 120.0
 	inventory_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.035, 0.055, 0.052, 0.98)))
 	inventory_panel.visible = false
 	root.add_child(inventory_panel)
@@ -329,15 +329,15 @@ func toggle_map() -> void:
 	var expanded := not bool(map_view.get("full_map"))
 	if expanded:
 		map_view.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-		map_view.offset_left = -500.0
-		map_view.offset_top = -310.0
-		map_view.offset_right = 500.0
-		map_view.offset_bottom = 270.0
+		map_view.offset_left = -290.0
+		map_view.offset_top = -155.0
+		map_view.offset_right = 290.0
+		map_view.offset_bottom = 145.0
 		map_view.call("set_full_map", true)
 		map_close_button.visible = true
 	else:
 		map_view.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-		map_view.offset_left = -232.0
+		map_view.offset_left = -176.0
 		map_view.offset_top = 18.0
 		map_view.offset_right = -14.0
 		map_view.offset_bottom = 178.0
