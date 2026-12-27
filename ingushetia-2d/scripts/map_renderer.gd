@@ -28,6 +28,7 @@ var interior_mapping := true
 var volumetric_light := true
 var procedural_textures := true
 var facade_greebles := true
+var displacement_mode := true
 var holiday_dressing := true
 var building_polygons: Array[PackedVector2Array] = []
 var holiday_billboards: Array[Dictionary] = []
@@ -53,13 +54,14 @@ func set_camera_pitch(value: float) -> void:
 	camera_pitch = clampf(value, -0.22, 0.22)
 	queue_redraw()
 
-func set_visual_options(winter: bool, blue_hour: bool, interiors: bool, volume: bool, procedural: bool, greebles: bool, holiday: bool) -> void:
+func set_visual_options(winter: bool, blue_hour: bool, interiors: bool, volume: bool, procedural: bool, greebles: bool, displacement: bool, holiday: bool) -> void:
 	winter_mode = winter
 	blue_hour_mode = blue_hour
 	interior_mapping = interiors
 	volumetric_light = volume
 	procedural_textures = procedural
 	facade_greebles = greebles
+	displacement_mode = displacement
 	holiday_dressing = holiday
 	_build_holiday_courtyard()
 	queue_redraw()
@@ -572,11 +574,14 @@ func _draw_wall_rays(width: int, height: int, camera_position: Vector2, yaw: flo
 			var wall_pixels := wall_height * focal / corrected_depth
 			var foot_y := horizon + camera_height * focal / corrected_depth
 			var top_y := foot_y - wall_pixels
+			if displacement_mode:
+				var displacement_phase := closest_u * float(closest_wall["length"]) * 3.4 + float(int(closest_wall["id"]) % 19)
+				top_y += sin(displacement_phase) * 0.72 + sin(displacement_phase * 2.7) * 0.24
 			var base_colour: Color = closest_wall["colour"]
 			var shade := clampf(1.0 - corrected_depth / MAX_VIEW_DISTANCE * 0.82, 0.18, 1.0)
 			var wall_colour := _shade(base_colour, shade)
 			var tex_seed := float(int(closest_wall["id"]) % 31)
-			if procedural_textures:
+			if procedural_textures or displacement_mode:
 				var bump := sin(closest_u * float(closest_wall["length"]) * 5.3 + tex_seed) * 0.035
 				bump += sin(closest_u * float(closest_wall["length"]) * 17.0 + tex_seed * 0.7) * 0.015
 				wall_colour = _shade(base_colour, shade * (1.0 + bump))
