@@ -64,8 +64,8 @@ func _ready() -> void:
 	_create_world_collisions()
 	_create_player()
 	_create_actors()
-	_create_map_renderer()
 	_load_game()
+	_create_map_renderer()
 	_create_hud()
 	_create_sound_manager()
 	_update_world_look()
@@ -745,7 +745,9 @@ func _update_location() -> void:
 			if distance < best_distance:
 				best_distance = distance
 				best_name = name
-	if best_name.is_empty():
+	if best_distance > 80.0:
+		best_name = "Новый Редант · проверка координат"
+	elif best_name.is_empty():
 		best_name = "Новый Редант"
 	hud.call("update_location", "Рядом: " + best_name)
 
@@ -907,13 +909,50 @@ func save_game() -> void:
 	else:
 		push_warning("Could not save 2D game: " + str(error))
 
+func _nearest_road_distance(point: Vector2) -> float:
+	var best_distance := INF
+	for road in map_data.get("roads", []):
+		var points: Array = road.get("points", [])
+		for index in range(points.size() - 1):
+			var a := Vector2(float(points[index][0]), float(points[index][1]))
+			var b := Vector2(float(points[index + 1][0]), float(points[index + 1][1]))
+			var segment := b - a
+			if segment.length_squared() < 0.001:
+				continue
+			var t := clampf((point - a).dot(segment) / segment.length_squared(), 0.0, 1.0)
+			best_distance = minf(best_distance, point.distance_to(a + segment * t))
+	return best_distance
+
+func _is_valid_map_position(point: Vector2) -> bool:
+	var bounds: Dictionary = map_data.get("local_bounds", {})
+	if bounds.is_empty():
+		return _nearest_road_distance(point) <= 65.0
+	var margin := 35.0
+	if point.x < float(bounds.get("min_x", -INF)) - margin or point.x > float(bounds.get("max_x", INF)) + margin:
+		return false
+	if point.y < float(bounds.get("min_z", -INF)) - margin or point.y > float(bounds.get("max_z", INF)) + margin:
+		return false
+	return _nearest_road_distance(point) <= 65.0
+
 func _load_game() -> void:
 	var config := ConfigFile.new()
 	if config.load("user://novy_redant_2d.cfg") != OK:
+		print("No previous save: using the verified New Redant start point.")
 		return
+
 	var saved_position: Variant = config.get_value("player", "position", player.global_position)
 	if saved_position is Vector2:
-		player.global_position = saved_position
+		var candidate: Vector2 = saved_position
+		if _is_valid_map_position(candidate):
+			player.global_position = candidate
+			print("Save position accepted in current map coordinates: ", candidate)
+		elif _is_valid_map_position(candidate / 8.0):
+			player.global_position = candidate / 8.0
+			print("Migrated legacy x8 save position: ", candidate, " -> ", player.global_position)
+		else:
+			player.global_position = _find_start_position()
+			print("Discarded out-of-map save position and restored New Redant start: ", candidate)
+
 	quest_stage = int(config.get_value("player", "quest_stage", 0))
 	coins = int(config.get_value("player", "coins", 250))
 	var saved_poi_ids: Variant = config.get_value("player", "visited_poi_ids", [])
