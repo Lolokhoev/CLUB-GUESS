@@ -3,3 +3,10 @@
 @media (orientation:portrait) and (max-width:900px){.rotate-guard{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;flex-direction:column;background:#050d18;text-align:center;gap:12px;padding:25px}.rotate-guard .rotate-icon{font-size:48px;color:var(--accent);animation:rotatePhone 2.5s ease-in-out infinite}.rotate-guard b{font-size:14px;letter-spacing:.17em}.rotate-guard span{font-size:10px;color:#8296ac;max-width:250px;line-height:1.5}.app-shell,.intro-screen{filter:blur(3px)}}
 @media(max-height:560px) and (orientation:landscape){.topbar{height:48px;padding:0 12px}.brand-symbol{width:29px;height:29px}.studio-layout{padding:7px 10px;gap:9px;grid-template-columns:minmax(0,1.52fr) minmax(315px,.9fr)}.control-column .tabs{padding:5px}.tab{height:25px;font-size:6px}.tab-content{padding:6px}.panel-card{padding:7px}.tab-panel{gap:6px}.card-heading{margin-bottom:5px}.score-number{font-size:29px}.team-box{padding:4px}.event-button{height:36px}.bottom-bar{height:16px}.stage-toolbar .action-button{height:29px}.stage-header{height:32px}.stage-header h1{font-size:13px}.program-frame{max-height:calc(100% - 80px)}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* SKORESTREAM 0.5.0 — square, broadcast-style club crests */
+.logo-preview,
+.logo-preview.small{border-radius:8px}
+.logo-preview img{width:100%;height:100%;object-fit:contain;border-radius:6px}
+.identity-box{border-radius:10px}
+.identity-box .logo-preview{box-shadow:0 6px 18px #0005,inset 0 0 0 1px #ffffff12}
