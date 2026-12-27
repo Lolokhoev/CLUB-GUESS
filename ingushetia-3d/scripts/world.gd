@@ -1,8 +1,11 @@
 extends Node3D
 
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player.tscn")
+const OSM_DATA_PATH := "res://data/novy_redant_osm.json"
+var map_data: Dictionary = {}
 
 func _ready() -> void:
+	_load_map_data()
 	_create_environment()
 	_create_ground()
 	_create_road()
@@ -14,6 +17,19 @@ func _ready() -> void:
 	player.position = Vector3(0, 0.2, 12)
 	add_child(player)
 	_create_mobile_controls(player)
+
+func _load_map_data() -> void:
+	if not FileAccess.file_exists(OSM_DATA_PATH):
+		push_warning("OSM data missing. Run: python tools/fetch_osm_map.py")
+		return
+	var file := FileAccess.open(OSM_DATA_PATH, FileAccess.READ)
+	if file == null:
+		push_warning("Cannot open OSM map data.")
+		return
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if parsed is Dictionary:
+		map_data = parsed
+		print("Loaded OSM map: ", map_data.get("roads", []).size(), " roads, ", map_data.get("buildings", []).size(), " buildings.")
 
 func _create_environment() -> void:
 	var world_env := WorldEnvironment.new()
@@ -33,7 +49,7 @@ func _create_environment() -> void:
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	environment.fog_enabled = true
 	environment.fog_light_color = Color(0.67, 0.74, 0.77)
-	environment.fog_density = 0.0018
+	environment.fog_density = 0.0007
 	world_env.environment = environment
 	add_child(world_env)
 	var sun := DirectionalLight3D.new()
@@ -45,7 +61,7 @@ func _create_environment() -> void:
 func _create_ground() -> void:
 	var ground := MeshInstance3D.new()
 	var mesh := PlaneMesh.new()
-	mesh.size = Vector2(260, 260)
+	mesh.size = Vector2(2200, 2200)
 	ground.mesh = mesh
 	ground.position.y = -0.12
 	ground.material_override = _material(Color(0.28, 0.39, 0.27))
@@ -53,20 +69,65 @@ func _create_ground() -> void:
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(260, 0.3, 260)
+	box.size = Vector3(2200, 0.3, 2200)
 	shape.shape = box
 	shape.position.y = -0.2
 	body.add_child(shape)
 	add_child(body)
 
 func _create_road() -> void:
-	_box("MainRoad", Vector3(0, 0.02, 0), Vector3(11, 0.08, 180), Color(0.12, 0.14, 0.15))
-	for z in range(-84, 90, 12):
-		_box("RoadMark", Vector3(0, 0.075, z), Vector3(0.18, 0.02, 5), Color(0.88, 0.83, 0.62))
-	for side in [-1, 1]:
-		_box("Sidewalk", Vector3(side * 6.4, 0.12, 0), Vector3(1.5, 0.22, 180), Color(0.48, 0.49, 0.45))
+	var roads: Array = map_data.get("roads", [])
+	if roads.is_empty():
+		# Temporary visual fallback only; replace it with imported OSM data.
+		_box("FallbackRoad", Vector3(0, 0.02, 0), Vector3(8, 0.08, 180), Color(0.12, 0.14, 0.15))
+		return
+	for way in roads:
+		var points: Array = way.get("points", [])
+		var road_type: String = str(way.get("type", "residential"))
+		var width := _road_width(road_type)
+		for i in range(points.size() - 1):
+			var a: Array = points[i]
+			var b: Array = points[i + 1]
+			var start := Vector3(float(a[0]), 0.025, float(a[1]))
+			var finish := Vector3(float(b[0]), 0.025, float(b[1]))
+			var delta := finish - start
+			if delta.length() < 0.5:
+				continue
+			var segment := MeshInstance3D.new()
+			var mesh := BoxMesh.new()
+			mesh.size = Vector3(width, 0.07, delta.length())
+			segment.mesh = mesh
+			segment.position = (start + finish) * 0.5
+			segment.rotation.y = atan2(delta.x, delta.z)
+			segment.material_override = _material(Color(0.14, 0.15, 0.16))
+			add_child(segment)
+			var body := StaticBody3D.new()
+			body.position = segment.position
+			body.rotation = segment.rotation
+			var collision := CollisionShape3D.new()
+			var shape := BoxShape3D.new()
+			shape.size = mesh.size
+			collision.shape = shape
+			body.add_child(collision)
+			add_child(body)
+
+func _road_width(road_type: String) -> float:
+	match road_type:
+		"motorway", "trunk", "primary":
+			return 8.0
+		"secondary", "tertiary":
+			return 6.0
+		"residential", "unclassified", "living_street":
+			return 4.8
+		"service":
+			return 3.2
+		"footway", "path", "pedestrian":
+			return 1.5
+		_:
+			return 3.5
 
 func _create_mountains() -> void:
+	# Distant low-poly backdrop for the first prototype.
 	for i in range(9):
 		var hill := MeshInstance3D.new()
 		var sphere := SphereMesh.new()
@@ -74,41 +135,40 @@ func _create_mountains() -> void:
 		sphere.rings = 6
 		hill.mesh = sphere
 		var side := -1.0 if i % 2 == 0 else 1.0
-		hill.position = Vector3(side * (78 + (i % 3) * 13), 13 + (i % 4) * 4, -78 + i * 19)
-		hill.scale = Vector3(27 + (i % 3) * 7, 23 + (i % 4) * 5, 35)
+		hill.position = Vector3(side * (780 + (i % 3) * 130), 130 + (i % 4) * 40, -780 + i * 190)
+		hill.scale = Vector3(270 + (i % 3) * 70, 230 + (i % 4) * 50, 350)
 		hill.material_override = _material(Color(0.31, 0.39, 0.35))
 		add_child(hill)
 
 func _create_town() -> void:
-	var colors := [Color(0.72, 0.68, 0.58), Color(0.78, 0.76, 0.68), Color(0.55, 0.59, 0.56), Color(0.68, 0.62, 0.52)]
-	for i in range(18):
-		var side := -1.0 if i % 2 == 0 else 1.0
-		var z := -72.0 + float(i) * 8.0
-		var width := 7.0 + float(i % 3) * 2.0
-		var height := 4.5 + float(i % 4) * 1.1
-		_box("House_%02d" % i, Vector3(side * (15.0 + float(i % 3) * 4.0), height * 0.5, z), Vector3(width, height, 7.0), colors[i % colors.size()])
-		_box("Roof_%02d" % i, Vector3(side * (15.0 + float(i % 3) * 4.0), height + 0.35, z), Vector3(width + 0.5, 0.6, 7.5), Color(0.31, 0.25, 0.21))
-	for i in range(12):
-		var tree := Node3D.new()
-		tree.position = Vector3(-24 + float(i % 4) * 16, 0, -55 + float(i) * 9)
-		add_child(tree)
-		var trunk := MeshInstance3D.new()
-		var trunk_mesh := CylinderMesh.new()
-		trunk_mesh.top_radius = 0.18
-		trunk_mesh.bottom_radius = 0.28
-		trunk_mesh.height = 2.0
-		trunk.mesh = trunk_mesh
-		trunk.position.y = 1.0
-		trunk.material_override = _material(Color(0.28, 0.2, 0.13))
-		tree.add_child(trunk)
-		var crown := MeshInstance3D.new()
-		var crown_mesh := SphereMesh.new()
-		crown_mesh.radius = 1.25
-		crown_mesh.height = 2.4
-		crown.mesh = crown_mesh
-		crown.position.y = 2.5
-		crown.material_override = _material(Color(0.17, 0.32, 0.19))
-		tree.add_child(crown)
+	var buildings: Array = map_data.get("buildings", [])
+	if buildings.is_empty():
+		push_warning("No OSM building footprints found. Village buildings will appear after map import.")
+		return
+	var palette := [Color(0.72, 0.68, 0.58), Color(0.78, 0.76, 0.68), Color(0.62, 0.61, 0.55), Color(0.68, 0.62, 0.52)]
+	for i in range(buildings.size()):
+		var points: Array = buildings[i].get("points", [])
+		if points.size() < 3:
+			continue
+		var min_x := INF
+		var max_x := -INF
+		var min_z := INF
+		var max_z := -INF
+		for point in points:
+			min_x = minf(min_x, float(point[0]))
+			max_x = maxf(max_x, float(point[0]))
+			min_z = minf(min_z, float(point[1]))
+			max_z = maxf(max_z, float(point[1]))
+		var width := maxf(2.5, max_x - min_x)
+		var depth := maxf(2.5, max_z - min_z)
+		if width > 65.0 or depth > 65.0:
+			continue
+		var building_type: String = str(buildings[i].get("type", "yes"))
+		var height := 4.2
+		if building_type in ["industrial", "warehouse", "commercial"]:
+			height = 6.0
+		var center := Vector3((min_x + max_x) * 0.5, height * 0.5, (min_z + max_z) * 0.5)
+		_box("OSM_Building_%d" % i, center, Vector3(width, height, depth), palette[i % palette.size()])
 
 func _create_mission_npc() -> void:
 	var npc := StaticBody3D.new()
