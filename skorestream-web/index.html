@@ -14,7 +14,7 @@
 <header class="topbar">
  <div class="brand-lockup"><div class="brand-symbol">S<span>.</span></div><div><div class="brand-name">SKORE<span>STREAM</span></div><div class="brand-caption">LEAGUE BROADCAST SUITE</div></div></div>
  <div class="top-status"><i id="statusLed"></i><span id="statusText">СТУДИЯ ГОТОВА</span><em></em><small>PROGRAM</small><b id="programName">LIVE</b></div>
- <div class="top-actions"><span class="version-tag">V0.5.0</span><button class="icon-button" id="introAgain" title="Открыть заставку">✦</button><button class="icon-button" id="fullscreenBtn" title="Полный экран">⛶</button><button class="icon-button" id="installBtn" hidden title="Установить">↓</button></div>
+ <div class="top-actions"><span class="version-tag">V0.6.0</span><button class="icon-button" id="introAgain" title="Открыть заставку">✦</button><button class="icon-button" id="fullscreenBtn" title="Полный экран">⛶</button><button class="icon-button" id="installBtn" hidden title="Установить">↓</button></div>
 </header>
 <main class="studio-layout">
 <section class="stage-column">
@@ -28,9 +28,25 @@
 </section>
 <aside class="control-column">
  <nav class="tabs" aria-label="Разделы пульта">
-  <button class="tab active" data-tab="match">МАТЧ</button><button class="tab" data-tab="teams">КОМАНДЫ</button><button class="tab" data-tab="graphics">ГРАФИКА</button><button class="tab" data-tab="ads">РЕКЛАМА</button><button class="tab" data-tab="replay">ПОВТОРЫ</button><button class="tab" data-tab="settings">НАСТРОЙКИ</button>
+  <button class="tab" data-tab="director">РЕЖИССУРА</button><button class="tab active" data-tab="match">МАТЧ</button><button class="tab" data-tab="teams">КОМАНДЫ</button><button class="tab" data-tab="graphics">ГРАФИКА</button><button class="tab" data-tab="stats">СТАТИСТИКА</button><button class="tab" data-tab="ads">РЕКЛАМА</button><button class="tab" data-tab="replay">ПОВТОРЫ</button><button class="tab" data-tab="settings">НАСТРОЙКИ</button>
  </nav>
  <div class="tab-content">
+  <section class="tab-panel" id="tab-director">
+   <div class="panel-card director-card"><div class="card-heading"><div><span class="eyebrow">LIVE PRODUCTION / 01</span><h2>РЕЖИССЁРСКИЙ ПУЛЬТ</h2></div><span class="on-air-badge">PREVIEW / PROGRAM</span></div>
+    <div class="preview-monitor"><div class="monitor-head"><b>PREVIEW</b><span>НЕ В ЭФИРЕ</span></div><canvas id="previewCanvas" width="640" height="360"></canvas></div>
+    <label class="field-label">СЛЕДУЮЩАЯ СЦЕНА<select id="previewSceneSelect"><option value="live">LIVE / КАМЕРА</option><option value="lineups">СОСТАВЫ КОМАНД</option><option value="pregame">МАТЧ-ДЕНЬ</option><option value="homeLineup">ВЫХОД ХОЗЯЕВ</option><option value="awayLineup">ВЫХОД ГОСТЕЙ</option><option value="officials">СУДЕЙСКАЯ БРИГАДА</option><option value="stats">СТАТИСТИКА МАТЧА</option><option value="standings">ТУРНИРНАЯ ТАБЛИЦА</option><option value="halftime">ПЕРЕРЫВ</option><option value="ad">РЕКЛАМА</option></select></label>
+    <div class="two-fields"><label class="field-label">ПЕРЕХОД<select id="transitionStyle"><option value="stinger">SKORE STINGER</option><option value="cut">CUT · МГНОВЕННО</option></select></label><label class="field-label">БИТРЕЙТ ЗАПИСИ<select id="recordQuality"><option value="4000000">4 Mbps · экономно</option><option value="6500000" selected>6.5 Mbps · стандарт</option><option value="10000000">10 Mbps · высокое качество</option></select></label></div>
+    <div class="button-row director-actions"><button id="previewLoad" class="action-button">ОБНОВИТЬ PREVIEW</button><button id="takeProgram" class="action-button primary">TAKE TO PROGRAM →</button></div>
+    <div class="director-hotkeys"><button data-preview="live">LIVE</button><button data-preview="lineups">СОСТАВЫ</button><button data-preview="stats">СТАТИСТИКА</button><button data-preview="standings">ТАБЛИЦА</button><button data-preview="halftime">ПЕРЕРЫВ</button></div>
+   </div>
+   <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">SOURCE MANAGEMENT</span><h2>ИСТОЧНИКИ ВИДЕО И ЗВУКА</h2></div></div>
+    <label class="field-label">КАМЕРА<select id="cameraDevice"><option value="">Автоматически / основная</option></select></label><label class="field-label">МИКРОФОН<select id="audioDevice"><option value="">Автоматически</option></select></label>
+    <div class="audio-meter-wrap"><div class="meter-label"><span>УРОВЕНЬ МИКРОФОНА</span><b id="audioLevelLabel">— dB</b></div><div class="audio-meter"><i id="audioLevel"></i></div></div>
+    <div class="two-fields"><label class="field-label">УСИЛЕНИЕ МИКРОФОНА<input id="micVolume" type="range" min="0" max="200" value="100" step="5"></label><div class="field-label"><span>МОНИТОРИНГ</span><button id="micMute" class="action-button">МИКРОФОН ВКЛ.</button></div></div>
+    <p class="helper">Выбор другого источника перезапускает камеру. Одновременно работает один видеовход. Зависит от разрешений и возможностей Chrome.</p>
+   </div>
+   <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">OUTPUT STATE</span><h2>СОСТОЯНИЕ ПРОГРАММЫ</h2></div></div><div class="system-row"><span>Сцена в эфире</span><b id="programSceneState">LIVE</b></div><div class="system-row"><span>Следующая сцена</span><b id="previewSceneState">LIVE</b></div><div class="system-row"><span>Камера</span><b id="directorCameraState">ОЖИДАНИЕ</b></div><div class="system-row"><span>Запись</span><b id="directorRecordState">ВЫКЛ.</b></div></div>
+  </section>
   <section class="tab-panel active" id="tab-match">
    <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">MATCH CONTROL</span><h2>ПУЛЬТ МАТЧА</h2></div><span id="onAirBadge" class="on-air-badge">STANDBY</span></div>
     <label class="field-label">ТУРНИР / ЛИГА<input id="leagueName" value="ЗИМНИЙ ЧЕМПИОНАТ ИНГУШЕТИИ" maxlength="48"></label>
@@ -43,11 +59,22 @@
     <div class="period-row"><button data-period="1" class="period-button active">1 ТАЙМ</button><button data-period="2" class="period-button">2 ТАЙМ</button><button data-period="ET" class="period-button">ДОП. ВРЕМЯ</button></div>
    </div>
    <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">LIVE EVENTS</span><h2>СОБЫТИЯ</h2></div><button id="graphicsToggle" class="text-button">ГРАФИКА: ON</button></div>
+    <div class="two-fields"><label class="field-label">КОМАНДА СОБЫТИЯ<select id="eventTeam"><option value="home">Хозяева</option><option value="away">Гости</option></select></label><label class="field-label">ИГРОК / АВТОР СОБЫТИЯ<input id="eventPlayer" placeholder="№ и имя игрока"></label></div><label class="field-label">ИГРОК, КОТОРЫЙ ПОКИДАЕТ ПОЛЕ<input id="eventPlayerOut" placeholder="Только для замены"></label>
     <div class="event-grid"><button id="goalEvent" class="event-button goal">⚽<b>ГОЛ</b></button><button id="yellowEvent" class="event-button yellow">▰<b>ЖЁЛТАЯ</b></button><button id="redEvent" class="event-button red">▰<b>КРАСНАЯ</b></button><button id="subEvent" class="event-button blue">⇄<b>ЗАМЕНА</b></button></div>
     <div class="lower-third-row"><input id="lowerThirdText" placeholder="Текст эфирной плашки" maxlength="70"><button id="lowerThirdBtn" class="small-action">ПОКАЗАТЬ</button></div>
    </div>
   </section>
 
+  <section class="tab-panel" id="tab-stats">
+   <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">MATCH DATA</span><h2>СТАТИСТИКА МАТЧА</h2></div><span class="micro-tag">MANUAL INPUT</span></div><p class="helper">Вводи показатели по ходу матча. Они используются в статистической заставке и отчёте.</p>
+    <div class="stats-editor-head"><span>ПОКАЗАТЕЛЬ</span><b id="statsHomeLabel">ХОЗЯЕВА</b><b id="statsAwayLabel">ГОСТИ</b></div>
+    <div class="stats-editor-row"><span>Владение, %</span><input id="homePossession" type="number" min="0" max="100" value="50"><b id="awayPossession">50</b></div>
+    <div class="stats-editor-row"><span>Удары</span><input id="homeShots" type="number" min="0" max="99" value="0"><input id="awayShots" type="number" min="0" max="99" value="0"></div><div class="stats-editor-row"><span>В створ</span><input id="homeShotsTarget" type="number" min="0" max="99" value="0"><input id="awayShotsTarget" type="number" min="0" max="99" value="0"></div><div class="stats-editor-row"><span>Угловые</span><input id="homeCorners" type="number" min="0" max="99" value="0"><input id="awayCorners" type="number" min="0" max="99" value="0"></div><div class="stats-editor-row"><span>Фолы</span><input id="homeFouls" type="number" min="0" max="99" value="0"><input id="awayFouls" type="number" min="0" max="99" value="0"></div><div class="stats-editor-row"><span>Жёлтые</span><input id="homeYellow" type="number" min="0" max="99" value="0"><input id="awayYellow" type="number" min="0" max="99" value="0"></div><div class="stats-editor-row"><span>Красные</span><input id="homeRed" type="number" min="0" max="99" value="0"><input id="awayRed" type="number" min="0" max="99" value="0"></div>
+    <button id="showStats" class="action-button full primary">ПОКАЗАТЬ СТАТИСТИКУ В ЭФИРЕ</button>
+   </div>
+   <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">LEAGUE DATA</span><h2>ТУРНИРНАЯ ТАБЛИЦА</h2></div></div><label class="field-label">КОМАНДЫ И ПОКАЗАТЕЛИ<textarea id="standingsData" rows="7" placeholder="Команда; И; В; Н; П; О&#10;Хамхи; 5; 4; 1; 0; 13&#10;Барт; 5; 3; 1; 1; 10"></textarea></label><p class="helper">Одна строка — одна команда. Формат: команда; игры; победы; ничьи; поражения; очки.</p><button id="showStandings" class="action-button full">ПОКАЗАТЬ ТУРНИРНУЮ ТАБЛИЦУ</button><button id="exportMatchReport" class="action-button full">↓ ЭКСПОРТ ПРОТОКОЛА МАТЧА (JSON)</button></div>
+   <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">MATCH EVENTS</span><h2>ПРОТОКОЛ СОБЫТИЙ</h2></div><span id="eventCount" class="micro-tag">0</span></div><div id="matchEventList" class="event-log"><div class="empty-note">События матча появятся после фиксации.</div></div><button id="clearMatchEvents" class="action-button full danger-action">ОЧИСТИТЬ ПРОТОКОЛ</button></div>
+  </section>
   <section class="tab-panel" id="tab-teams">
    <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">TEAM IDENTITY</span><h2>КОМАНДЫ И ЭМБЛЕМЫ</h2></div><span class="micro-tag">LOCAL</span></div>
     <div class="identity-grid">
@@ -92,6 +119,7 @@
      <button id="sceneOfficials" class="scene-tile"><i>▤</i><b>СУДЕЙСТВО</b><small>Арбитры матча</small></button>
      <button id="sceneHalftime" class="scene-tile"><i>Ⅱ</i><b>ПЕРЕРЫВ</b><small>Счёт и таймер</small></button>
      <button id="sceneAd" class="scene-tile"><i>▣</i><b>РЕКЛАМНАЯ СЦЕНА</b><small>Партнёр трансляции</small></button>
+     <button id="sceneStats" class="scene-tile"><i>▤</i><b>СТАТИСТИКА</b><small>Показатели встречи</small></button><button id="sceneStandings" class="scene-tile"><i>▥</i><b>ТУРНИРНАЯ ТАБЛИЦА</b><small>Положение команд</small></button>
     </div>
     <div class="button-row"><button id="sceneLive" class="action-button primary">● ВЕРНУТЬ LIVE</button><button id="sceneClean" class="action-button">ЧИСТЫЙ КАДР</button></div>
    </div>
@@ -127,10 +155,11 @@
 
   <section class="tab-panel" id="tab-settings">
    <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">VIDEO ENGINE</span><h2>ПАРАМЕТРЫ СЪЁМКИ</h2></div></div>
-    <div class="two-fields"><label class="field-label">РАЗРЕШЕНИЕ<select id="resolution"><option value="1920x1080">1080p</option><option value="1280x720" selected>720p</option><option value="640x360">360p</option></select></label><label class="field-label">ЧАСТОТА<select id="fps"><option value="30">30 FPS</option><option value="25">25 FPS</option><option value="60">60 FPS</option></select></label></div>
+    <div class="two-fields"><label class="field-label">РАЗРЕШЕНИЕ<select id="resolution"><option value="1920x1080">1080p</option><option value="1280x720" selected>720p</option><option value="640x360">360p</option></select></label><label class="field-label">ЧАСТОТА<select id="fps"><option value="30">30 FPS</option><option value="25">25 FPS</option><option value="60">60 FPS</option></select></label></div><label class="field-label">КАЧЕСТВО ЗАПИСИ<select id="recordQualitySettings"><option value="4000000">4 Mbps · экономно</option><option value="6500000" selected>6.5 Mbps · стандарт</option><option value="10000000">10 Mbps · высокое</option></select></label>
     <label class="field-label">ВИЗУАЛЬНАЯ ТЕМА<select id="skin"><option value="cyan">SKORE CYAN</option><option value="blue">ARENA BLUE</option><option value="red">MATCH RED</option></select></label>
     <label class="toggle-row"><span><b>Автосохранение настроек</b><small>Команды, составы и логотипы на этом устройстве</small></span><input id="persistToggle" type="checkbox" checked></label>
    </div>
+   <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">NETWORK OUTPUT</span><h2>СЕТЕВАЯ ТРАНСЛЯЦИЯ</h2></div></div><p class="helper">В браузерной версии доступна локальная запись готового PROGRAM-кадра. Прямая отправка RTMP/SRT на платформы пока не реализована: для неё нужен отдельный медиадвижок Android или серверный ingest.</p><div class="system-row"><span>RTMP / SRT</span><b>НЕ ПОДКЛЮЧЕНО</b></div><div class="system-row"><span>Локальная запись</span><b>ДОСТУПНА</b></div></div>
    <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">SHOW CONTROL</span><h2>УПРАВЛЕНИЕ ЭФИРОМ</h2></div></div>
     <button id="showIntroBtnAlt" class="action-button full">✦ ПОВТОРИТЬ ЗАСТАВКУ SKORE</button><button id="resetSession" class="action-button full danger-action">СБРОСИТЬ МАТЧЕВУЮ СЕССИЮ</button>
     <p class="helper">Сброс очищает счёт, таймер и список моментов. Сохранённые эмблемы и материалы останутся.</p>
