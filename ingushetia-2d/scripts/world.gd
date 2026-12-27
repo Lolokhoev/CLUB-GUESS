@@ -884,6 +884,7 @@ func save_game() -> void:
 	play_ui_sound()
 	var config := ConfigFile.new()
 	config.set_value("player", "position", player.global_position)
+	config.set_value("player", "coordinate_version", 2)
 	config.set_value("player", "quest_stage", quest_stage)
 	config.set_value("player", "coins", coins)
 	config.set_value("player", "visited_poi_ids", visited_poi_ids)
@@ -941,16 +942,20 @@ func _load_game() -> void:
 		return
 
 	var saved_position: Variant = config.get_value("player", "position", player.global_position)
+	var coordinate_version := int(config.get_value("player", "coordinate_version", 0))
+	var migrated_position := false
 	if saved_position is Vector2:
 		var candidate: Vector2 = saved_position
-		if _is_valid_map_position(candidate):
+		if coordinate_version < 2 and _is_valid_map_position(candidate / 8.0):
+			player.global_position = candidate / 8.0
+			migrated_position = true
+			print("Migrated legacy x8 save position: ", candidate, " -> ", player.global_position)
+		elif _is_valid_map_position(candidate):
 			player.global_position = candidate
 			print("Save position accepted in current map coordinates: ", candidate)
-		elif _is_valid_map_position(candidate / 8.0):
-			player.global_position = candidate / 8.0
-			print("Migrated legacy x8 save position: ", candidate, " -> ", player.global_position)
 		else:
 			player.global_position = _find_start_position()
+			migrated_position = true
 			print("Discarded out-of-map save position and restored New Redant start: ", candidate)
 
 	quest_stage = int(config.get_value("player", "quest_stage", 0))
@@ -974,6 +979,13 @@ func _load_game() -> void:
 	facade_greebles = bool(config.get_value("settings", "facade_greebles", true))
 	displacement_mode = bool(config.get_value("settings", "displacement", true))
 	holiday_dressing = bool(config.get_value("settings", "holiday_dressing", true))
+
+	if migrated_position or coordinate_version < 2:
+		config.set_value("player", "position", player.global_position)
+		config.set_value("player", "coordinate_version", 2)
+		var migration_save_error := config.save("user://novy_redant_2d.cfg")
+		if migration_save_error != OK:
+			push_warning("Could not write migrated save format: " + str(migration_save_error))
 
 func toggle_map() -> void:
 	play_ui_sound()
