@@ -77,7 +77,7 @@
 Web-экспорт Godot 4.8 включён. Workflow автоматически собирает WebAssembly-версию и публикует её на GitHub Pages:
 https://github.com/Lolokhoev/CLUB-GUESS/actions/workflows/deploy-ingushetia-web.yml
 
-Планируемый адрес игры:
+Браузерная версия опубликована на GitHub Pages:
 https://lolokhoev.github.io/CLUB-GUESS/
 
 Web-сборка не использует потоки WebAssembly, поэтому для запуска достаточно обычного HTTPS-хостинга без COOP/COEP-заголовков. На телефонах с сенсорным экраном включаются виртуальный стик, кнопки и свайп обзора.
