@@ -1,6 +1,7 @@
 extends Node3D
 
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player.tscn")
+const VEHICLE_SCENE: PackedScene = preload("res://scenes/vehicle.tscn")
 const OSM_DATA_PATH := "res://data/novy_redant_osm.json"
 const DEM_DATA_PATH := "res://data/novy_redant_dem.json"
 const WORLD_SIZE := 2200.0
@@ -9,6 +10,9 @@ var dem_data: Dictionary = {}
 var terrain_loaded := false
 var sector_nodes: Dictionary = {}
 var sector_update_timer := 0.0
+var delivery_active := false
+var delivery_target := Vector3.ZERO
+var delivery_marker: Node3D
 
 func _ready() -> void:
 	_load_map_data()
@@ -21,15 +25,21 @@ func _ready() -> void:
 	if not terrain_loaded:
 		_create_mountains()
 	_create_town()
-	_create_mission_npc()
+	var spawn_position := _find_spawn_position()
+	_create_mission_npc(spawn_position)
+	_create_vehicle(spawn_position)
 	var player := PLAYER_SCENE.instantiate()
 	player.name = "Player"
-	player.position = _find_spawn_position()
+	player.position = spawn_position
 	add_child(player)
 	_create_mobile_controls(player)
 	_create_map_attribution()
 
 func _process(delta: float) -> void:
+	_update_delivery_mission()
+	if delivery_marker:
+		delivery_marker.rotation.y += delta * 0.75
+		delivery_marker.position.y = delivery_target.y + 0.15 + sin(float(Time.get_ticks_msec()) * 0.002) * 0.18
 	sector_update_timer += delta
 	if sector_update_timer < 0.5:
 		return
@@ -476,10 +486,111 @@ func _find_spawn_position() -> Vector3:
 				nearest = candidate + Vector3(0, 0, 3.0)
 	return nearest
 
-func _create_mission_npc() -> void:
+func _create_vehicle(spawn_position: Vector3) -> void:
+	var vehicle := VEHICLE_SCENE.instantiate()
+	vehicle.name = "Vehicle"
+	vehicle.position = spawn_position + Vector3(6.0, 0.0, 1.5)
+	vehicle.position.y = _terrain_height_at(vehicle.position.x, vehicle.position.z)
+	add_child(vehicle)
+
+
+func start_delivery_mission() -> void:
+	if delivery_active:
+		return
+	delivery_target = _find_delivery_target()
+	delivery_active = true
+	_create_delivery_marker()
+	var player := get_node_or_null("Player")
+	if player:
+		player.call("set_hud_text", "ЗАДАНИЕ: ДОСТАВКА\\nСадитесь в автомобиль и следуйте к золотой отметке.")
+
+func _find_delivery_target() -> Vector3:
+	var roads: Array = map_data.get("roads", [])
+	var best_position := Vector3(150.0, 0.0, -100.0)
+	var best_score := INF
+	for way in roads:
+		for point in way.get("points", []):
+			var x := float(point[0])
+			var z := float(point[1])
+			var distance := Vector2(x, z).length()
+			if distance < 100.0 or distance > 300.0:
+				continue
+			var score := absf(distance - 175.0)
+			if score < best_score:
+				best_score = score
+				best_position = Vector3(x, _terrain_height_at(x, z), z)
+		if best_score < 2.0:
+			break
+	if best_score == INF:
+		best_position.y = _terrain_height_at(best_position.x, best_position.z)
+	return best_position
+
+func _create_delivery_marker() -> void:
+	if delivery_marker:
+		delivery_marker.queue_free()
+	delivery_marker = Node3D.new()
+	delivery_marker.name = "DeliveryTargetMarker"
+	delivery_marker.position = delivery_target + Vector3(0.0, 0.15, 0.0)
+	var beacon := MeshInstance3D.new()
+	var beacon_mesh := CylinderMesh.new()
+	beacon_mesh.top_radius = 0.10
+	beacon_mesh.bottom_radius = 0.28
+	beacon_mesh.height = 4.2
+	beacon.mesh = beacon_mesh
+	beacon.position.y = 2.1
+	var beacon_material := _material(Color(1.0, 0.68, 0.12))
+	beacon_material.emission_enabled = true
+	beacon_material.emission = Color(0.8, 0.36, 0.04)
+	beacon.material_override = beacon_material
+	delivery_marker.add_child(beacon)
+	var orb := MeshInstance3D.new()
+	var orb_mesh := SphereMesh.new()
+	orb_mesh.radius = 0.48
+	orb_mesh.height = 0.96
+	orb.mesh = orb_mesh
+	orb.position.y = 4.45
+	orb.material_override = beacon_material
+	delivery_marker.add_child(orb)
+	var ring := MeshInstance3D.new()
+	var ring_mesh := TorusMesh.new()
+	ring_mesh.inner_radius = 0.9
+	ring_mesh.outer_radius = 1.12
+	ring.mesh = ring_mesh
+	ring.position.y = 0.12
+	ring.material_override = beacon_material
+	delivery_marker.add_child(ring)
+	var title := Label3D.new()
+	title.text = "ЦЕЛЬ"
+	title.position.y = 5.2
+	title.font_size = 48
+	title.pixel_size = 0.012
+	title.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	title.modulate = Color(1.0, 0.84, 0.42)
+	delivery_marker.add_child(title)
+	add_child(delivery_marker)
+
+func _update_delivery_mission() -> void:
+	if not delivery_active:
+		return
+	var player := get_node_or_null("Player")
+	if player == null:
+		return
+	var actor_position: Vector3 = player.global_position
+	var active_vehicle: Variant = player.get("current_vehicle")
+	if active_vehicle is Node3D:
+		actor_position = active_vehicle.global_position
+	if Vector2(actor_position.x, actor_position.z).distance_to(Vector2(delivery_target.x, delivery_target.z)) <= 9.0:
+		delivery_active = false
+		if delivery_marker:
+			delivery_marker.queue_free()
+			delivery_marker = null
+		player.call("complete_delivery_mission")
+
+func _create_mission_npc(spawn_position: Vector3) -> void:
 	var npc := StaticBody3D.new()
 	npc.name = "MissionResident"
-	npc.position = Vector3(0, _terrain_height_at(0.0, -8.0), -8.0)
+	npc.position = spawn_position + Vector3(0.0, 0.0, -3.0)
+	npc.position.y = _terrain_height_at(npc.position.x, npc.position.z)
 	npc.add_to_group("mission_npc")
 	var capsule := MeshInstance3D.new()
 	var mesh := CapsuleMesh.new()
