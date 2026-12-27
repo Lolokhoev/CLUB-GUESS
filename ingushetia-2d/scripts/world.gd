@@ -323,15 +323,19 @@ func _collect_safe_road_routes(count: int, min_distance: float, max_distance: fl
 	for candidate in candidates:
 		if result.size() >= count:
 			break
-		var a: Vector2 = candidate["a"]
-		var b: Vector2 = candidate["b"]
+		var mid: Vector2 = candidate["mid"]
+		var direction: Vector2 = candidate["direction"]
 		var side: Vector2 = candidate["side"]
-		var start_point := a + side * 3.0
-		var end_point := b + side * 3.0
-		if _is_clear_position(start_point, 2.0) and _is_clear_position(end_point, 2.0) and _is_spawn_point_available((start_point + end_point) * 0.5, 10.0):
-			var route := PackedVector2Array([start_point * WORLD_SCALE, end_point * WORLD_SCALE])
+		var half_span := minf(7.0, float(candidate["length"]) * 0.22)
+		var start_point := mid - direction * half_span + side * 2.8
+		var end_point := mid + direction * half_span + side * 2.8
+		if not _is_clear_position(start_point, 1.0) or not _is_clear_position(end_point, 1.0):
+			start_point = mid - direction * half_span - side * 2.8
+			end_point = mid + direction * half_span - side * 2.8
+		if _is_clear_position(start_point, 0.65) and _is_clear_position(end_point, 0.65) and _is_spawn_point_available(mid, 9.0):
+			var route := PackedVector2Array([start_point, end_point])
 			result.append(route)
-			occupied_spawn_points.append((start_point + end_point) * 0.5)
+			occupied_spawn_points.append(mid)
 	return result
 
 func _collect_safe_road_points(count: int, min_distance: float, max_distance: float) -> Array[Dictionary]:
@@ -343,11 +347,11 @@ func _collect_safe_road_points(count: int, min_distance: float, max_distance: fl
 		var mid: Vector2 = candidate["mid"]
 		var side: Vector2 = candidate["side"]
 		var point := mid + side * 2.2
-		if not _is_clear_position(point, 0.8):
+		if not _is_clear_position(point, 0.75):
 			point = mid - side * 2.2
-			if not _is_clear_position(point, 0.8):
-				point = mid
-		if _is_clear_position(point, 0.45) and _is_spawn_point_available(point, 8.5):
+		if not _is_clear_position(point, 0.75):
+			point = mid
+		if _is_clear_position(point, 0.4) and _is_spawn_point_available(point, 7.5):
 			result.append({"point": point, "direction": candidate["direction"]})
 			occupied_spawn_points.append(point)
 	return result
@@ -364,27 +368,36 @@ func _collect_road_candidates(min_distance: float, max_distance: float) -> Array
 			var a := Vector2(float(points[index][0]), float(points[index][1]))
 			var b := Vector2(float(points[index + 1][0]), float(points[index + 1][1]))
 			var segment := b - a
-			var length := segment.length()
-			if length < 10.0:
-				continue
-			var mid := a.lerp(b, 0.5)
-			var distance := mid.distance_to(origin)
-			if distance < min_distance or distance > max_distance:
+			var segment_length := segment.length()
+			if segment_length < 7.0:
 				continue
 			var direction := segment.normalized()
 			var side := Vector2(-direction.y, direction.x)
-			var candidate_point := mid + side * 4.0
-			if not _is_clear_position(candidate_point, 2.5):
-				candidate_point = mid - side * 4.0
-				side = -side
-			if not _is_clear_position(candidate_point, 2.5):
-				continue
-			candidates.append({
-				"a": a, "b": b, "mid": mid, "direction": direction,
-				"side": side, "distance": distance
-			})
-	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return float(a["distance"]) < float(b["distance"])
+			var sample_count := maxi(1, int(ceil(segment_length / 15.0)))
+			for sample_index in range(sample_count):
+				var t := (float(sample_index) + 0.5) / float(sample_count)
+				var mid := a.lerp(b, t)
+				var distance := mid.distance_to(origin)
+				if distance < min_distance or distance > max_distance:
+					continue
+				var candidate_point := mid + side * 2.6
+				if not _is_clear_position(candidate_point, 1.0):
+					candidate_point = mid - side * 2.6
+					if not _is_clear_position(candidate_point, 1.0):
+						candidate_point = mid
+				if not _is_clear_position(candidate_point, 0.4):
+					continue
+				candidates.append({
+					"a": a,
+					"b": b,
+					"mid": mid,
+					"length": segment_length,
+					"direction": direction,
+					"side": side,
+					"distance": distance
+				})
+	candidates.sort_custom(func(left: Dictionary, right: Dictionary) -> bool:
+		return float(left["distance"]) < float(right["distance"])
 	)
 	return candidates
 
