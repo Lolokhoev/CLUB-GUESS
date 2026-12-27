@@ -38,6 +38,17 @@ jobs:
           node --check src/hub.js
           node --check src/game-logic.js
 
+      - name: Check SKORESTREAM inline JavaScript
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const vm = require('node:vm');
+          const html = fs.readFileSync('skorestream-web/index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/gi)];
+          if (!scripts.length) throw new Error('No inline SKORESTREAM script found');
+          scripts.forEach((match) => new vm.Script(match[1]));
+          NODE
+
       - name: Build browser game
         run: |
           npm run build
