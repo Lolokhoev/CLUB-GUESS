@@ -38,6 +38,12 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_update_delivery_mission()
+	var active_player := get_node_or_null("Player")
+	if active_player and not bool(active_player.get("is_in_vehicle")):
+		var player_position: Vector3 = active_player.global_position
+		var ground_height := _terrain_height_at(player_position.x, player_position.z)
+		if player_position.y < ground_height - 4.0:
+			active_player.call("recover_to_safe_spawn")
 	if delivery_marker:
 		delivery_marker.rotation.y += delta * 0.75
 		delivery_marker.position.y = delivery_target.y + 0.15 + sin(float(Time.get_ticks_msec()) * 0.002) * 0.18
