@@ -106,4 +106,24 @@ func _run_migration_test() -> void:
 		return
 
 	print("SAVE_MIGRATION_OK | legacy x8 position migrated | position=", player.global_position, " | wall segments=", walls.size(), " | road offset=", nearest_distance)
+
+	# Also protect a first-person save created before the explicit coordinate version was added.
+	var current_scale_config := ConfigFile.new()
+	current_scale_config.set_value("player", "position", nearest_point)
+	current_scale_config.set_value("player", "coins", 275)
+	if current_scale_config.save(SAVE_PATH) != OK:
+		push_error("SAVE_MIGRATION_TEST_FAILED: could not create unversioned first-person save.")
+		quit(1)
+		return
+
+	var second_game := game_scene.instantiate()
+	root.add_child(second_game)
+	await process_frame
+	var second_player: CharacterBody2D = second_game.get("player")
+	if second_player == null or second_player.global_position.distance_to(nearest_point) > 0.5:
+		push_error("SAVE_MIGRATION_TEST_FAILED: valid first-person save was incorrectly divided by 8.")
+		quit(1)
+		return
+
+	print("SAVE_COMPATIBILITY_OK | both legacy x8 and current unversioned saves are preserved.")
 	quit(0)
