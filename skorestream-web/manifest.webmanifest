@@ -1,6 +1,14 @@
 {
-"name":"SKORESTREAM Broadcast Studio","short_name":"SKORESTREAM","description":"Мобильная студия футбольных трансляций","lang":"ru",
-"start_url":"./","scope":"./","display":"standalone","orientation":"landscape",
-"background_color":"#060d18","theme_color":"#07101e",
-"icons":[{"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+  "id":"./",
+  "name":"SKORESTREAM League Broadcast Suite",
+  "short_name":"SKORESTREAM",
+  "description":"Профессиональная студия футбольных трансляций",
+  "lang":"ru",
+  "start_url":"./",
+  "scope":"./",
+  "display":"standalone",
+  "orientation":"landscape",
+  "background_color":"#060d18",
+  "theme_color":"#07101e",
+  "icons":[{"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
 }
