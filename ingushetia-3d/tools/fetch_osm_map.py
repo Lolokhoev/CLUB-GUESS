@@ -38,8 +38,9 @@ out body geom;
 """
 LANDCOVER_QUERY = f"""[out:json][timeout:90];
 (
-  way["landuse"~"residential|farmland|forest|orchard|meadow|grass|cemetery|industrial|commercial"]({SOUTH},{WEST},{NORTH},{EAST});
+  way["landuse"~"residential|farmland|farmyard|allotments|garages|forest|orchard|meadow|grass|cemetery|industrial|commercial|village_green|recreation_ground"]({SOUTH},{WEST},{NORTH},{EAST});
   way["natural"~"wood|scrub|grassland|water|wetland"]({SOUTH},{WEST},{NORTH},{EAST});
+  way["leisure"~"garden|park|playground|pitch"]({SOUTH},{WEST},{NORTH},{EAST});
 );
 out body geom;
 """
@@ -292,7 +293,7 @@ def main():
                 if clipped_area:
                     landcover.append({
                         "id": element_id,
-                        "type": tags.get("landuse", tags.get("natural", "unknown")),
+                        "type": tags.get("landuse", tags.get("natural", tags.get("leisure", "unknown"))),
                         "tags": tags,
                         "points": clipped_area
                     })
@@ -317,7 +318,9 @@ def main():
         if element.get("type") != "way":
             continue
         tags = element.get("tags", {})
-        if "landuse" not in tags and tags.get("natural") not in ["wood", "scrub", "grassland", "water", "wetland"]:
+        if ("landuse" not in tags
+                and tags.get("natural") not in ["wood", "scrub", "grassland", "water", "wetland"]
+                and tags.get("leisure") not in ["garden", "park", "playground", "pitch"]):
             continue
         raw_points = [local_xy(p["lat"], p["lon"]) for p in element.get("geometry", [])]
         if len(raw_points) < 3:
