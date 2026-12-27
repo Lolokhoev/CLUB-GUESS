@@ -34,7 +34,7 @@
   <section class="tab-panel" id="tab-director">
    <div class="panel-card director-card"><div class="card-heading"><div><span class="eyebrow">LIVE PRODUCTION / 01</span><h2>РЕЖИССЁРСКИЙ ПУЛЬТ</h2></div><span class="on-air-badge">PREVIEW / PROGRAM</span></div>
     <div class="preview-monitor"><div class="monitor-head"><b>PREVIEW</b><span>НЕ В ЭФИРЕ</span></div><canvas id="previewCanvas" width="640" height="360"></canvas></div>
-    <label class="field-label">СЛЕДУЮЩАЯ СЦЕНА<select id="previewSceneSelect"><option value="live">LIVE / КАМЕРА</option><option value="lineups">СОСТАВЫ КОМАНД</option><option value="pregame">МАТЧ-ДЕНЬ</option><option value="homeLineup">ВЫХОД ХОЗЯЕВ</option><option value="awayLineup">ВЫХОД ГОСТЕЙ</option><option value="officials">СУДЕЙСКАЯ БРИГАДА</option><option value="stats">СТАТИСТИКА МАТЧА</option><option value="standings">ТУРНИРНАЯ ТАБЛИЦА</option><option value="halftime">ПЕРЕРЫВ</option><option value="ad">РЕКЛАМА</option></select></label>
+    <label class="field-label">СЛЕДУЮЩАЯ СЦЕНА<select id="previewSceneSelect"><option value="live">LIVE / КАМЕРА</option><option value="lineups">СОСТАВЫ КОМАНД</option><option value="pregame">МАТЧ-ДЕНЬ</option><option value="homeLineup">ВЫХОД ХОЗЯЕВ</option><option value="awayLineup">ВЫХОД ГОСТЕЙ</option><option value="officials">СУДЕЙСКАЯ БРИГАДА</option><option value="stats">СТАТИСТИКА МАТЧА</option><option value="standings">ТУРНИРНАЯ ТАБЛИЦА</option><option value="playerProfile">КАРТОЧКА ИГРОКА</option><option value="halftime">ПЕРЕРЫВ</option><option value="fulltime">ИТОГ МАТЧА</option><option value="ad">РЕКЛАМА</option></select></label>
     <div class="two-fields"><label class="field-label">ПЕРЕХОД<select id="transitionStyle"><option value="stinger">SKORE STINGER</option><option value="cut">CUT · МГНОВЕННО</option></select></label><label class="field-label">БИТРЕЙТ ЗАПИСИ<select id="recordQuality"><option value="4000000">4 Mbps · экономно</option><option value="6500000" selected>6.5 Mbps · стандарт</option><option value="10000000">10 Mbps · высокое качество</option></select></label></div>
     <div class="button-row director-actions"><button id="previewLoad" class="action-button">ОБНОВИТЬ PREVIEW</button><button id="takeProgram" class="action-button primary">TAKE TO PROGRAM →</button></div>
     <div class="director-hotkeys"><button data-preview="live">LIVE</button><button data-preview="lineups">СОСТАВЫ</button><button data-preview="stats">СТАТИСТИКА</button><button data-preview="standings">ТАБЛИЦА</button><button data-preview="halftime">ПЕРЕРЫВ</button></div>
@@ -95,6 +95,13 @@
     <button id="showAllLineups" class="action-button full primary">✦ ПРЕДМАТЧЕВАЯ ЗАСТАВКА · СОСТАВЫ КОМАНД</button>
     <div class="button-row"><button id="showHomeLineup" class="action-button">СОСТАВ ХОЗЯЕВ</button><button id="showAwayLineup" class="action-button">СОСТАВ ГОСТЕЙ</button></div>
    </div>
+   <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">PLAYER GRAPHICS</span><h2>КАРТОЧКА ИГРОКА</h2></div><span class="micro-tag">PLAYER PROFILE</span></div>
+    <div class="ad-upload-row"><div id="playerPortraitPreview" class="player-portrait-preview">№</div><div><input class="file-input" id="playerPortraitFile" type="file" accept="image/*"><label for="playerPortraitFile" class="upload-button">ЗАГРУЗИТЬ ФОТО</label><p class="helper">Фото игрока для полноэкранной эфирной карточки.</p></div></div>
+    <label class="field-label">ИГРОК<input id="playerName" placeholder="Имя Фамилия" maxlength="42"></label>
+    <div class="two-fields"><label class="field-label">НОМЕР<input id="playerNumber" placeholder="10" maxlength="3"></label><label class="field-label">ПОЗИЦИЯ<input id="playerPosition" placeholder="Нападающий" maxlength="28"></label></div>
+    <label class="field-label">КОМАНДА<select id="playerTeam"><option value="home">Хозяева</option><option value="away">Гости</option></select></label>
+    <button id="showPlayerProfile" class="action-button full primary">ПОКАЗАТЬ КАРТОЧКУ ИГРОКА</button>
+   </div>
    <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">OFFICIALS</span><h2>СУДЕЙСКАЯ БРИГАДА</h2></div></div>
     <label class="field-label">ГЛАВНЫЙ СУДЬЯ<input id="refMain" placeholder="Имя Фамилия"></label>
     <div class="two-fields"><label class="field-label">ПОМОЩНИК 1<input id="refAssistant1" placeholder="Имя Фамилия"></label><label class="field-label">ПОМОЩНИК 2<input id="refAssistant2" placeholder="Имя Фамилия"></label></div>
@@ -118,6 +125,7 @@
      <button id="sceneAwayIntro" class="scene-tile"><i>◈</i><b>ВЫХОД ГОСТЕЙ</b><small>Эмблема и команда</small></button>
      <button id="sceneOfficials" class="scene-tile"><i>▤</i><b>СУДЕЙСТВО</b><small>Арбитры матча</small></button>
      <button id="sceneHalftime" class="scene-tile"><i>Ⅱ</i><b>ПЕРЕРЫВ</b><small>Счёт и таймер</small></button>
+     <button id="sceneFulltime" class="scene-tile"><i>✓</i><b>ИТОГ МАТЧА</b><small>Финальный счёт и турнир</small></button>
      <button id="sceneAd" class="scene-tile"><i>▣</i><b>РЕКЛАМНАЯ СЦЕНА</b><small>Партнёр трансляции</small></button>
      <button id="sceneStats" class="scene-tile"><i>▤</i><b>СТАТИСТИКА</b><small>Показатели встречи</small></button><button id="sceneStandings" class="scene-tile"><i>▥</i><b>ТУРНИРНАЯ ТАБЛИЦА</b><small>Положение команд</small></button>
     </div>
