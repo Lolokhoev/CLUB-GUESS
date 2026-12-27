@@ -40,5 +40,6 @@ jobs:
             echo "Map data is already up to date."
           else
             git commit -m "Import Novy Redant OSM map data"
+            git pull --rebase origin feature/ingushetia-3d-prototype
             git push
           fi
