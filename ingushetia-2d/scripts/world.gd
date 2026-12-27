@@ -132,9 +132,12 @@ func _create_map_renderer() -> void:
 	renderer = Node2D.new()
 	renderer.name = "FirstPersonRaycastWorld"
 	renderer.set_script(RENDERER_SCRIPT)
-	renderer.z_index = -20
+	renderer.z_index = 1
+	renderer.z_as_relative = false
+	renderer.visible = true
 	add_child(renderer)
 	renderer.call("configure", map_data, player, villagers, vehicles, animals)
+	renderer.queue_redraw()
 	renderer.call("set_visual_options", winter_mode, blue_hour_mode, interior_mapping, volumetric_light, procedural_textures, facade_greebles, displacement_mode, holiday_dressing)
 
 func _create_world_collisions() -> void:
