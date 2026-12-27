@@ -64,8 +64,9 @@ jobs:
       - name: Export debug APK
         run: |
           mkdir -p ingushetia-3d/build
-          ./Godot_v4.8-stable_linux.x86_64 --headless --path ingushetia-3d --export-debug "Android" ingushetia-3d/build/IngushetiaPathOfMountains.apk
-          test -s ingushetia-3d/build/IngushetiaPathOfMountains.apk
+          cd ingushetia-3d
+          ../Godot_v4.8-stable_linux.x86_64 --headless --path . --export-debug "Android" build/IngushetiaPathOfMountains.apk
+          test -s build/IngushetiaPathOfMountains.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
