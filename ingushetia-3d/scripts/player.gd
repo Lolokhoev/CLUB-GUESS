@@ -10,6 +10,9 @@ extends CharacterBody3D
 @onready var interact_ray: RayCast3D = $Head/Camera3D/InteractRay
 
 var virtual_move := Vector2.ZERO
+var virtual_sprint := false
+var virtual_vehicle_throttle := 0.0
+var jump_requested := false
 var mission_started := false
 var is_in_vehicle := false
 var current_vehicle: Node3D
@@ -21,8 +24,11 @@ func _ready() -> void:
 	_build_hud()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not is_in_vehicle:
-		_rotate_view(event.relative, mouse_sensitivity)
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		if is_in_vehicle and current_vehicle:
+			current_vehicle.call("add_camera_look", event.relative)
+		elif not is_in_vehicle:
+			_rotate_view(event.relative, mouse_sensitivity)
 	if event is InputEventKey and event.pressed:
 		if event.keycode == KEY_ESCAPE:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -50,7 +56,7 @@ func _physics_process(delta: float) -> void:
 	if virtual_move.length() > 0.08:
 		input_vector = virtual_move
 	var direction := (global_transform.basis * Vector3(input_vector.x, 0, input_vector.y)).normalized()
-	var speed := sprint_speed if Input.is_key_pressed(KEY_SHIFT) else walk_speed
+	var speed := sprint_speed if virtual_sprint or Input.is_key_pressed(KEY_SHIFT) else walk_speed
 	if direction:
 		velocity.x = direction.x * speed
 		velocity.z = direction.z * speed
@@ -59,8 +65,9 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, 0.0, walk_speed * 5.0 * delta)
 	if not is_on_floor():
 		velocity.y -= 9.8 * delta
-	elif Input.is_key_pressed(KEY_SPACE):
+	elif jump_requested or Input.is_key_pressed(KEY_SPACE):
 		velocity.y = 4.2
+	jump_requested = false
 	move_and_slide()
 
 func _rotate_view(relative: Vector2, sensitivity: float) -> void:
@@ -69,7 +76,9 @@ func _rotate_view(relative: Vector2, sensitivity: float) -> void:
 	head.rotation.x = clamp(head.rotation.x, deg_to_rad(-82), deg_to_rad(82))
 
 func add_touch_look(delta_pixels: Vector2) -> void:
-	if not is_in_vehicle:
+	if is_in_vehicle and current_vehicle:
+		current_vehicle.call("add_camera_look", delta_pixels)
+	else:
 		_rotate_view(delta_pixels, touch_sensitivity)
 
 func set_virtual_move(value: Vector2) -> void:
@@ -101,6 +110,8 @@ func on_vehicle_enter(vehicle: Node3D) -> void:
 	current_vehicle = vehicle
 	is_in_vehicle = true
 	virtual_move = Vector2.ZERO
+	virtual_sprint = false
+	virtual_vehicle_throttle = 0.0
 	velocity = Vector3.ZERO
 	camera.current = false
 	visible = false
@@ -111,6 +122,7 @@ func on_vehicle_enter(vehicle: Node3D) -> void:
 func on_vehicle_exit(exit_position: Vector3) -> void:
 	global_position = exit_position
 	virtual_move = Vector2.ZERO
+	virtual_vehicle_throttle = 0.0
 	is_in_vehicle = false
 	current_vehicle = null
 	visible = true
