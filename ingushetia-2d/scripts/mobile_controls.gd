@@ -9,6 +9,9 @@ var gas_pressed := false
 var brake_pressed := false
 var vehicle_mode := false
 
+func _touch_enabled() -> bool:
+	return OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()
+
 func configure(world_node: Node) -> void:
 	world = world_node
 
@@ -36,7 +39,7 @@ func _layout() -> Dictionary:
 	}
 
 func _input(event: InputEvent) -> void:
-	if not OS.has_feature("mobile") or world == null:
+	if not _touch_enabled() or world == null:
 		return
 	if event is InputEventScreenTouch:
 		if event.pressed:
@@ -124,7 +127,7 @@ func _draw_button(centre: Vector2, label: String, radius: float, active: bool) -
 	draw_string(ThemeDB.fallback_font, centre + Vector2(0.0, 5.0), label, HORIZONTAL_ALIGNMENT_CENTER, -1, 13, Color(0.97, 0.98, 0.92))
 
 func _draw() -> void:
-	if not OS.has_feature("mobile"):
+	if not _touch_enabled():
 		return
 	var layout := _layout()
 	var radius: float = layout["radius"]
