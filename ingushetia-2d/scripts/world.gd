@@ -9,6 +9,7 @@ const VEHICLE_SCRIPT: Script = preload("res://scripts/vehicle.gd")
 const ANIMAL_SCRIPT: Script = preload("res://scripts/animal.gd")
 const HUD_SCRIPT: Script = preload("res://scripts/hud.gd")
 const MOBILE_SCRIPT: Script = preload("res://scripts/mobile_controls.gd")
+const SOUND_SCRIPT: Script = preload("res://scripts/sound_manager.gd")
 
 # The exact point supplied in the user's Yandex Maps link.
 const START_LAT := 43.472247525116465
@@ -22,6 +23,10 @@ var player: CharacterBody2D
 var actors_root: Node2D
 var hud: CanvasLayer
 var mobile_controls: Control
+var sound_manager: Node
+var footstep_timer := 0.0
+var engine_sfx_timer := 0.0
+var bird_sfx_timer := 9.0
 var villagers: Array[Node2D] = []
 var vehicles: Array[Node2D] = []
 var animals: Array[Node2D] = []
@@ -50,6 +55,7 @@ func _ready() -> void:
 	_create_actors()
 	_load_game()
 	_create_hud()
+	_create_sound_manager()
 	_update_world_look()
 	_update_hud()
 	print(
@@ -94,6 +100,7 @@ func _process(delta: float) -> void:
 	if auto_save and auto_save_timer >= 45.0:
 		auto_save_timer = 0.0
 		save_game()
+	_update_sound_events(delta)
 
 func _load_map_data() -> void:
 	if not FileAccess.file_exists(MAP_PATH):
@@ -397,17 +404,57 @@ func _is_clear_position(point: Vector2, edge_clearance: float) -> bool:
 				return false
 	return true
 
+func _create_sound_manager() -> void:
+	sound_manager = Node.new()
+	sound_manager.name = "SoundManager"
+	sound_manager.set_script(SOUND_SCRIPT)
+	add_child(sound_manager)
+	sound_manager.call("set_enabled", sound_enabled)
+
+func _update_sound_events(delta: float) -> void:
+	if sound_manager == null or not sound_enabled or player == null:
+		return
+	if player.is_in_vehicle():
+		footstep_timer = 0.0
+		if vehicle_gas:
+			engine_sfx_timer += delta
+			if engine_sfx_timer >= 0.65:
+				engine_sfx_timer = 0.0
+				sound_manager.call("play_engine")
+	else:
+		engine_sfx_timer = 0.0
+		if player.velocity.length() > 25.0:
+			footstep_timer += delta
+			if footstep_timer >= 0.42:
+				footstep_timer = 0.0
+				sound_manager.call("play_step")
+		else:
+			footstep_timer = 0.0
+	bird_sfx_timer -= delta
+	if bird_sfx_timer <= 0.0:
+		bird_sfx_timer = randf_range(10.0, 22.0)
+		sound_manager.call("play_bird")
+
+func play_ui_sound() -> void:
+	if sound_manager and sound_enabled:
+		sound_manager.call("play_ui")
+
 func _create_hud() -> void:
 	hud = CanvasLayer.new()
 	hud.name = "HUD"
 	hud.set_script(HUD_SCRIPT)
 	hud.call("configure", self, map_data)
 	add_child(hud)
+	var mobile_layer := CanvasLayer.new()
+	mobile_layer.name = "MobileControlsLayer"
+	mobile_layer.layer = 3
+	add_child(mobile_layer)
 	mobile_controls = Control.new()
 	mobile_controls.name = "MobileControls"
 	mobile_controls.set_script(MOBILE_SCRIPT)
+	mobile_controls.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mobile_controls.call("configure", self)
-	add_child(mobile_controls)
+	mobile_layer.add_child(mobile_controls)
 
 func set_virtual_move(value: Vector2) -> void:
 	player.call("set_virtual_move", value)
@@ -426,6 +473,9 @@ func set_vehicle_brake(value: bool) -> void:
 		player.call("set_vehicle_brake", value)
 
 func press_action() -> void:
+	play_ui_sound()
+	if sound_manager and sound_enabled:
+		sound_manager.call("play_interaction")
 	if dialogue_open:
 		close_dialogue()
 		return
@@ -594,25 +644,33 @@ func _quest_text() -> String:
 			return "Свободное исследование"
 
 func cycle_weather() -> void:
+	play_ui_sound()
 	weather = "Дождь" if weather == "Ясно" else "Ясно"
 	_update_world_look()
 	_update_hud()
 
 func toggle_graphics() -> void:
+	play_ui_sound()
 	graphics_quality = "Высокое" if graphics_quality == "Баланс" else "Баланс"
 	_update_world_look()
 	_update_hud()
 
 func toggle_sound() -> void:
 	sound_enabled = not sound_enabled
+	if sound_manager:
+		sound_manager.call("set_enabled", sound_enabled)
+	if sound_enabled:
+		play_ui_sound()
 	_update_hud()
 
 func cycle_time() -> void:
+	play_ui_sound()
 	game_hour = fposmod(game_hour + 6.0, 24.0)
 	_update_world_look()
 	_update_hud()
 
 func toggle_auto_save() -> void:
+	play_ui_sound()
 	auto_save = not auto_save
 	_update_hud()
 
@@ -627,6 +685,7 @@ func _update_world_look() -> void:
 		modulate = Color.WHITE.lerp(Color(0.55, 0.62, 0.78), 1.0 - daylight)
 
 func save_game() -> void:
+	play_ui_sound()
 	var config := ConfigFile.new()
 	config.set_value("player", "position", player.global_position)
 	config.set_value("player", "quest_stage", quest_stage)
@@ -660,10 +719,13 @@ func _load_game() -> void:
 	auto_save = bool(config.get_value("settings", "auto_save", true))
 
 func toggle_map() -> void:
+	play_ui_sound()
 	hud.call("toggle_map")
 
 func toggle_inventory() -> void:
+	play_ui_sound()
 	hud.call("toggle_inventory")
 
 func toggle_settings() -> void:
+	play_ui_sound()
 	hud.call("toggle_settings")
