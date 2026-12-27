@@ -43,6 +43,8 @@ jobs:
           npm run build
           mkdir -p dist/finder
           cp -R finder/. dist/finder/
+          mkdir -p dist/skorestream
+          cp -R skorestream-web/. dist/skorestream/
 
       - name: Check seller finder syntax
         run: |
