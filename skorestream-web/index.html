@@ -1,25 +1,225 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#071426"><title>SKORESTREAM — Live Studio</title>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#071426">
+<meta name="description" content="SKORESTREAM — мобильная студия футбольных трансляций">
+<title>SKORESTREAM — Live Studio</title>
 <style>
-:root{color-scheme:dark;--bg:#071426;--panel:#0d2038;--panel2:#102944;--line:#203c5c;--muted:#91a7c0;--cyan:#4ce0ca;--blue:#438bff;--white:#f4f8ff}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% -20%,#18385d 0,transparent 42%),var(--bg);color:var(--white);font:15px system-ui,-apple-system,Segoe UI,sans-serif}.wrap{max-width:1180px;margin:auto;padding:20px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}.brand{font-weight:900;letter-spacing:.08em;font-size:21px}.brand span{color:var(--cyan)}.status{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:8px 12px}.grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(290px,.85fr);gap:16px}.panel{background:linear-gradient(145deg,#102944,#0a1a2e);border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:0 12px 35px #0002}.panel h2{font-size:14px;letter-spacing:.12em;color:#a8c3e3;margin:0 0 14px}.preview{position:relative;background:#020812;border-radius:14px;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center}.preview video{width:100%;height:100%;object-fit:cover}.preview canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.placeholder{position:absolute;color:#7890aa;text-align:center;padding:20px}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.btn{border:1px solid #315274;background:#142f4d;color:white;border-radius:12px;padding:11px 14px;font-weight:700;cursor:pointer}.btn.primary{background:linear-gradient(100deg,#2479e8,#35cdbb);border:0;color:#041525}.btn.red{background:#622b3b;border-color:#91445a}.btn:disabled{opacity:.4}.side{display:grid;gap:16px}.score{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;text-align:center}.team input{width:100%;min-width:0;background:#09192b;border:1px solid var(--line);border-radius:10px;padding:9px;color:white;text-align:center;font-weight:700}.num{font-size:48px;font-weight:900;line-height:1.2}.dash{color:#5d7691;font-size:24px}.timer{font-variant-numeric:tabular-nums;font-size:30px;font-weight:800;text-align:center;margin:15px 0}.controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}.controls .btn{font-size:17px}.meta{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:10px}.field{display:grid;gap:6px;color:var(--muted);font-size:12px;margin-top:10px}.field input,.field select{background:#08192b;border:1px solid var(--line);border-radius:10px;color:white;padding:10px;width:100%}.lower{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}.hint{color:var(--muted);font-size:12px;line-height:1.5}.events{max-height:160px;overflow:auto;color:#c4d5e8;font-size:13px}.event{padding:7px 0;border-bottom:1px solid #20354d}.pill{display:inline-block;background:#123d4a;color:var(--cyan);border-radius:20px;padding:4px 8px;font-size:11px;font-weight:800}@media(max-width:800px){.wrap{padding:14px}.grid{grid-template-columns:1fr}.lower{grid-template-columns:1fr}.num{font-size:40px}}
-</style></head><body><main class="wrap"><header class="top"><div><div class="brand">SKORE<span>STREAM</span></div><div style="font-size:12px;color:var(--muted)">MOBILE LIVE STUDIO · PREVIEW</div></div><div class="status" id="status">● ГОТОВ К ЭФИРУ</div></header>
-<div class="grid"><section class="panel"><h2>01 / ПРЕДПРОСМОТР ЭФИРА</h2><div class="preview"><video id="video" autoplay muted playsinline></video><canvas id="overlay"></canvas><div class="placeholder" id="placeholder">Запусти камеру, чтобы увидеть поле</div></div><div class="row"><button class="btn primary" id="camera">Включить камеру</button><button class="btn" id="flip" disabled>Сменить камеру</button><button class="btn" id="record" disabled>● Запись</button></div><div class="meta"><span id="quality">Камера не запущена</span><span id="recstate">Локальная запись выключена</span></div></section>
-<aside class="side"><section class="panel"><h2>02 / ПУЛЬТ МАТЧА</h2><div class="score"><div class="team"><input id="homeName" value="ХАМХИ"><div class="num" id="homeScore">0</div></div><div class="dash">:</div><div class="team"><input id="awayName" value="БАРТ"><div class="num" id="awayScore">0</div></div></div><div class="controls"><button class="btn" id="homePlus">＋ Хозяева</button><button class="btn" id="awayPlus">＋ Гости</button><button class="btn" id="homeMinus">− Хозяева</button><button class="btn" id="awayMinus">− Гости</button></div><div class="timer" id="timer">00:00</div><div class="row"><button class="btn primary" id="startTimer">Старт</button><button class="btn" id="resetTimer">Сброс</button></div><div class="row"><button class="btn" id="goalEvent">⚽ Гол</button><button class="btn" id="cardEvent">🟨 Карточка</button></div></section>
-<section class="panel"><h2>03 / НАСТРОЙКИ ВИДЕО</h2><label class="field">Разрешение<select id="resolution"><option value="1280x720">720p</option><option value="1920x1080">1080p</option><option value="640x480">480p</option></select></label><label class="field">Частота кадров<select id="fps"><option>30</option><option>25</option><option>60</option></select></label><label class="field">Графика табло<select id="graphics"><option value="on">Показывать</option><option value="off">Скрыть</option></select></label><p class="hint">Параметры применяются при следующем запуске камеры. Фактические режимы зависят от устройства и браузера.</p></section></aside></div>
-<div class="lower"><section class="panel"><h2>04 / ПОВТОР ПОСЛЕДНИХ СЕКУНД</h2><div class="row"><button class="btn primary" id="replay" disabled>▶ Повтор 15 сек.</button><button class="btn" id="saveReplay" disabled>Скачать повтор</button></div><p class="hint">В демо повтор формируется из последних фрагментов локальной записи. Не закрывай страницу во время записи.</p></section><section class="panel"><h2>05 / СОБЫТИЯ МАТЧА</h2><div class="events" id="events"><div class="event">Студия готова. Запусти камеру.</div></div><div class="row"><button class="btn" id="clearEvents">Очистить журнал</button></div></section></div><p class="hint" style="text-align:center;margin:18px 0">SKORESTREAM prototype · Камера и запись работают локально в браузере. RTMP-эфир, графика в кодируемом потоке и полноценные стингеры — следующие этапы разработки.</p></main>
+:root{color-scheme:dark;--bg:#071426;--panel:#0d2038;--line:#203c5c;--muted:#91a7c0;--cyan:#4ce0ca;--blue:#438bff;--white:#f4f8ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% -20%,#18385d 0,transparent 42%),var(--bg);color:var(--white);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{max-width:1180px;margin:auto;padding:20px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
+.brand{font-weight:950;letter-spacing:.08em;font-size:22px}.brand span{color:var(--cyan)}.sub{font-size:11px;color:var(--muted);letter-spacing:.16em;margin-top:3px}
+.status{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:8px 12px;white-space:nowrap}
+.grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(290px,.85fr);gap:16px}
+.panel{background:linear-gradient(145deg,#102944,#0a1a2e);border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:0 12px 35px #0002;min-width:0}
+.panel h2{font-size:12px;letter-spacing:.15em;color:#a8c3e3;margin:0 0 14px}
+.preview{position:relative;background:#020812;border-radius:14px;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center}
+.preview video{display:none}.preview canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.placeholder{position:absolute;color:#7890aa;text-align:center;padding:20px;pointer-events:none}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.btn{border:1px solid #315274;background:#142f4d;color:white;border-radius:12px;padding:11px 14px;font-weight:750;cursor:pointer;min-height:42px}
+.btn.primary{background:linear-gradient(100deg,#2479e8,#35cdbb);border:0;color:#041525}.btn.red{background:#622b3b;border-color:#91445a}.btn:disabled{opacity:.4;cursor:not-allowed}
+.side{display:grid;gap:16px}.score{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;text-align:center}
+.team input{width:100%;min-width:0;background:#09192b;border:1px solid var(--line);border-radius:10px;padding:9px;color:white;text-align:center;font-weight:800}
+.num{font-size:48px;font-weight:950;line-height:1.2;font-variant-numeric:tabular-nums}.dash{color:#5d7691;font-size:24px}
+.timer{font-variant-numeric:tabular-nums;font-size:30px;font-weight:850;text-align:center;margin:15px 0}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}.controls .btn{font-size:15px}
+.meta{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:12px;margin-top:10px;flex-wrap:wrap}
+.field{display:grid;gap:6px;color:var(--muted);font-size:12px;margin-top:10px}.field input,.field select{background:#08192b;border:1px solid var(--line);border-radius:10px;color:white;padding:10px;width:100%}
+.lower{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}.hint{color:var(--muted);font-size:12px;line-height:1.5}
+.events{max-height:160px;overflow:auto;color:#c4d5e8;font-size:13px}.event{padding:7px 0;border-bottom:1px solid #20354d}
+.tag{display:inline-block;background:#123d4a;color:var(--cyan);border-radius:20px;padding:4px 8px;font-size:11px;font-weight:850}
+.dialog{width:min(720px,94vw);border:1px solid #315274;background:#071426;color:white;border-radius:18px;padding:16px}
+.dialog::backdrop{background:#000b;backdrop-filter:blur(4px)}.dialog video{width:100%;max-height:60vh;background:#000;border-radius:12px}
+a{color:var(--cyan)}@media(max-width:800px){.wrap{padding:14px}.grid{grid-template-columns:1fr}.lower{grid-template-columns:1fr}.num{font-size:40px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header class="top">
+  <div><div class="brand">SKORE<span>STREAM</span></div><div class="sub">MOBILE LIVE STUDIO · BETA</div></div>
+  <div class="status" id="status">● ГОТОВ К ЭФИРУ</div>
+</header>
+<div class="grid">
+  <section class="panel">
+    <h2>01 / ВЫХОДНОЙ ВИДЕОПОТОК</h2>
+    <div class="preview">
+      <video id="cameraVideo" autoplay muted playsinline></video>
+      <video id="replaySource" playsinline></video>
+      <canvas id="outputCanvas"></canvas>
+      <div class="placeholder" id="placeholder">Запусти камеру, чтобы увидеть поле</div>
+    </div>
+    <div class="row">
+      <button class="btn primary" id="cameraBtn">Включить камеру</button>
+      <button class="btn" id="flipBtn" disabled>Сменить камеру</button>
+      <button class="btn" id="recordBtn" disabled>● Запись</button>
+    </div>
+    <div class="meta"><span id="quality">Камера не запущена</span><span id="recordState">Запись выключена</span></div>
+  </section>
+  <aside class="side">
+    <section class="panel">
+      <h2>02 / ПУЛЬТ МАТЧА</h2>
+      <div class="score">
+        <div class="team"><input id="homeName" value="ХАМХИ" aria-label="Хозяева"><div class="num" id="homeScore">0</div></div>
+        <div class="dash">:</div>
+        <div class="team"><input id="awayName" value="БАРТ" aria-label="Гости"><div class="num" id="awayScore">0</div></div>
+      </div>
+      <div class="controls">
+        <button class="btn" id="homePlus">＋ Хозяева</button><button class="btn" id="awayPlus">＋ Гости</button>
+        <button class="btn" id="homeMinus">− Хозяева</button><button class="btn" id="awayMinus">− Гости</button>
+      </div>
+      <div class="timer" id="timer">00:00</div>
+      <div class="row"><button class="btn primary" id="startTimer">Старт</button><button class="btn" id="resetTimer">Сброс</button></div>
+      <div class="row"><button class="btn" id="goalEvent">⚽ Гол</button><button class="btn" id="cardEvent">🟨 Карточка</button></div>
+    </section>
+    <section class="panel">
+      <h2>03 / НАСТРОЙКИ СЪЁМКИ</h2>
+      <label class="field">Разрешение
+        <select id="resolution"><option value="1280x720">720p</option><option value="1920x1080">1080p</option><option value="640x480">480p</option></select>
+      </label>
+      <label class="field">Частота кадров
+        <select id="fps"><option value="30">30 FPS</option><option value="25">25 FPS</option><option value="60">60 FPS</option></select>
+      </label>
+      <label class="field">Графика табло
+        <select id="graphics"><option value="on">Показывать</option><option value="off">Скрыть</option></select>
+      </label>
+      <p class="hint">Графика теперь рисуется в выходном видеопотоке и попадает в локальную запись. Возможности камеры зависят от браузера и устройства.</p>
+    </section>
+  </aside>
+</div>
+<div class="lower">
+  <section class="panel">
+    <h2>04 / МГНОВЕННЫЙ ПОВТОР</h2>
+    <div class="row"><button class="btn primary" id="replayBtn" disabled>▶ Повтор последних 15 сек.</button><button class="btn" id="downloadBtn" disabled>Скачать запись</button></div>
+    <p class="hint">Повтор строится из текущей непрерывной записи, начинается с последних 15 секунд и показывается в том же выходном кадре со стингером SKORE. Для работы повтора запись должна быть включена.</p>
+    <div class="row"><span class="tag" id="sceneTag">СЦЕНА: LIVE</span><span class="tag" id="replayTag">REPLAY: НЕ ГОТОВ</span></div>
+  </section>
+  <section class="panel">
+    <h2>05 / СОБЫТИЯ МАТЧА</h2>
+    <div class="events" id="events"><div class="event">Студия готова. Запусти камеру.</div></div>
+    <div class="row"><button class="btn" id="clearEvents">Очистить журнал</button><button class="btn" id="stingerBtn">Показать стингер</button></div>
+  </section>
+</div>
+<p class="hint" style="text-align:center;margin:18px 0">SKORESTREAM prototype · Локальная камера, композитная графика и WebM-запись. Прямой RTMP/SRT-эфир подключается в Android-модуле.</p>
+</main>
+<dialog class="dialog" id="replayDialog">
+  <h2>ПОСЛЕДНИЕ 15 СЕКУНД</h2><video id="replayPlayer" controls playsinline></video>
+  <div class="row"><button class="btn primary" id="closeReplay">Закрыть</button></div>
+</dialog>
 <script>
-const $=id=>document.getElementById(id);let stream=null,facing='environment',recorder=null,chunks=[],timerSec=0,tick=null,home=0,away=0,lastReplay=null;
-function log(s){let e=document.createElement('div');e.className='event';e.textContent=new Date().toLocaleTimeString()+' · '+s;$('events').prepend(e)}
-function draw(){const c=$('overlay'),v=$('video'),ctx=c.getContext('2d');c.width=v.videoWidth||1280;c.height=v.videoHeight||720;ctx.clearRect(0,0,c.width,c.height);if($('graphics').value==='off')return;let w=c.width,h=c.height;ctx.fillStyle='rgba(4,14,28,.78)';ctx.fillRect(0,h-105,w,105);ctx.fillStyle='#50e0cb';ctx.fillRect(0,h-105,9,105);ctx.fillStyle='#fff';ctx.font='bold '+Math.round(w*.035)+'px system-ui';ctx.textAlign='left';ctx.fillText($('homeName').value.toUpperCase(),w*.04,h-57);ctx.textAlign='right';ctx.fillText($('awayName').value.toUpperCase(),w*.96,h-57);ctx.textAlign='center';ctx.font='900 '+Math.round(w*.06)+'px system-ui';ctx.fillText(home+'  :  '+away,w/2,h-48);ctx.font='bold '+Math.round(w*.023)+'px system-ui';ctx.fillStyle='#50e0cb';ctx.fillText('SKORESTREAM  •  LIVE',w/2,h-15)}
-function score(){ $('homeScore').textContent=home;$('awayScore').textContent=away;draw()}
-$('camera').onclick=async()=>{try{if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;$('video').srcObject=null;$('camera').textContent='Включить камеру';$('flip').disabled=true;$('record').disabled=true;$('placeholder').hidden=false;$('quality').textContent='Камера выключена';$('status').textContent='● ГОТОВ К ЭФИРУ';return}let [width,height]=$('resolution').value.split('x').map(Number);stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:width},height:{ideal:height},frameRate:{ideal:+$('fps').value}},audio:true});$('video').srcObject=stream;$('placeholder').hidden=true;$('camera').textContent='Выключить камеру';$('flip').disabled=false;$('record').disabled=false;$('quality').textContent=width+'×'+height+' · '+$('fps').value+' FPS (цель)';$('status').textContent='● КАМЕРА АКТИВНА';$('video').onloadedmetadata=draw;log('Камера запущена')}catch(e){alert('Не удалось открыть камеру: '+e.message+'\nОткрой страницу по HTTPS и разреши доступ.');}};
-$('flip').onclick=async()=>{if(!stream)return;facing=facing==='environment'?'user':'environment';stream.getTracks().forEach(t=>t.stop());stream=null;$('camera').click()};
-['homeName','awayName','graphics'].forEach(id=>$(id).addEventListener('input',draw));
-$('homePlus').onclick=()=>{home++;score();log('Гол: '+$('homeName').value)};$('awayPlus').onclick=()=>{away++;score();log('Гол: '+$('awayName').value)};$('homeMinus').onclick=()=>{home=Math.max(0,home-1);score()};$('awayMinus').onclick=()=>{away=Math.max(0,away-1);score()};
-function fmt(n){return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}function showTime(){$('timer').textContent=fmt(timerSec)}
-$('startTimer').onclick=()=>{if(tick){clearInterval(tick);tick=null;$('startTimer').textContent='Продолжить'}else{tick=setInterval(()=>{timerSec++;showTime()},1000);$('startTimer').textContent='Пауза'}};$('resetTimer').onclick=()=>{clearInterval(tick);tick=null;timerSec=0;showTime();$('startTimer').textContent='Старт'};
-$('goalEvent').onclick=()=>log('Событие: гол');$('cardEvent').onclick=()=>log('Событие: жёлтая карточка');$('clearEvents').onclick=()=>$('events').innerHTML='';
-$('record').onclick=()=>{if(!stream)return;if(recorder&&recorder.state==='recording'){recorder.stop();$('record').textContent='● Запись';$('recstate').textContent='Запись остановлена';return}chunks=[];let composed=$('video').captureStream();stream.getAudioTracks().forEach(t=>composed.addTrack(t));recorder=new MediaRecorder(composed,{mimeType:MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')?'video/webm;codecs=vp9,opus':'video/webm'});recorder.ondataavailable=e=>{if(e.data.size){chunks.push(e.data);while(chunks.length>16)chunks.shift();$('replay').disabled=chunks.length<2;$('saveReplay').disabled=false}};recorder.onstop=()=>{lastReplay=new Blob(chunks,{type:'video/webm'});download(lastReplay,'skorestream-recording.webm')};recorder.start(1000);$('record').textContent='■ Остановить';$('recstate').textContent='Идёт запись · WebM';log('Запись начата')};
-function download(blob,name){let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
-$('replay').onclick=()=>{if(chunks.length<2)return;let b=new Blob(chunks.slice(-15),{type:'video/webm'});let u=URL.createObjectURL(b);let win=window.open();if(win){win.document.write('<video controls autoplay style="width:100%;background:#000" src="'+u+'"></video>')}lastReplay=b;log('Повтор последних фрагментов подготовлен')};$('saveReplay').onclick=()=>{if(lastReplay)download(lastReplay,'skorestream-replay.webm');else if(chunks.length)download(new Blob(chunks.slice(-15),{type:'video/webm'}),'skorestream-replay.webm')};
-</script></body></html>
+'use strict';
+const $=id=>document.getElementById(id);
+let stream=null,facing='environment',recorder=null,chunks=[],timerSec=0,tick=null,home=0,away=0,lastRecording=null;
+let outputStream=null,raf=0,activeScene='live',stingerUntil=0,stingerTarget='live',replayUrl=null;
+const canvas=$('outputCanvas'),ctx=canvas.getContext('2d',{alpha:false}),cam=$('cameraVideo'),replaySource=$('replaySource');
+function log(message){const el=document.createElement('div');el.className='event';el.textContent=new Date().toLocaleTimeString()+' · '+message;$('events').prepend(el)}
+function fmt(n){return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}
+function showTime(){$('timer').textContent=fmt(timerSec)}
+function resizeCanvas(source){const w=source.videoWidth||1280,h=source.videoHeight||720;if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}}
+function drawScoreboard(w,h){
+ if($('graphics').value==='off')return;
+ const barH=Math.max(76,h*.145),y=h-barH;
+ ctx.fillStyle='rgba(4,14,28,.84)';ctx.fillRect(0,y,w,barH);
+ ctx.fillStyle='#4ce0ca';ctx.fillRect(0,y,Math.max(7,w*.007),barH);
+ ctx.fillStyle='#f4f8ff';ctx.textBaseline='middle';
+ ctx.font='800 '+Math.round(w*.034)+'px system-ui';ctx.textAlign='left';ctx.fillText($('homeName').value.toUpperCase().slice(0,18),w*.04,y+barH*.38);
+ ctx.textAlign='right';ctx.fillText($('awayName').value.toUpperCase().slice(0,18),w*.96,y+barH*.38);
+ ctx.textAlign='center';ctx.font='950 '+Math.round(w*.057)+'px system-ui';ctx.fillText(home+'  :  '+away,w/2,y+barH*.43);
+ ctx.font='700 '+Math.round(w*.019)+'px system-ui';ctx.fillStyle='#4ce0ca';ctx.fillText('SKORESTREAM  •  '+$('timer').textContent,w/2,y+barH*.82);
+}
+function drawStinger(w,h){
+ ctx.fillStyle='#061426';ctx.fillRect(0,0,w,h);
+ const p=1-Math.max(0,stingerUntil-performance.now())/950;
+ const x=(-w*.6)+(w*2.2)*Math.min(1,Math.max(0,p));
+ ctx.save();ctx.translate(x,0);ctx.fillStyle='#163a5a';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(w*.22,0);ctx.lineTo(-w*.1,h);ctx.lineTo(-w*.32,h);ctx.closePath();ctx.fill();ctx.restore();
+ ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='950 '+Math.round(w*.075)+'px system-ui';ctx.fillStyle='#f4f8ff';ctx.fillText('SKORE',w/2,h*.46);ctx.fillStyle='#4ce0ca';ctx.fillText('REPLAY',w/2,h*.59);
+}
+function render(){
+ if(!canvas.width||!canvas.height)resizeCanvas(cam);
+ const w=canvas.width,h=canvas.height;
+ if(activeScene==='stinger'){
+   drawStinger(w,h);
+   if(performance.now()>=stingerUntil){activeScene=stingerTarget;$('sceneTag').textContent='СЦЕНА: '+(activeScene==='replay'?'REPLAY':'LIVE');}
+ }else{
+   const source=activeScene==='replay'?replaySource:cam;
+   if(source.readyState>=2){ctx.drawImage(source,0,0,w,h)}else{ctx.fillStyle='#020812';ctx.fillRect(0,0,w,h)}
+   drawScoreboard(w,h);
+   if(activeScene==='replay'){
+     ctx.fillStyle='#e94555';ctx.fillRect(w*.035,h*.045,w*.19,h*.085);
+     ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='900 '+Math.round(w*.026)+'px system-ui';ctx.fillText('REPLAY',w*.13,h*.087);
+     if(replaySource.ended){activateStinger('live');}
+   }
+ }
+ raf=requestAnimationFrame(render);
+}
+function activateStinger(target){stingerTarget=target;activeScene='stinger';stingerUntil=performance.now()+950;$('sceneTag').textContent='СЦЕНА: STINGER';}
+function updateScore(){ $('homeScore').textContent=home;$('awayScore').textContent=away; }
+async function startCamera(){
+ const [width,height]=$('resolution').value.split('x').map(Number);
+ stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:width},height:{ideal:height},frameRate:{ideal:Number($('fps').value)}},audio:true});
+ cam.srcObject=stream;await cam.play();resizeCanvas(cam);
+ $('placeholder').hidden=true;$('cameraBtn').textContent='Выключить камеру';$('flipBtn').disabled=false;$('recordBtn').disabled=false;
+ $('quality').textContent=cam.videoWidth+'×'+cam.videoHeight+' · '+$('fps').value+' FPS (цель)';$('status').textContent='● КАМЕРА АКТИВНА';
+ if(!raf)render();log('Камера запущена');
+}
+function stopCamera(){
+ if(recorder&&recorder.state==='recording'){alert('Сначала останови запись.');return}
+ if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;cam.srcObject=null;
+ $('cameraBtn').textContent='Включить камеру';$('flipBtn').disabled=true;$('recordBtn').disabled=true;
+ $('placeholder').hidden=false;$('quality').textContent='Камера выключена';$('status').textContent='● ГОТОВ К ЭФИРУ';
+}
+$('cameraBtn').onclick=async()=>{try{if(stream)stopCamera();else await startCamera()}catch(e){alert('Не удалось открыть камеру: '+e.message+'\nПроверь HTTPS и разрешение на доступ к камере.')}};
+$('flipBtn').onclick=async()=>{if(!stream)return;facing=facing==='environment'?'user':'environment';stream.getTracks().forEach(t=>t.stop());stream=null;cam.srcObject=null;try{await startCamera()}catch(e){alert('Не удалось переключить камеру: '+e.message)}};
+$('homePlus').onclick=()=>{home++;updateScore();log('Гол: '+$('homeName').value)};
+$('awayPlus').onclick=()=>{away++;updateScore();log('Гол: '+$('awayName').value)};
+$('homeMinus').onclick=()=>{home=Math.max(0,home-1);updateScore()};
+$('awayMinus').onclick=()=>{away=Math.max(0,away-1);updateScore()};
+$('startTimer').onclick=()=>{if(tick){clearInterval(tick);tick=null;$('startTimer').textContent='Продолжить'}else{tick=setInterval(()=>{timerSec++;showTime()},1000);$('startTimer').textContent='Пауза'}};
+$('resetTimer').onclick=()=>{clearInterval(tick);tick=null;timerSec=0;showTime();$('startTimer').textContent='Старт'};
+$('goalEvent').onclick=()=>log('Событие: гол');$('cardEvent').onclick=()=>log('Событие: жёлтая карточка');$('clearEvents').onclick=()=>$('events').replaceChildren();
+['homeName','awayName','graphics'].forEach(id=>$(id).addEventListener('input',()=>{}));
+function getRecorderMime(){return ['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||''}
+function recordingBlob(){return chunks.length?new Blob(chunks,{type:recorder?.mimeType||'video/webm'}):null}
+$('recordBtn').onclick=()=>{
+ if(!stream)return;
+ if(recorder&&recorder.state==='recording'){recorder.stop();$('recordBtn').textContent='● Запись';$('recordState').textContent='Файл подготовлен';return}
+ chunks=[];lastRecording=null;
+ const fps=Number($('fps').value)||30;
+ outputStream=canvas.captureStream(fps);stream.getAudioTracks().forEach(t=>outputStream.addTrack(t));
+ const mime=getRecorderMime();recorder=new MediaRecorder(outputStream,mime?{mimeType:mime,videoBitsPerSecond:4500000}:undefined);
+ recorder.ondataavailable=e=>{if(e.data&&e.data.size){chunks.push(e.data);$('replayBtn').disabled=chunks.length<2;$('downloadBtn').disabled=false;$('replayTag').textContent='REPLAY: '+chunks.length+' ФРАГМ.'}};
+ recorder.onstop=()=>{lastRecording=recordingBlob();$('recordState').textContent='Запись остановлена · '+(lastRecording?(lastRecording.size/1048576).toFixed(1)+' МБ':'0 МБ');if(outputStream)outputStream.getTracks().forEach(t=>t.stop());log('Запись завершена')};
+ recorder.start(1000);$('recordBtn').textContent='■ Остановить';$('recordState').textContent='Идёт запись · WebM';log('Запись начата: табло включено в видеопоток');
+};
+function createReplay(){
+ return new Promise(resolve=>{
+  if(recorder&&recorder.state==='recording'){recorder.requestData();setTimeout(()=>resolve(recordingBlob()),450)}
+  else resolve(lastRecording||recordingBlob());
+ });
+}
+$('replayBtn').onclick=async()=>{
+ if(!stream||!recorder||recorder.state!=='recording'){alert('Для мгновенного повтора сначала включи камеру и запись.');return}
+ $('replayBtn').disabled=true;
+ const blob=await createReplay();
+ if(!blob||blob.size<10000){$('replayBtn').disabled=false;return}
+ if(replayUrl)URL.revokeObjectURL(replayUrl);replayUrl=URL.createObjectURL(blob);
+ replaySource.src=replayUrl;replaySource.muted=true;replaySource.load();
+ replaySource.onloadedmetadata=async()=>{
+   try{replaySource.currentTime=Math.max(0,replaySource.duration-15);await replaySource.play();activateStinger('replay');log('Повтор последних 15 секунд запущен')}
+   catch(e){alert('Не удалось запустить повтор: '+e.message)}
+   $('replayBtn').disabled=false;
+ };
+};
+replaySource.onended=()=>{if(activeScene==='replay')activateStinger('live');};
+$('downloadBtn').onclick=()=>{
+ const blob=lastRecording||recordingBlob();if(!blob){alert('Сначала начни запись.');return}
+ const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download='skorestream-match.webm';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
+};
+$('stingerBtn').onclick=()=>{activateStinger(activeScene==='replay'?'live':'live');log('Фирменный переход SKORE запущен')};
+$('closeReplay').onclick=()=>$('replayDialog').close();
+$('graphics').addEventListener('change',()=>log('Графика '+($('graphics').value==='on'?'включена':'скрыта')));
+showTime();updateScore();
+</script>
+</body>
+</html>
