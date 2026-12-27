@@ -510,6 +510,7 @@ func _create_buildings() -> void:
 			continue
 		if _append_building_geometry(combined, polygon, building_type, tags, index):
 			building_count += 1
+			_create_house_number_plate(polygon, tags)
 
 	if building_count == 0:
 		return
@@ -818,6 +819,58 @@ func _add_facade_door(surface: SurfaceTool, centre: Vector2, direction: Vector2,
 	var p3 := Vector3(left.x, bottom_y + 2.05, left.y)
 	_add_triangle(surface, p0, p1, p2, Color(0.27, 0.17, 0.11))
 	_add_triangle(surface, p0, p2, p3, Color(0.27, 0.17, 0.11))
+
+
+func _create_house_number_plate(polygon: PackedVector2Array, tags: Dictionary) -> void:
+	var house_number := str(tags.get("addr:housenumber", "")).strip_edges()
+	if house_number.is_empty() or polygon.size() < 3:
+		return
+
+	var longest_index := -1
+	var longest_length := 0.0
+	for index in range(polygon.size()):
+		var length := polygon[index].distance_to(polygon[(index + 1) % polygon.size()])
+		if length > longest_length:
+			longest_length = length
+			longest_index = index
+	if longest_index < 0 or longest_length < 4.5:
+		return
+
+	var a := polygon[longest_index]
+	var b := polygon[(longest_index + 1) % polygon.size()]
+	var direction := (b - a).normalized()
+	var outward := Vector2(direction.y, -direction.x)
+	# Position is a visual approximation: OSM provides the house number and
+	# footprint, but it usually does not provide the exact entrance location.
+	var sign_point := a.lerp(b, 0.24) + outward * 0.075
+	var ground_y := _terrain_height_at(sign_point.x, sign_point.y)
+	var sign_root := Node3D.new()
+	sign_root.name = "Address_Plate_%s" % house_number.replace("/", "_")
+	sign_root.position = Vector3(sign_point.x, ground_y + 1.78, sign_point.y)
+	sign_root.rotation.y = atan2(-outward.x, -outward.y)
+	add_child(sign_root)
+
+	var plate_mesh := BoxMesh.new()
+	plate_mesh.size = Vector3(0.72, 0.34, 0.055)
+	var plate := MeshInstance3D.new()
+	plate.mesh = plate_mesh
+	var plate_material := _simple_material(Color(0.12, 0.18, 0.17))
+	plate_material.roughness = 0.78
+	plate.material_override = plate_material
+	sign_root.add_child(plate)
+
+	var number_label := Label3D.new()
+	number_label.text = house_number
+	number_label.position = Vector3(0.0, 0.0, -0.035)
+	number_label.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	number_label.font_size = 30
+	number_label.pixel_size = 0.0065
+	number_label.modulate = Color(0.96, 0.94, 0.82)
+	number_label.outline_size = 3
+	number_label.outline_modulate = Color(0.03, 0.05, 0.045)
+	number_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	number_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	sign_root.add_child(number_label)
 
 func _building_height(building_type: String, tags: Dictionary) -> float:
 	var height_text := str(tags.get("height", "")).to_lower().replace("meters", "").replace("meter", "").replace("m", "").strip_edges()
