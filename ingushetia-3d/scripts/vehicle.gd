@@ -150,13 +150,35 @@ func _build_vehicle_hud() -> void:
 	vehicle_hud = CanvasLayer.new()
 	vehicle_hud.name = "VehicleHUD"
 	vehicle_hud.visible = false
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vehicle_hud.add_child(root)
 	var panel := PanelContainer.new()
-	panel.position = Vector2(18, 18)
-	panel.custom_minimum_size = Vector2(220, 58)
-	vehicle_hud.add_child(panel)
+	panel.anchor_left = 1.0
+	panel.anchor_right = 1.0
+	panel.anchor_top = 0.025
+	panel.anchor_bottom = 0.12
+	panel.offset_left = -228.0
+	panel.offset_right = -18.0
+	panel.offset_top = 0.0
+	panel.offset_bottom = 0.0
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.025, 0.055, 0.085, 0.84)
+	style.border_color = Color(0.35, 0.62, 0.78, 0.52)
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(13)
+	style.content_margin_left = 12
+	style.content_margin_right = 12
+	style.content_margin_top = 6
+	style.content_margin_bottom = 6
+	panel.add_theme_stylebox_override("panel", style)
+	root.add_child(panel)
 	speed_label = Label.new()
 	speed_label.text = "АВТО  •  0 км/ч"
-	speed_label.add_theme_font_size_override("font_size", 18)
+	speed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	speed_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	speed_label.add_theme_font_size_override("font_size", 17)
 	panel.add_child(speed_label)
 	add_child(vehicle_hud)
 
