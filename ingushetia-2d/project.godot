@@ -18,7 +18,7 @@ window/energy_saving/keep_screen_on=true
 textures/vram_compression/import_etc2_astc=true
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
-environment/defaults/default_clear_color=Color(0.35, 0.43, 0.31, 1)
+environment/defaults/default_clear_color=Color(0.018, 0.028, 0.045, 1)
 
 [physics]
 2d/default_gravity=0.0
