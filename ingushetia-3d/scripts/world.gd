@@ -2,6 +2,7 @@ extends Node3D
 
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player.tscn")
 const OSM_DATA_PATH := "res://data/novy_redant_osm.json"
+const WORLD_SIZE := 2200.0
 var map_data: Dictionary = {}
 
 func _ready() -> void:
@@ -14,9 +15,10 @@ func _ready() -> void:
 	_create_mission_npc()
 	var player := PLAYER_SCENE.instantiate()
 	player.name = "Player"
-	player.position = Vector3(0, 0.2, 12)
+	player.position = _find_spawn_position()
 	add_child(player)
 	_create_mobile_controls(player)
+	_create_map_attribution()
 
 func _load_map_data() -> void:
 	if not FileAccess.file_exists(OSM_DATA_PATH):
@@ -61,7 +63,7 @@ func _create_environment() -> void:
 func _create_ground() -> void:
 	var ground := MeshInstance3D.new()
 	var mesh := PlaneMesh.new()
-	mesh.size = Vector2(2200, 2200)
+	mesh.size = Vector2(WORLD_SIZE, WORLD_SIZE)
 	ground.mesh = mesh
 	ground.position.y = -0.12
 	ground.material_override = _material(Color(0.28, 0.39, 0.27))
@@ -69,7 +71,7 @@ func _create_ground() -> void:
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(2200, 0.3, 2200)
+	box.size = Vector3(WORLD_SIZE, 0.3, WORLD_SIZE)
 	shape.shape = box
 	shape.position.y = -0.2
 	body.add_child(shape)
@@ -78,7 +80,7 @@ func _create_ground() -> void:
 func _create_road() -> void:
 	var roads: Array = map_data.get("roads", [])
 	if roads.is_empty():
-		# Temporary visual fallback only; replace it with imported OSM data.
+		push_warning("OSM roads are missing; showing a temporary test road.")
 		_box("FallbackRoad", Vector3(0, 0.02, 0), Vector3(8, 0.08, 180), Color(0.12, 0.14, 0.15))
 		return
 	for way in roads:
@@ -95,11 +97,11 @@ func _create_road() -> void:
 				continue
 			var segment := MeshInstance3D.new()
 			var mesh := BoxMesh.new()
-			mesh.size = Vector3(width, 0.07, delta.length())
+			mesh.size = Vector3(width, 0.07, delta.length() + 0.35)
 			segment.mesh = mesh
 			segment.position = (start + finish) * 0.5
 			segment.rotation.y = atan2(delta.x, delta.z)
-			segment.material_override = _material(Color(0.14, 0.15, 0.16))
+			segment.material_override = _road_material(road_type)
 			add_child(segment)
 			var body := StaticBody3D.new()
 			body.position = segment.position
@@ -126,8 +128,16 @@ func _road_width(road_type: String) -> float:
 		_:
 			return 3.5
 
+func _road_material(road_type: String) -> StandardMaterial3D:
+	var color := Color(0.14, 0.15, 0.16)
+	if road_type in ["footway", "path", "pedestrian"]:
+		color = Color(0.42, 0.39, 0.32)
+	elif road_type in ["primary", "secondary", "tertiary"]:
+		color = Color(0.19, 0.2, 0.21)
+	return _material(color)
+
 func _create_mountains() -> void:
-	# Distant low-poly backdrop for the first prototype.
+	# Placeholder skyline only. Replace with a measured elevation mesh in the terrain stage.
 	for i in range(9):
 		var hill := MeshInstance3D.new()
 		var sphere := SphereMesh.new()
@@ -143,32 +153,98 @@ func _create_mountains() -> void:
 func _create_town() -> void:
 	var buildings: Array = map_data.get("buildings", [])
 	if buildings.is_empty():
-		push_warning("No OSM building footprints found. Village buildings will appear after map import.")
+		push_warning("No OSM building footprints found. Run the map importer.")
 		return
 	var palette := [Color(0.72, 0.68, 0.58), Color(0.78, 0.76, 0.68), Color(0.62, 0.61, 0.55), Color(0.68, 0.62, 0.52)]
 	for i in range(buildings.size()):
 		var points: Array = buildings[i].get("points", [])
-		if points.size() < 3:
+		if points.size() < 4:
 			continue
+		var polygon := PackedVector2Array()
 		var min_x := INF
 		var max_x := -INF
 		var min_z := INF
 		var max_z := -INF
 		for point in points:
-			min_x = minf(min_x, float(point[0]))
-			max_x = maxf(max_x, float(point[0]))
-			min_z = minf(min_z, float(point[1]))
-			max_z = maxf(max_z, float(point[1]))
-		var width := maxf(2.5, max_x - min_x)
-		var depth := maxf(2.5, max_z - min_z)
-		if width > 65.0 or depth > 65.0:
+			var x := float(point[0])
+			var z := float(point[1])
+			polygon.append(Vector2(x, z))
+			min_x = minf(min_x, x)
+			max_x = maxf(max_x, x)
+			min_z = minf(min_z, z)
+			max_z = maxf(max_z, z)
+		# OSM ways are commonly closed; remove the duplicate final point for triangulation.
+		if polygon.size() > 3 and polygon[0].distance_to(polygon[polygon.size() - 1]) < 0.1:
+			polygon.remove_at(polygon.size() - 1)
+		var width := max_x - min_x
+		var depth := max_z - min_z
+		if polygon.size() < 3 or width < 1.2 or depth < 1.2 or width > 65.0 or depth > 65.0:
 			continue
 		var building_type: String = str(buildings[i].get("type", "yes"))
-		var height := 4.2
+		var height := 4.0
 		if building_type in ["industrial", "warehouse", "commercial"]:
-			height = 6.0
-		var center := Vector3((min_x + max_x) * 0.5, height * 0.5, (min_z + max_z) * 0.5)
-		_box("OSM_Building_%d" % i, center, Vector3(width, height, depth), palette[i % palette.size()])
+			height = 5.5
+		elif building_type in ["garage", "shed", "roof"]:
+			height = 2.8
+		var building_mesh := _extruded_footprint(polygon, height)
+		if building_mesh == null:
+			continue
+		var instance := MeshInstance3D.new()
+		instance.name = "OSM_Building_%d" % i
+		instance.mesh = building_mesh
+		instance.material_override = _material(palette[i % palette.size()])
+		add_child(instance)
+		# Lightweight approximate collider; the rendered footprint follows the real OSM polygon.
+		var collider := StaticBody3D.new()
+		var collision := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(maxf(width, 1.0), height, maxf(depth, 1.0))
+		collision.shape = box
+		collision.position = Vector3((min_x + max_x) * 0.5, height * 0.5, (min_z + max_z) * 0.5)
+		collider.add_child(collision)
+		add_child(collider)
+
+func _extruded_footprint(polygon: PackedVector2Array, height: float) -> ArrayMesh:
+	var triangles := Geometry2D.triangulate_polygon(polygon)
+	if triangles.is_empty():
+		return null
+	var vertices := PackedVector3Array()
+	var indices := PackedInt32Array()
+	# Roof cap, triangulated from the actual footprint.
+	for index in triangles:
+		var p: Vector2 = polygon[index]
+		vertices.append(Vector3(p.x, height, p.y))
+		indices.append(vertices.size() - 1)
+	# Vertical perimeter walls, preserving the OSM footprint rather than using a rectangle.
+	for i in range(polygon.size()):
+		var a := polygon[i]
+		var b := polygon[(i + 1) % polygon.size()]
+		var base := vertices.size()
+		vertices.append(Vector3(a.x, 0.0, a.y))
+		vertices.append(Vector3(b.x, 0.0, b.y))
+		vertices.append(Vector3(b.x, height, b.y))
+		vertices.append(Vector3(a.x, height, a.y))
+		indices.append_array(PackedInt32Array([base, base + 1, base + 2, base, base + 2, base + 3]))
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+func _find_spawn_position() -> Vector3:
+	var roads: Array = map_data.get("roads", [])
+	var nearest := Vector3(0, 0.2, 12)
+	var best_distance := INF
+	for way in roads:
+		for point in way.get("points", []):
+			var candidate := Vector3(float(point[0]), 0.2, float(point[1]))
+			var distance := candidate.length_squared()
+			if distance < best_distance:
+				best_distance = distance
+				nearest = candidate + Vector3(0, 0, 3.0)
+	return nearest
 
 func _create_mission_npc() -> void:
 	var npc := StaticBody3D.new()
@@ -200,6 +276,20 @@ func _create_mobile_controls(_player: Node) -> void:
 	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(ui)
+
+func _create_map_attribution() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "MapAttribution"
+	var label := Label.new()
+	label.text = "Map data © OpenStreetMap contributors"
+	label.add_theme_font_size_override("font_size", 12)
+	label.add_theme_color_override("font_color", Color(1, 1, 1, 0.85))
+	label.position = Vector2(12, 12)
+	label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+	label.add_theme_constant_override("shadow_offset_x", 1)
+	label.add_theme_constant_override("shadow_offset_y", 1)
+	layer.add_child(label)
+	add_child(layer)
 
 func _box(node_name: String, pos: Vector3, size: Vector3, color: Color) -> void:
 	var body := StaticBody3D.new()
