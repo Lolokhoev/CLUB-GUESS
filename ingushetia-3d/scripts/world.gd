@@ -175,29 +175,35 @@ func _create_terrain() -> bool:
 	add_child(terrain_instance)
 
 	# Use a heightmap collider for a stable, walkable surface on mobile.
+	# HeightMapShape3D uses a uniform grid. Resample SRTM to the Z spacing
+	# so the physics shape can use a uniform scale on X, Y and Z.
+	var uniform_spacing := absf(float(zs[1]) - float(zs[0]))
+	var map_center_x := (float(xs[0]) + float(xs[xs.size() - 1])) * 0.5
+	var collision_width := int(ceil((float(xs[xs.size() - 1]) - float(xs[0])) / uniform_spacing)) + 1
 	var height_shape := HeightMapShape3D.new()
-	height_shape.map_width = xs.size()
+	height_shape.map_width = collision_width
 	height_shape.map_depth = zs.size()
-	var step_x := absf(float(xs[1]) - float(xs[0]))
-	var step_z := absf(float(zs[1]) - float(zs[0]))
 	var height_samples := PackedFloat32Array()
-	height_samples.resize(xs.size() * zs.size())
+	height_samples.resize(collision_width * zs.size())
 	for row in range(zs.size()):
-		for col in range(xs.size()):
-			height_samples[row * xs.size() + col] = float(heights[row][col]) - min_height
+		var sample_z := float(zs[row])
+		for col in range(collision_width):
+			var sample_x := map_center_x + (float(col) - float(collision_width - 1) * 0.5) * uniform_spacing
+			var terrain_height := _terrain_height_at(sample_x, sample_z)
+			height_samples[row * collision_width + col] = terrain_height / uniform_spacing
 	height_shape.map_data = height_samples
 
 	var terrain_body := StaticBody3D.new()
 	terrain_body.name = "SRTM_Heightmap_Collision"
 	terrain_body.position = Vector3(
-		(float(xs[0]) + float(xs[xs.size() - 1])) * 0.5,
+		map_center_x,
 		0.0,
 		(float(zs[0]) + float(zs[zs.size() - 1])) * 0.5
 	)
 	var height_collision := CollisionShape3D.new()
 	height_collision.shape = height_shape
-	# HeightMapShape3D uses one-unit grid spacing; scale it to the SRTM sample spacing.
-	height_collision.scale = Vector3(step_x, 1.0, step_z)
+	# Uniform scale is required by GodotPhysics3D for HeightMapShape3D.
+	height_collision.scale = Vector3.ONE * uniform_spacing
 	terrain_body.add_child(height_collision)
 	add_child(terrain_body)
 
