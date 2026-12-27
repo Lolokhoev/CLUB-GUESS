@@ -1,0 +1,628 @@
+extends Node2D
+
+const WORLD_SCALE := 8.0
+const MAP_PATH := "res://data/novy_redant_osm.json"
+const RENDERER_SCRIPT: Script = preload("res://scripts/map_renderer.gd")
+const PLAYER_SCRIPT: Script = preload("res://scripts/player.gd")
+const NPC_SCRIPT: Script = preload("res://scripts/npc.gd")
+const VEHICLE_SCRIPT: Script = preload("res://scripts/vehicle.gd")
+const ANIMAL_SCRIPT: Script = preload("res://scripts/animal.gd")
+const HUD_SCRIPT: Script = preload("res://scripts/hud.gd")
+const MOBILE_SCRIPT: Script = preload("res://scripts/mobile_controls.gd")
+
+# The exact point supplied in the user's Yandex Maps link.
+const START_LAT := 43.472247525116465
+const START_LON := 44.80531634179358
+const MAP_ORIGIN_LAT := 43.47201
+const MAP_ORIGIN_LON := 44.80733
+
+var map_data: Dictionary = {}
+var renderer: Node2D
+var player: CharacterBody2D
+var actors_root: Node2D
+var hud: CanvasLayer
+var mobile_controls: Control
+var villagers: Array[Node2D] = []
+var vehicles: Array[Node2D] = []
+var animals: Array[Node2D] = []
+var game_hour := 10.0
+var weather := "Ясно"
+var graphics_quality := "Баланс"
+var sound_enabled := true
+var auto_save := true
+var coins := 250
+var quest_stage := 0
+var dialogue_open := false
+var auto_save_timer := 0.0
+var location_refresh_timer := 0.0
+var vehicle_gas := false
+var vehicle_brake := false
+var session_clock := 0.0
+
+func _ready() -> void:
+	randomize()
+	_load_map_data()
+	_create_map_renderer()
+	_create_world_collisions()
+	_create_player()
+	_create_actors()
+	_load_game()
+	_create_hud()
+	_update_world_look()
+	_update_hud()
+	print(
+		"2D New Redant ready: roads=", map_data.get("roads", []).size(),
+		", buildings=", map_data.get("buildings", []).size(),
+		", villagers=", villagers.size(),
+		", cars=", vehicles.size(),
+		", animals=", animals.size()
+	)
+
+func _process(delta: float) -> void:
+	session_clock += delta
+	game_hour = fposmod(game_hour + delta * (24.0 / 1440.0), 24.0)
+	auto_save_timer += delta
+	location_refresh_timer += delta
+	if location_refresh_timer >= 1.0:
+		location_refresh_timer = 0.0
+		_update_location()
+		_check_quest_progress()
+		_update_hud()
+	_update_world_look()
+	if auto_save and auto_save_timer >= 45.0:
+		auto_save_timer = 0.0
+		save_game()
+
+func _load_map_data() -> void:
+	if not FileAccess.file_exists(MAP_PATH):
+		push_error("Missing OSM map data: " + MAP_PATH)
+		return
+	var file := FileAccess.open(MAP_PATH, FileAccess.READ)
+	if file == null:
+		push_error("Cannot open OSM map.")
+		return
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if parsed is Dictionary:
+		map_data = parsed
+		print("2D: real OSM data loaded.")
+
+func _create_map_renderer() -> void:
+	renderer = Node2D.new()
+	renderer.name = "RealNewRedantMap"
+	renderer.set_script(RENDERER_SCRIPT)
+	add_child(renderer)
+	renderer.call("configure", map_data)
+
+func _create_world_collisions() -> void:
+	var buildings_body := StaticBody2D.new()
+	buildings_body.name = "RealBuildingFootprintCollisions"
+	buildings_body.collision_layer = 1
+	buildings_body.collision_mask = 0
+	for building in map_data.get("buildings", []):
+		var raw: Array = building.get("points", [])
+		if raw.size() < 3:
+			continue
+		var polygon := PackedVector2Array()
+		for value in raw:
+			polygon.append(Vector2(float(value[0]), float(value[1])) * WORLD_SCALE)
+		var shape := CollisionPolygon2D.new()
+		shape.polygon = polygon
+		shape.build_mode = CollisionPolygon2D.BUILD_SOLIDS
+		buildings_body.add_child(shape)
+	add_child(buildings_body)
+
+	var fences_body := StaticBody2D.new()
+	fences_body.name = "MappedFenceCollision"
+	fences_body.collision_layer = 1
+	fences_body.collision_mask = 0
+	for barrier in map_data.get("barriers", []):
+		var raw_points: Array = barrier.get("points", [])
+		if raw_points.size() < 2:
+			continue
+		var points := PackedVector2Array()
+		for value in raw_points:
+			points.append(Vector2(float(value[0]), float(value[1])))
+		var gaps: Array[float] = []
+		if int(barrier.get("id", 0)) == 1332834768:
+			gaps.append(_distance_along_polyline(points, Vector2(-585.55, 65.21)))
+		var cumulative := 0.0
+		for index in range(points.size() - 1):
+			var a := points[index]
+			var b := points[index + 1]
+			var segment_length := a.distance_to(b)
+			if segment_length < 0.1:
+				continue
+			var cuts: Array[float] = [0.0, segment_length]
+			for gap_centre in gaps:
+				var opening_a := gap_centre - 2.0
+				var opening_b := gap_centre + 2.0
+				if opening_a > cumulative and opening_a < cumulative + segment_length:
+					cuts.append(opening_a - cumulative)
+				if opening_b > cumulative and opening_b < cumulative + segment_length:
+					cuts.append(opening_b - cumulative)
+			cuts.sort()
+			for cut_index in range(cuts.size() - 1):
+				var mid_distance := (float(cuts[cut_index]) + float(cuts[cut_index + 1])) * 0.5
+				var global_mid := cumulative + mid_distance
+				var in_gap := false
+				for gap_centre in gaps:
+					if absf(global_mid - gap_centre) < 2.0:
+						in_gap = true
+						break
+				if in_gap:
+					continue
+				var segment := SegmentShape2D.new()
+				segment.a = a.lerp(b, float(cuts[cut_index])) * WORLD_SCALE
+				segment.b = a.lerp(b, float(cuts[cut_index + 1])) * WORLD_SCALE
+				var collision := CollisionShape2D.new()
+				collision.shape = segment
+				fences_body.add_child(collision)
+			cumulative += segment_length
+	add_child(fences_body)
+
+func _distance_along_polyline(points: PackedVector2Array, target: Vector2) -> float:
+	var best_distance := INF
+	var best_along := 0.0
+	var cumulative := 0.0
+	for index in range(points.size() - 1):
+		var a := points[index]
+		var b := points[index + 1]
+		var segment := b - a
+		var length_sq := segment.length_squared()
+		if length_sq < 0.001:
+			continue
+		var t := clampf((target - a).dot(segment) / length_sq, 0.0, 1.0)
+		var projected := a + segment * t
+		var distance := projected.distance_to(target)
+		if distance < best_distance:
+			best_distance = distance
+			best_along = cumulative + sqrt(length_sq) * t
+		cumulative += sqrt(length_sq)
+	return best_along
+
+func _create_player() -> void:
+	var player_node := CharacterBody2D.new()
+	player_node.name = "Player"
+	player_node.set_script(PLAYER_SCRIPT)
+	var collision := CollisionShape2D.new()
+	var shape := CapsuleShape2D.new()
+	shape.radius = 6.0
+	shape.height = 26.0
+	collision.shape = shape
+	player_node.add_child(collision)
+	add_child(player_node)
+	player = player_node
+	player.global_position = _find_start_position() * WORLD_SCALE
+
+func _find_start_position() -> Vector2:
+	var target := Vector2(
+		(START_LON - MAP_ORIGIN_LON) * 111320.0 * cos(deg_to_rad(MAP_ORIGIN_LAT)),
+		-(START_LAT - MAP_ORIGIN_LAT) * 111320.0
+	)
+	var best_point := target
+	var best_distance := INF
+	for road in map_data.get("roads", []):
+		var points: Array = road.get("points", [])
+		for index in range(points.size() - 1):
+			var a := Vector2(float(points[index][0]), float(points[index][1]))
+			var b := Vector2(float(points[index + 1][0]), float(points[index + 1][1]))
+			var segment := b - a
+			if segment.length_squared() < 0.1:
+				continue
+			var t := clampf((target - a).dot(segment) / segment.length_squared(), 0.0, 1.0)
+			var candidate := a + segment * t
+			var distance := candidate.distance_to(target)
+			if distance < best_distance:
+				best_distance = distance
+				best_point = candidate
+	print("Yandex start point local: ", target, "; nearest OSM road: ", best_point, "; offset m: ", best_distance)
+	return best_point
+
+func _create_actors() -> void:
+	actors_root = Node2D.new()
+	actors_root.name = "PeopleVehiclesAnimals"
+	add_child(actors_root)
+	_create_villagers()
+	_create_vehicles()
+	_create_animals()
+
+func _create_villagers() -> void:
+	var colours := [
+		Color(0.20, 0.38, 0.44),
+		Color(0.53, 0.34, 0.22),
+		Color(0.31, 0.36, 0.27),
+		Color(0.49, 0.48, 0.39),
+		Color(0.33, 0.30, 0.45),
+		Color(0.62, 0.41, 0.22)
+	]
+	var names := ["Адам", "Муса", "Зара", "Руслан", "Марьям", "Ибрагим"]
+	var routes := _collect_safe_road_routes(6, 70.0, 310.0)
+	for index in range(routes.size()):
+		var npc := CharacterBody2D.new()
+		npc.name = "Villager_%02d" % index
+		npc.set_script(NPC_SCRIPT)
+		actors_root.add_child(npc)
+		npc.call("setup", names[index % names.size()], colours[index % colours.size()], routes[index])
+		villagers.append(npc)
+
+func _create_vehicles() -> void:
+	var positions := _collect_safe_road_points(4, 38.0, 260.0)
+	var colours := [
+		Color(0.13, 0.39, 0.58),
+		Color(0.58, 0.18, 0.15),
+		Color(0.62, 0.62, 0.55),
+		Color(0.16, 0.34, 0.24)
+	]
+	for index in range(positions.size()):
+		var car := CharacterBody2D.new()
+		car.name = "Vehicle_%02d" % index
+		car.set_script(VEHICLE_SCRIPT)
+		car.set("body_colour", colours[index % colours.size()])
+		actors_root.add_child(car)
+		car.global_position = positions[index]["point"] * WORLD_SCALE
+		var direction: Vector2 = positions[index]["direction"]
+		car.rotation = direction.angle() + PI * 0.5
+		vehicles.append(car)
+
+func _create_animals() -> void:
+	var positions := _collect_safe_road_points(6, 28.0, 190.0)
+	var kinds := ["dog", "cat", "chicken", "chicken", "dog", "cat"]
+	var colours := [
+		Color(0.53, 0.40, 0.29),
+		Color(0.38, 0.40, 0.38),
+		Color(0.83, 0.78, 0.63),
+		Color(0.62, 0.47, 0.30),
+		Color(0.33, 0.27, 0.21),
+		Color(0.74, 0.68, 0.54)
+	]
+	for index in range(mini(positions.size(), kinds.size())):
+		var animal := CharacterBody2D.new()
+		animal.name = "Animal_%02d" % index
+		animal.set_script(ANIMAL_SCRIPT)
+		actors_root.add_child(animal)
+		animal.call("setup", kinds[index], colours[index], positions[index]["point"] * WORLD_SCALE, 65.0)
+		animals.append(animal)
+
+func _collect_safe_road_routes(count: int, min_distance: float, max_distance: float) -> Array[PackedVector2Array]:
+	var result: Array[PackedVector2Array] = []
+	var candidates := _collect_road_candidates(min_distance, max_distance)
+	for candidate in candidates:
+		if result.size() >= count:
+			break
+		var a: Vector2 = candidate["a"]
+		var b: Vector2 = candidate["b"]
+		var side: Vector2 = candidate["side"]
+		var route := PackedVector2Array([
+			(a + side * 3.0) * WORLD_SCALE,
+			(b + side * 3.0) * WORLD_SCALE
+		])
+		if _is_clear_position((a + side * 3.0), 2.0) and _is_clear_position((b + side * 3.0), 2.0):
+			result.append(route)
+	return result
+
+func _collect_safe_road_points(count: int, min_distance: float, max_distance: float) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var candidates := _collect_road_candidates(min_distance, max_distance)
+	for candidate in candidates:
+		if result.size() >= count:
+			break
+		var point: Vector2 = candidate["mid"] + candidate["side"] * 4.0
+		if _is_clear_position(point, 2.5):
+			result.append({"point": point, "direction": candidate["direction"]})
+	return result
+
+func _collect_road_candidates(min_distance: float, max_distance: float) -> Array[Dictionary]:
+	var candidates: Array[Dictionary] = []
+	var origin := player.global_position / WORLD_SCALE
+	for road in map_data.get("roads", []):
+		var kind := str(road.get("type", "residential"))
+		if kind not in ["residential", "tertiary", "service", "unclassified"]:
+			continue
+		var points: Array = road.get("points", [])
+		for index in range(points.size() - 1):
+			var a := Vector2(float(points[index][0]), float(points[index][1]))
+			var b := Vector2(float(points[index + 1][0]), float(points[index + 1][1]))
+			var segment := b - a
+			var length := segment.length()
+			if length < 10.0:
+				continue
+			var mid := a.lerp(b, 0.5)
+			var distance := mid.distance_to(origin)
+			if distance < min_distance or distance > max_distance:
+				continue
+			var direction := segment.normalized()
+			var side := Vector2(-direction.y, direction.x)
+			var candidate_point := mid + side * 4.0
+			if not _is_clear_position(candidate_point, 2.5):
+				candidate_point = mid - side * 4.0
+				side = -side
+			if not _is_clear_position(candidate_point, 2.5):
+				continue
+			candidates.append({
+				"a": a, "b": b, "mid": mid, "direction": direction,
+				"side": side, "distance": distance
+			})
+	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return float(a["distance"]) < float(b["distance"])
+	)
+	return candidates
+
+func _is_clear_position(point: Vector2, edge_clearance: float) -> bool:
+	for building in map_data.get("buildings", []):
+		var raw: Array = building.get("points", [])
+		if raw.size() < 3:
+			continue
+		var polygon := PackedVector2Array()
+		for value in raw:
+			polygon.append(Vector2(float(value[0]), float(value[1])))
+		if Geometry2D.is_point_in_polygon(point, polygon):
+			return false
+		for index in range(polygon.size()):
+			var a := polygon[index]
+			var b := polygon[(index + 1) % polygon.size()]
+			var segment := b - a
+			if segment.length_squared() < 0.001:
+				continue
+			var t := clampf((point - a).dot(segment) / segment.length_squared(), 0.0, 1.0)
+			if point.distance_to(a + segment * t) < edge_clearance:
+				return false
+	return true
+
+func _create_hud() -> void:
+	hud = CanvasLayer.new()
+	hud.name = "HUD"
+	hud.set_script(HUD_SCRIPT)
+	hud.call("configure", self, map_data)
+	add_child(hud)
+	mobile_controls = Control.new()
+	mobile_controls.name = "MobileControls"
+	mobile_controls.set_script(MOBILE_SCRIPT)
+	mobile_controls.call("configure", self)
+	add_child(mobile_controls)
+
+func set_virtual_move(value: Vector2) -> void:
+	player.call("set_virtual_move", value)
+
+func set_sprint(value: bool) -> void:
+	player.call("set_sprint", value)
+
+func set_vehicle_gas(value: bool) -> void:
+	vehicle_gas = value
+
+func set_vehicle_brake(value: bool) -> void:
+	vehicle_brake = value
+
+func press_action() -> void:
+	if dialogue_open:
+		close_dialogue()
+		return
+	if player.is_in_vehicle():
+		player.call("leave_vehicle")
+		vehicle_gas = false
+		vehicle_brake = false
+		_refresh_vehicle_controls()
+		return
+	var player_position := player.global_position
+	var nearest_npc: Node2D
+	var npc_distance := 92.0
+	for npc in villagers:
+		var distance := player_position.distance_to(npc.global_position)
+		if distance < npc_distance:
+			npc_distance = distance
+			nearest_npc = npc
+	var nearest_vehicle: Node2D
+	var vehicle_distance := 82.0
+	for car in vehicles:
+		var distance := player_position.distance_to(car.global_position)
+		if distance < vehicle_distance:
+			vehicle_distance = distance
+			nearest_vehicle = car
+	if nearest_npc != null and npc_distance <= vehicle_distance + 10.0:
+		nearest_npc.call("start_talking")
+		dialogue_open = true
+		var name := str(nearest_npc.get("display_name"))
+		var message := str(nearest_npc.call("get_dialogue"))
+		hud.call("show_dialogue", "%s\n%s" % [name, message])
+		if quest_stage == 0:
+			quest_stage = 1
+			_update_quest_text()
+		return
+	if nearest_vehicle != null:
+		player.call("enter_vehicle", nearest_vehicle)
+		_refresh_vehicle_controls()
+		return
+	var nearest_poi := _nearest_poi(player_position / WORLD_SCALE)
+	if not nearest_poi.is_empty():
+		var label := str(nearest_poi.get("name", "Ориентир"))
+		hud.call("show_dialogue", label + "\nОбъект отмечен на реальной карте Нового Реданта.")
+		dialogue_open = true
+		return
+	hud.call("show_dialogue", "Рядом пока никого нет. Подойди ближе к жителю или автомобилю.")
+	dialogue_open = true
+
+func close_dialogue() -> void:
+	dialogue_open = false
+	hud.call("hide_dialogue")
+	for npc in villagers:
+		npc.call("stop_talking")
+
+func exit_vehicle() -> void:
+	if player.is_in_vehicle():
+		player.call("leave_vehicle")
+		vehicle_gas = false
+		vehicle_brake = false
+		_refresh_vehicle_controls()
+
+func _refresh_vehicle_controls() -> void:
+	if mobile_controls:
+		mobile_controls.call("set_vehicle_mode", player.is_in_vehicle())
+
+func _nearest_poi(position: Vector2) -> Dictionary:
+	var best: Dictionary = {}
+	var best_distance := 24.0
+	for poi in map_data.get("pois", []):
+		var point: Array = poi.get("point", [])
+		if point.size() < 2:
+			continue
+		var distance := position.distance_to(Vector2(float(point[0]), float(point[1])))
+		if distance < best_distance:
+			best_distance = distance
+			best = {
+				"name": str(poi.get("name", "")) if not str(poi.get("name", "")).is_empty() else _poi_default_name(str(poi.get("type", ""))),
+				"distance": distance,
+				"type": str(poi.get("type", ""))
+			}
+	return best
+
+func _poi_default_name(kind: String) -> String:
+	match kind:
+		"place_of_worship":
+			return "Мечеть"
+		"school":
+			return "Школа"
+		"community_centre":
+			return "Дом культуры"
+		"fuel":
+			return "АЗС"
+		"shelter":
+			return "Остановка"
+		"outpost":
+			return "Пункт выдачи"
+		_:
+			return "Ориентир"
+
+func _check_quest_progress() -> void:
+	if quest_stage != 1:
+		return
+	var position := player.global_position / WORLD_SCALE
+	var nearest := _nearest_poi(position)
+	if not nearest.is_empty() and float(nearest.get("distance", INF)) < 18.0:
+		quest_stage = 2
+		coins += 150
+		hud.call("show_dialogue", "Задание выполнено!\nТы посетил местный ориентир. Награда: 150 игровых монет.")
+		dialogue_open = true
+		_update_quest_text()
+		hud.call("update_money", coins)
+
+func _update_quest_text() -> void:
+	match quest_stage:
+		0:
+			hud.call("update_quest", "Познакомиться с селом\nПоговорить с местным жителем")
+		1:
+			hud.call("update_quest", "Прогулка по Новому Реданту\nПосетить ближайший отмеченный ориентир")
+		2:
+			hud.call("update_quest", "Первое знакомство завершено\nМожно свободно исследовать село")
+		_:
+			hud.call("update_quest", "Свободное исследование")
+
+func _update_location() -> void:
+	var point := player.global_position / WORLD_SCALE
+	var best_name := ""
+	var best_distance := INF
+	for road in map_data.get("roads", []):
+		var name := str(road.get("name", ""))
+		if name.is_empty():
+			continue
+		var points: Array = road.get("points", [])
+		for index in range(points.size() - 1):
+			var a := Vector2(float(points[index][0]), float(points[index][1]))
+			var b := Vector2(float(points[index + 1][0]), float(points[index + 1][1]))
+			var segment := b - a
+			if segment.length_squared() < 0.001:
+				continue
+			var t := clampf((point - a).dot(segment) / segment.length_squared(), 0.0, 1.0)
+			var nearest := a + segment * t
+			var distance := point.distance_to(nearest)
+			if distance < best_distance:
+				best_distance = distance
+				best_name = name
+	if best_name.is_empty():
+		best_name = "Новый Редант"
+	hud.call("update_location", "Рядом: " + best_name)
+
+func _update_hud() -> void:
+	var hours := int(floor(game_hour))
+	var minutes := int(floor((game_hour - float(hours)) * 60.0))
+	var time_text := "%02d:%02d" % [hours, minutes]
+	hud.call("update_clock", time_text, weather)
+	hud.call("update_quest", _quest_text())
+	hud.call("update_money", coins)
+	hud.call("refresh_settings", weather, graphics_quality, sound_enabled)
+
+func _quest_text() -> String:
+	match quest_stage:
+		0:
+			return "Познакомиться с селом\nПоговорить с местным жителем"
+		1:
+			return "Прогулка по Новому Реданту\nПосетить ближайший ориентир"
+		2:
+			return "Первое знакомство завершено\nМожно свободно исследовать село"
+		_:
+			return "Свободное исследование"
+
+func cycle_weather() -> void:
+	weather = "Дождь" if weather == "Ясно" else "Ясно"
+	_update_world_look()
+	_update_hud()
+
+func toggle_graphics() -> void:
+	graphics_quality = "Высокое" if graphics_quality == "Баланс" else "Баланс"
+	_update_world_look()
+	_update_hud()
+
+func toggle_sound() -> void:
+	sound_enabled = not sound_enabled
+	_update_hud()
+
+func _update_world_look() -> void:
+	var solar := sin((game_hour - 6.0) / 12.0 * PI)
+	var daylight := clampf((solar + 0.05) / 0.55, 0.18, 1.0)
+	var weather_tone := Color(0.78, 0.85, 0.90) if weather == "Дождь" else Color.WHITE
+	if renderer:
+		renderer.call("set_environment", daylight, weather, graphics_quality)
+	if weather == "Дождь":
+		modulate = Color(0.83, 0.88, 0.92)
+	else:
+		modulate = Color.WHITE.lerp(Color(0.55, 0.62, 0.78), 1.0 - daylight)
+
+func save_game() -> void:
+	var config := ConfigFile.new()
+	config.set_value("player", "position", player.global_position)
+	config.set_value("player", "quest_stage", quest_stage)
+	config.set_value("player", "coins", coins)
+	config.set_value("world", "hour", game_hour)
+	config.set_value("world", "weather", weather)
+	config.set_value("settings", "graphics", graphics_quality)
+	config.set_value("settings", "sound", sound_enabled)
+	config.set_value("settings", "auto_save", auto_save)
+	var error := config.save("user://novy_redant_2d.cfg")
+	if error == OK:
+		if hud:
+			hud.call("show_dialogue", "Игра сохранена на устройстве.")
+			dialogue_open = true
+	else:
+		push_warning("Could not save 2D game: " + str(error))
+
+func _load_game() -> void:
+	var config := ConfigFile.new()
+	if config.load("user://novy_redant_2d.cfg") != OK:
+		return
+	var saved_position: Variant = config.get_value("player", "position", player.global_position)
+	if saved_position is Vector2:
+		player.global_position = saved_position
+	quest_stage = int(config.get_value("player", "quest_stage", 0))
+	coins = int(config.get_value("player", "coins", 250))
+	game_hour = float(config.get_value("world", "hour", 10.0))
+	weather = str(config.get_value("world", "weather", "Ясно"))
+	graphics_quality = str(config.get_value("settings", "graphics", "Баланс"))
+	sound_enabled = bool(config.get_value("settings", "sound", true))
+	auto_save = bool(config.get_value("settings", "auto_save", true))
+
+func toggle_map() -> void:
+	hud.call("toggle_map")
+
+func toggle_inventory() -> void:
+	hud.call("toggle_inventory")
+
+func toggle_settings() -> void:
+	hud.call("toggle_settings")
