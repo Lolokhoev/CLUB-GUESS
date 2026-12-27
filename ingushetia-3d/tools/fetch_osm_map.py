@@ -72,7 +72,9 @@ def main():
                 "points": points
             })
 
-    os.makedirs("data", exist_ok=True)
+    project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    data_dir = os.path.join(project_root, "data")
+    os.makedirs(data_dir, exist_ok=True)
     output = {
         "source": "© OpenStreetMap contributors",
         "licence": "Open Database License (ODbL) 1.0",
@@ -81,9 +83,10 @@ def main():
         "roads": roads,
         "buildings": buildings
     }
-    with open("data/novy_redant_osm.json", "w", encoding="utf-8") as file:
+    output_path = os.path.join(data_dir, "novy_redant_osm.json")
+    with open(output_path, "w", encoding="utf-8") as file:
         json.dump(output, file, ensure_ascii=False, separators=(",", ":"))
-    print(f"Saved {len(roads)} road ways and {len(buildings)} building footprints to data/novy_redant_osm.json")
+    print(f"Saved {len(roads)} road ways and {len(buildings)} building footprints to {output_path}")
     print("Map data: © OpenStreetMap contributors, ODbL 1.0")
 
 if __name__ == "__main__":
