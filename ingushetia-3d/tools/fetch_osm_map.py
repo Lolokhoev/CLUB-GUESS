@@ -154,24 +154,28 @@ def clip_polygon(points):
     return cleaned if area >= 4.0 else []
 
 
-def download_osm():
-    payload = urllib.parse.urlencode({"data": QUERY}).encode()
+def download_osm(query=QUERY, optional=False):
+    payload = urllib.parse.urlencode({"data": query}).encode()
     for endpoint in ENDPOINTS:
         try:
             request = urllib.request.Request(
                 endpoint, data=payload,
                 headers={"User-Agent": "IngushetiaPathOfMountains/0.3 (OSM map importer)"}
             )
-            with urllib.request.urlopen(request, timeout=170) as response:
+            with urllib.request.urlopen(request, timeout=120) as response:
                 return json.loads(response.read().decode("utf-8"))
         except Exception as exc:
             print(f"Overpass endpoint failed: {endpoint}: {exc}")
             time.sleep(2)
-    raise SystemExit("Could not download data from available Overpass endpoints.")
+    if optional:
+        print("Optional land-cover query unavailable; continuing without land-cover polygons.")
+        return {"elements": []}
+    raise SystemExit("Could not download the core road/building data from Overpass.")
 
 
 def main():
-    data = download_osm()
+    data = download_osm(QUERY)
+    landcover_data = download_osm(LANDCOVER_QUERY, optional=True)
     elements = data.get("elements", [])
     relation_outer_ids = set()
     for element in elements:
@@ -273,6 +277,24 @@ def main():
                         "name": tags.get("name", ""),
                         "tags": tags, "points": clipped
                     })
+
+    for element in landcover_data.get("elements", []):
+        if element.get("type") != "way":
+            continue
+        tags = element.get("tags", {})
+        if "landuse" not in tags and tags.get("natural") not in ["wood", "scrub", "grassland", "water", "wetland"]:
+            continue
+        raw_points = [local_xy(p["lat"], p["lon"]) for p in element.get("geometry", [])]
+        if len(raw_points) < 3:
+            continue
+        clipped = clip_polygon(raw_points)
+        if clipped:
+            landcover.append({
+                "id": element.get("id"),
+                "type": tags.get("landuse", tags.get("natural", "unknown")),
+                "tags": tags,
+                "points": clipped
+            })
 
     output = {
         "source": "© OpenStreetMap contributors",
