@@ -42,8 +42,11 @@ func _begin_touch(index: int, point: Vector2) -> void:
 	var move_area := Rect2(Vector2(0.0, size.y * 0.34), Vector2(size.x * 0.42, size.y * 0.66))
 	var look_area := Rect2(Vector2(size.x * 0.56, size.y * 0.30), Vector2(size.x * 0.44, size.y * 0.70))
 
-	# Ignore touches over the map label.
+	# Ignore touches over the title and the top-right minimap.
 	if point.x < size.x * 0.36 and point.y < size.y * 0.15:
+		touch_modes[index] = "ui"
+		return
+	if point.x > size.x - 212.0 and point.y < 214.0:
 		touch_modes[index] = "ui"
 		return
 
