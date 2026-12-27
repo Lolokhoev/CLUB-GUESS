@@ -19,6 +19,7 @@ func _ready() -> void:
 	if not _create_terrain():
 		push_warning("SRTM terrain unavailable; using a flat emergency surface.")
 
+	_create_landcover()
 	_create_roads()
 	_create_buildings()
 	_create_barriers()
@@ -243,6 +244,78 @@ func _create_fallback_ground() -> void:
 	collision.position.y = -0.3
 	body.add_child(collision)
 	add_child(body)
+
+func _create_landcover() -> void:
+	var areas: Array = map_data.get("landcover", [])
+	if areas.is_empty():
+		return
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var area_count := 0
+	for area in areas:
+		var raw_points: Array = area.get("points", [])
+		if raw_points.size() < 3:
+			continue
+		var polygon := PackedVector2Array()
+		for value in raw_points:
+			var point := Vector2(float(value[0]), float(value[1]))
+			if polygon.is_empty() or polygon[polygon.size() - 1].distance_to(point) > 0.15:
+				polygon.append(point)
+		if polygon.size() > 2 and polygon[0].distance_to(polygon[polygon.size() - 1]) < 0.15:
+			polygon.remove_at(polygon.size() - 1)
+		if polygon.size() < 3:
+			continue
+		var triangles := Geometry2D.triangulate_polygon(polygon)
+		if triangles.size() < 3:
+			continue
+		var tags: Dictionary = area.get("tags", {})
+		var land_type := str(area.get("type", ""))
+		var colour := _landcover_colour(land_type, tags)
+		for index in range(0, triangles.size(), 3):
+			var p0: Vector2 = polygon[triangles[index]]
+			var p1: Vector2 = polygon[triangles[index + 1]]
+			var p2: Vector2 = polygon[triangles[index + 2]]
+			_add_triangle(
+				surface,
+				Vector3(p0.x, _terrain_height_at(p0.x, p0.y) + 0.045, p0.y),
+				Vector3(p2.x, _terrain_height_at(p2.x, p2.y) + 0.045, p2.y),
+				Vector3(p1.x, _terrain_height_at(p1.x, p1.y) + 0.045, p1.y),
+				colour
+			)
+		area_count += 1
+	if area_count == 0:
+		return
+	surface.generate_normals()
+	var instance := MeshInstance3D.new()
+	instance.name = "OSM_Landcover_Combined"
+	instance.mesh = surface.commit()
+	var material := _vertex_material()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	instance.material_override = material
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(instance)
+	print("Mapped land-cover polygons: ", area_count)
+
+func _landcover_colour(land_type: String, tags: Dictionary) -> Color:
+	match land_type:
+		"residential":
+			return Color(0.39, 0.38, 0.29)
+		"farmland", "farmyard":
+			return Color(0.36, 0.39, 0.26)
+		"forest", "wood":
+			return Color(0.18, 0.29, 0.17)
+		"orchard":
+			return Color(0.25, 0.34, 0.19)
+		"meadow", "grass", "grassland":
+			return Color(0.31, 0.39, 0.23)
+		"industrial", "commercial":
+			return Color(0.35, 0.34, 0.30)
+		"water", "wetland":
+			return Color(0.18, 0.32, 0.35)
+		"cemetery":
+			return Color(0.26, 0.36, 0.23)
+		_:
+			return Color(0.30, 0.35, 0.24)
 
 func _create_roads() -> void:
 	var roads: Array = map_data.get("roads", [])
@@ -874,7 +947,7 @@ func _create_single_street_light(point: Vector2, create_lamp_light: bool, road_d
 	pole.material_override = _simple_material(Color(0.20, 0.23, 0.22))
 	add_child(pole)
 
-	var arm_direction := Vector2(-road_direction.y, road_direction.x)
+	var arm_direction := Vector2(road_direction.y, -road_direction.x)
 	var arm := BoxMesh.new()
 	arm.size = Vector3(1.0, 0.07, 0.07)
 	var arm_instance := MeshInstance3D.new()
