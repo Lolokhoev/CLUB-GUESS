@@ -1,0 +1,37 @@
+name: SKORESTREAM Browser Publish
+
+on:
+  push:
+    branches: [skorestream]
+    paths:
+      - "skorestream-web/**"
+      - ".github/workflows/deploy-skorestream.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: skorestream-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Upload SKORESTREAM site
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: ./skorestream-web
+      - name: Deploy SKORESTREAM
+        id: deployment
+        uses: actions/deploy-pages@v4
