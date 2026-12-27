@@ -328,7 +328,7 @@ func _collect_safe_road_routes(count: int, min_distance: float, max_distance: fl
 		var side: Vector2 = candidate["side"]
 		var start_point := a + side * 3.0
 		var end_point := b + side * 3.0
-		if _is_clear_position(start_point, 2.0) and _is_clear_position(end_point, 2.0) and _is_spawn_point_available((start_point + end_point) * 0.5, 24.0):
+		if _is_clear_position(start_point, 2.0) and _is_clear_position(end_point, 2.0) and _is_spawn_point_available((start_point + end_point) * 0.5, 10.0):
 			var route := PackedVector2Array([start_point * WORLD_SCALE, end_point * WORLD_SCALE])
 			result.append(route)
 			occupied_spawn_points.append((start_point + end_point) * 0.5)
@@ -340,8 +340,14 @@ func _collect_safe_road_points(count: int, min_distance: float, max_distance: fl
 	for candidate in candidates:
 		if result.size() >= count:
 			break
-		var point: Vector2 = candidate["mid"] + candidate["side"] * 4.0
-		if _is_clear_position(point, 2.5) and _is_spawn_point_available(point, 24.0):
+		var mid: Vector2 = candidate["mid"]
+		var side: Vector2 = candidate["side"]
+		var point := mid + side * 2.2
+		if not _is_clear_position(point, 0.8):
+			point = mid - side * 2.2
+			if not _is_clear_position(point, 0.8):
+				point = mid
+		if _is_clear_position(point, 0.45) and _is_spawn_point_available(point, 8.5):
 			result.append({"point": point, "direction": candidate["direction"]})
 			occupied_spawn_points.append(point)
 	return result
