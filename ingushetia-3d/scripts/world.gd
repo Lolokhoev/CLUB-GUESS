@@ -113,7 +113,7 @@ func _create_town() -> void:
 func _create_mission_npc() -> void:
 	var npc := StaticBody3D.new()
 	npc.name = "MissionResident"
-	npc.position = Vector3(3.0, 0, -8.0)
+	npc.position = Vector3(0, 0, -8.0)
 	npc.add_to_group("mission_npc")
 	var capsule := MeshInstance3D.new()
 	var mesh := CapsuleMesh.new()
@@ -133,13 +133,13 @@ func _create_mission_npc() -> void:
 	_box_child(npc, "Marker", Vector3(0, 2.25, 0), Vector3(0.28, 0.28, 0.28), Color(0.95, 0.72, 0.16))
 	add_child(npc)
 
-func _create_mobile_controls(player: Node) -> void:
+func _create_mobile_controls(_player: Node) -> void:
 	var ui := Control.new()
+	ui.set_script(load("res://scripts/mobile_controls.gd"))
+	ui.set("player_path", NodePath("../Player"))
 	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(ui)
-	ui.set_script(load("res://scripts/mobile_controls.gd"))
-	ui.set("player_path", NodePath("../Player"))
 
 func _box(node_name: String, pos: Vector3, size: Vector3, color: Color) -> void:
 	var body := StaticBody3D.new()
