@@ -714,6 +714,29 @@ func _create_trees() -> void:
 			continue
 		_create_single_tree(Vector2(float(point[0]), float(point[1])))
 
+	# Tree rows are placed only where an OSM tree_row feature was mapped.
+	var rows: Array = map_data.get("tree_rows", [])
+	for row in rows:
+		var points: Array = row.get("points", [])
+		if points.size() < 2:
+			continue
+		var distance_to_next := 0.0
+		for i in range(points.size() - 1):
+			var a := Vector2(float(points[i][0]), float(points[i][1]))
+			var b := Vector2(float(points[i + 1][0]), float(points[i + 1][1]))
+			var segment_length := a.distance_to(b)
+			if segment_length < 0.1:
+				continue
+			var sample_distance := 0.0
+			while sample_distance < segment_length:
+				if distance_to_next <= 0.0:
+					var t := sample_distance / segment_length
+					_create_single_tree(a.lerp(b, t))
+					distance_to_next = 8.0
+				var step := minf(distance_to_next, segment_length - sample_distance)
+				distance_to_next -= step
+				sample_distance += step
+
 func _create_single_tree(point: Vector2) -> void:
 	var ground_y := _terrain_height_at(point.x, point.y)
 	var trunk := CylinderMesh.new()
@@ -823,6 +846,7 @@ func _create_waterways() -> void:
 		return
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var has_geometry := false
 	for way in waterways:
 		var points: Array = way.get("points", [])
 		if points.size() < 2:
@@ -840,7 +864,8 @@ func _create_waterways() -> void:
 			var water_colour := Color(0.16, 0.36, 0.45)
 			_add_triangle(surface, a, c, b, water_colour)
 			_add_triangle(surface, b, c, d, water_colour)
-	if surface.get_vertex_array_length() > 0:
+			has_geometry = true
+	if has_geometry:
 		surface.generate_normals()
 		var instance := MeshInstance3D.new()
 		instance.name = "OSM_Waterways_Combined"
