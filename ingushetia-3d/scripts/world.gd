@@ -174,21 +174,27 @@ func _terrain_height_at(x: float, z: float) -> float:
 	var heights: Array = dem_data.get("heights_m", [])
 	if xs.is_empty() or zs.is_empty() or heights.is_empty():
 		return 0.0
-	var col := 0
-	var row := 0
-	var best_x := INF
-	var best_z := INF
-	for i in range(xs.size()):
-		var distance_x := absf(float(xs[i]) - x)
-		if distance_x < best_x:
-			best_x = distance_x
-			col = i
-	for i in range(zs.size()):
-		var distance_z := absf(float(zs[i]) - z)
-		if distance_z < best_z:
-			best_z = distance_z
-			row = i
-	return float(heights[row][col]) - float(dem_data.get("min_elevation_m", 0.0))
+	var col0 := 0
+	var row0 := 0
+	for i in range(xs.size() - 1):
+		if x >= float(xs[i]) and x <= float(xs[i + 1]):
+			col0 = i
+			break
+		if x > float(xs[xs.size() - 1]):
+			col0 = xs.size() - 2
+	for i in range(zs.size() - 1):
+		if z >= float(zs[i]) and z <= float(zs[i + 1]):
+			row0 = i
+			break
+		if z > float(zs[zs.size() - 1]):
+			row0 = zs.size() - 2
+	var col1 := col0 + 1
+	var row1 := row0 + 1
+	var tx := inverse_lerp(float(xs[col0]), float(xs[col1]), clampf(x, float(xs[col0]), float(xs[col1])))
+	var tz := inverse_lerp(float(zs[row0]), float(zs[row1]), clampf(z, float(zs[row0]), float(zs[row1])))
+	var north_west := lerpf(float(heights[row0][col0]), float(heights[row0][col1]), tx)
+	var south_west := lerpf(float(heights[row1][col0]), float(heights[row1][col1]), tx)
+	return lerpf(north_west, south_west, tz) - float(dem_data.get("min_elevation_m", 0.0))
 
 func _create_ground() -> void:
 	var ground := MeshInstance3D.new()
@@ -435,7 +441,7 @@ func _create_map_attribution() -> void:
 	var layer := CanvasLayer.new()
 	layer.name = "MapAttribution"
 	var label := Label.new()
-	label.text = "Map data © OpenStreetMap contributors"
+	label.text = "Map data © OpenStreetMap contributors\\nTerrain: NASA SRTM via AWS Terrain Tiles"
 	label.add_theme_font_size_override("font_size", 12)
 	label.add_theme_color_override("font_color", Color(1, 1, 1, 0.85))
 	label.position = Vector2(12, 12)
