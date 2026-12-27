@@ -10,6 +10,7 @@ var driver: Node3D
 var current_speed := 0.0
 var follow_camera: Camera3D
 var speed_label: Label
+var vehicle_hud: CanvasLayer
 var wheels: Array[MeshInstance3D] = []
 
 func _ready() -> void:
@@ -24,10 +25,22 @@ func _physics_process(delta: float) -> void:
 
 	var throttle := Input.get_action_strength("ui_up") - Input.get_action_strength("ui_down")
 	var steering := Input.get_action_strength("ui_right") - Input.get_action_strength("ui_left")
+	if Input.is_key_pressed(KEY_W):
+		throttle = 1.0
+	elif Input.is_key_pressed(KEY_S):
+		throttle = -1.0
+	if Input.is_key_pressed(KEY_A):
+		steering = -1.0
+	elif Input.is_key_pressed(KEY_D):
+		steering = 1.0
+
 	var mobile_input: Vector2 = driver.get("virtual_move")
-	if absf(mobile_input.y) > 0.12:
+	var mobile_throttle := float(driver.get("virtual_vehicle_throttle"))
+	if absf(mobile_throttle) > 0.05:
+		throttle = mobile_throttle
+	elif absf(mobile_input.y) > 0.12:
 		throttle = -mobile_input.y
-	if absf(mobile_input.x) > 0.12:
+	if absf(mobile_input.x) > 0.08:
 		steering = mobile_input.x
 
 	var target_speed := throttle * (max_forward_speed if throttle >= 0.0 else max_reverse_speed)
@@ -52,13 +65,15 @@ func _physics_process(delta: float) -> void:
 	for wheel in wheels:
 		wheel.rotate_object_local(Vector3.RIGHT, -current_speed * delta / 0.42)
 	if speed_label:
-		speed_label.text = "АВТО  •  %d км/ч\nWASD / джойстик  •  E — выйти" % roundi(absf(current_speed) * 3.6)
+		speed_label.text = "АВТО  •  %d км/ч" % roundi(absf(current_speed) * 3.6)
 
 func enter_vehicle(player: Node3D) -> void:
 	if driver != null:
 		return
 	driver = player
 	current_speed = 0.0
+	if vehicle_hud:
+		vehicle_hud.visible = true
 	player.call("on_vehicle_enter", self)
 	if follow_camera:
 		follow_camera.make_current()
@@ -71,9 +86,17 @@ func exit_vehicle() -> void:
 	exit_position.y = global_position.y + 0.15
 	driver = null
 	current_speed = 0.0
+	if vehicle_hud:
+		vehicle_hud.visible = false
 	old_driver.call("on_vehicle_exit", exit_position)
 	if follow_camera:
 		follow_camera.current = false
+
+func add_camera_look(delta_pixels: Vector2) -> void:
+	if follow_camera == null:
+		return
+	follow_camera.rotation.y = clampf(follow_camera.rotation.y - delta_pixels.x * 0.0025, deg_to_rad(-65), deg_to_rad(65))
+	follow_camera.rotation.x = clampf(follow_camera.rotation.x - delta_pixels.y * 0.0022, deg_to_rad(-32), deg_to_rad(-5))
 
 func _build_vehicle_visuals() -> void:
 	_add_box("Chassis", Vector3(2.0, 0.62, 4.0), Vector3(0, 0.82, 0), Color(0.16, 0.31, 0.38))
@@ -106,13 +129,13 @@ func _build_vehicle_visuals() -> void:
 		add_child(rear_wheel)
 		wheels.append(rear_wheel)
 
-func _add_box(node_name: String, size: Vector3, position: Vector3, color: Color) -> void:
+func _add_box(node_name: String, size: Vector3, local_position: Vector3, color: Color) -> void:
 	var instance := MeshInstance3D.new()
 	instance.name = node_name
 	var mesh := BoxMesh.new()
 	mesh.size = size
 	instance.mesh = mesh
-	instance.position = position
+	instance.position = local_position
 	instance.material_override = _material(color)
 	add_child(instance)
 
@@ -126,17 +149,18 @@ func _build_follow_camera() -> void:
 	add_child(follow_camera)
 
 func _build_vehicle_hud() -> void:
-	var layer := CanvasLayer.new()
-	layer.name = "VehicleHUD"
+	vehicle_hud = CanvasLayer.new()
+	vehicle_hud.name = "VehicleHUD"
+	vehicle_hud.visible = false
 	var panel := PanelContainer.new()
 	panel.position = Vector2(18, 18)
-	panel.custom_minimum_size = Vector2(265, 66)
-	layer.add_child(panel)
+	panel.custom_minimum_size = Vector2(220, 58)
+	vehicle_hud.add_child(panel)
 	speed_label = Label.new()
-	speed_label.text = "АВТО  •  0 км/ч\nWASD / джойстик  •  E — выйти"
-	speed_label.add_theme_font_size_override("font_size", 16)
+	speed_label.text = "АВТО  •  0 км/ч"
+	speed_label.add_theme_font_size_override("font_size", 18)
 	panel.add_child(speed_label)
-	add_child(layer)
+	add_child(vehicle_hud)
 
 func _material(color: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
