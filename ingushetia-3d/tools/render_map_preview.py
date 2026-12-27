@@ -209,6 +209,32 @@ def main():
             f'<polyline points="{coords}" fill="none" stroke="{color}" stroke-width="{width:.1f}" stroke-linecap="round" stroke-linejoin="round"/>'
         )
 
+        # Place each real OSM street name on its longest mapped road segment.
+        road_name = str(road.get("name", "")).strip()
+        if road_name:
+            longest_segment = None
+            longest_length = 0.0
+            for index in range(len(points) - 1):
+                p0 = points[index]
+                p1 = points[index + 1]
+                length = math.hypot(float(p1[0]) - float(p0[0]), float(p1[1]) - float(p0[1]))
+                if length > longest_length:
+                    longest_length = length
+                    longest_segment = (p0, p1)
+            if longest_segment and longest_length >= 35.0:
+                p0x, p0y = transform(float(longest_segment[0][0]), float(longest_segment[0][1]))
+                p1x, p1y = transform(float(longest_segment[1][0]), float(longest_segment[1][1]))
+                label_x = (p0x + p1x) * 0.5
+                label_y = (p0y + p1y) * 0.5 - 4.0
+                angle = math.degrees(math.atan2(p1y - p0y, p1x - p0x))
+                if angle > 90.0:
+                    angle -= 180.0
+                elif angle < -90.0:
+                    angle += 180.0
+                parts.append(
+                    f'<text class="street-label" x="{label_x:.1f}" y="{label_y:.1f}" text-anchor="middle" dominant-baseline="middle" transform="rotate({angle:.1f} {label_x:.1f} {label_y:.1f})">{esc(road_name)}</text>'
+                )
+
     # Mapped barriers only. No synthetic parcel outlines are drawn.
     for barrier in data.get("barriers", []):
         points = barrier.get("points", [])
