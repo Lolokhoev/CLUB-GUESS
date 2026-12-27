@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Download the public SRTM 1-arc-second tile and crop terrain for Novy Redant.
+"""Download the public SRTM tile and crop terrain for Novy Redant.
 Uses Python standard library only. Output: data/novy_redant_dem.json.
 """
 import gzip
@@ -86,7 +86,7 @@ def main():
         "source": "NASA SRTM 1 arc-second, distributed via AWS Terrain Tiles (Skadi)",
         "licence_note": "Public terrain tile distribution; retain source attribution.",
         "tile": TILE_NAME,
-        "sample_spacing_arc_seconds": 1,
+        "sample_spacing_arc_seconds": round(3600 / samples_per_degree, 2),
         "rows": len(rows),
         "columns": len(longitudes),
         "x": [local_x(lon) for lon in longitudes],
