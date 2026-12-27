@@ -47,9 +47,9 @@ jobs:
       - name: Export browser game
         run: |
           VERSION="build-${GITHUB_SHA::8}"
+          cd ingushetia-2d
           WEB_DIR="build/web/${VERSION}"
           mkdir -p "$WEB_DIR"
-          cd ingushetia-2d
           ../Godot_v4.8-stable_linux.x86_64 --headless --path . --export-release "Web" "build/web/${VERSION}/index.html"
           test -s "build/web/${VERSION}/index.html"
           test -s "build/web/${VERSION}/index.wasm"
