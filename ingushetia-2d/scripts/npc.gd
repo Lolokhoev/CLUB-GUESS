@@ -19,6 +19,12 @@ func setup(person_name: String, colour: Color, waypoints: PackedVector2Array) ->
 func _ready() -> void:
 	add_to_group("villagers")
 	z_index = 24
+	var collision := CollisionShape2D.new()
+	var capsule := CapsuleShape2D.new()
+	capsule.radius = 5.0
+	capsule.height = 20.0
+	collision.shape = capsule
+	add_child(collision)
 
 func _physics_process(delta: float) -> void:
 	idle_phase += delta
