@@ -11,7 +11,7 @@ LAT0 = 43.47201
 LON0 = 44.80733
 SOUTH, WEST, NORTH, EAST = 43.4637, 44.7968, 43.4803, 44.8184
 
-QUERY = f"""[out:json][timeout:150];
+QUERY = f"""[out:json][timeout:120];
 (
   way["highway"]({SOUTH},{WEST},{NORTH},{EAST});
   way["building"]({SOUTH},{WEST},{NORTH},{EAST});
@@ -20,8 +20,6 @@ QUERY = f"""[out:json][timeout:150];
   way["barrier"]({SOUTH},{WEST},{NORTH},{EAST});
   way["waterway"]({SOUTH},{WEST},{NORTH},{EAST});
   way["natural"="tree_row"]({SOUTH},{WEST},{NORTH},{EAST});
-  way["landuse"~"residential|farmland|forest|orchard|meadow|grass|cemetery|industrial|commercial"]({SOUTH},{WEST},{NORTH},{EAST});
-  way["natural"~"wood|scrub|grassland|water|wetland"]({SOUTH},{WEST},{NORTH},{EAST});
   node["highway"="street_lamp"]({SOUTH},{WEST},{NORTH},{EAST});
   node["natural"="tree"]({SOUTH},{WEST},{NORTH},{EAST});
   node["power"~"pole|tower"]({SOUTH},{WEST},{NORTH},{EAST});
@@ -29,11 +27,17 @@ QUERY = f"""[out:json][timeout:150];
 );
 out body geom;
 """
+LANDCOVER_QUERY = f"""[out:json][timeout:90];
+(
+  way["landuse"~"residential|farmland|forest|orchard|meadow|grass|cemetery|industrial|commercial"]({SOUTH},{WEST},{NORTH},{EAST});
+  way["natural"~"wood|scrub|grassland|water|wetland"]({SOUTH},{WEST},{NORTH},{EAST});
+);
+out body geom;
+"""
 ENDPOINTS = [
     "https://overpass-api.de/api/interpreter",
     "https://overpass.kumi.systems/api/interpreter",
 ]
-
 
 def local_xy(lat, lon):
     x = (lon - LON0) * 111320.0 * math.cos(math.radians(LAT0))
