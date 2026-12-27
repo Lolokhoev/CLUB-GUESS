@@ -38,8 +38,6 @@ func _physics_process(delta: float) -> void:
 	var mobile_throttle := float(driver.get("virtual_vehicle_throttle"))
 	if absf(mobile_throttle) > 0.05:
 		throttle = mobile_throttle
-	elif absf(mobile_input.y) > 0.12:
-		throttle = -mobile_input.y
 	if absf(mobile_input.x) > 0.08:
 		steering = mobile_input.x
 
