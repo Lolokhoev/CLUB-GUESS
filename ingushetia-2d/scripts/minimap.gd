@@ -103,7 +103,7 @@ func _draw() -> void:
 		draw_circle(transform_point.call(p), 3.2 if full_map else 4.0, Color(0.95, 0.77, 0.44))
 
 	if player:
-		var player_screen := transform_point.call(player_position)
+		var player_screen: Vector2 = transform_point.call(player_position)
 		draw_circle(player_screen, 5.5, Color(0.24, 0.76, 0.92))
 		draw_arc(player_screen, 8.0, 0.0, TAU, 28, Color(0.95, 0.97, 0.91), 1.4, true)
 
