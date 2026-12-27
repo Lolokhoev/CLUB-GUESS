@@ -39,6 +39,7 @@ var interior_mapping := true
 var volumetric_light := true
 var procedural_textures := true
 var facade_greebles := true
+var displacement_mode := true
 var holiday_dressing := true
 var graphics_quality := "Баланс"
 var sound_enabled := true
@@ -134,7 +135,7 @@ func _create_map_renderer() -> void:
 	renderer.z_index = -20
 	add_child(renderer)
 	renderer.call("configure", map_data, player, villagers, vehicles, animals)
-	renderer.call("set_visual_options", winter_mode, blue_hour_mode, interior_mapping, volumetric_light, procedural_textures, facade_greebles, holiday_dressing)
+	renderer.call("set_visual_options", winter_mode, blue_hour_mode, interior_mapping, volumetric_light, procedural_textures, facade_greebles, displacement_mode, holiday_dressing)
 
 func _create_world_collisions() -> void:
 	var buildings_body := StaticBody2D.new()
@@ -752,7 +753,7 @@ func _update_hud() -> void:
 	hud.call("update_clock", time_text, weather)
 	hud.call("update_quest", _quest_text())
 	hud.call("update_money", coins)
-	hud.call("refresh_settings", weather, graphics_quality, sound_enabled, auto_save, time_text, winter_mode, blue_hour_mode, interior_mapping, volumetric_light, procedural_textures, facade_greebles, holiday_dressing)
+	hud.call("refresh_settings", weather, graphics_quality, sound_enabled, auto_save, time_text, winter_mode, blue_hour_mode, interior_mapping, volumetric_light, procedural_textures, facade_greebles, displacement_mode, holiday_dressing)
 
 func _quest_text() -> String:
 	match quest_stage:
@@ -853,6 +854,12 @@ func toggle_holiday_dressing() -> void:
 	_update_world_look()
 	_update_hud()
 
+func toggle_displacement_mode() -> void:
+	play_ui_sound()
+	displacement_mode = not displacement_mode
+	_update_world_look()
+	_update_hud()
+
 func _update_world_look() -> void:
 	var solar := sin((game_hour - 6.0) / 12.0 * PI)
 	var daylight := clampf((solar + 0.05) / 0.55, 0.18, 1.0)
@@ -860,7 +867,7 @@ func _update_world_look() -> void:
 		daylight = minf(daylight, 0.38)
 	if renderer:
 		renderer.call("set_environment", daylight, weather, graphics_quality)
-		renderer.call("set_visual_options", winter_mode, blue_hour_mode, interior_mapping, volumetric_light, procedural_textures, facade_greebles, holiday_dressing)
+		renderer.call("set_visual_options", winter_mode, blue_hour_mode, interior_mapping, volumetric_light, procedural_textures, facade_greebles, displacement_mode, holiday_dressing)
 	if weather == "Дождь":
 		modulate = Color(0.83, 0.88, 0.96)
 	elif weather == "Снег":
@@ -887,6 +894,7 @@ func save_game() -> void:
 	config.set_value("settings", "volumetric_light", volumetric_light)
 	config.set_value("settings", "procedural_textures", procedural_textures)
 	config.set_value("settings", "facade_greebles", facade_greebles)
+	config.set_value("settings", "displacement", displacement_mode)
 	config.set_value("settings", "holiday_dressing", holiday_dressing)
 	var error := config.save("user://novy_redant_2d.cfg")
 	if error == OK:
@@ -922,6 +930,7 @@ func _load_game() -> void:
 	volumetric_light = bool(config.get_value("settings", "volumetric_light", true))
 	procedural_textures = bool(config.get_value("settings", "procedural_textures", true))
 	facade_greebles = bool(config.get_value("settings", "facade_greebles", true))
+	displacement_mode = bool(config.get_value("settings", "displacement", true))
 	holiday_dressing = bool(config.get_value("settings", "holiday_dressing", true))
 
 func toggle_map() -> void:
