@@ -318,8 +318,16 @@ func _landcover_colour(land_type: String, _tags: Dictionary) -> Color:
 	match land_type:
 		"residential":
 			return Color(0.35, 0.35, 0.27)
-		"farmland", "farmyard":
+		"farmland", "farmyard", "allotments":
 			return Color(0.37, 0.39, 0.25)
+		"garages":
+			return Color(0.34, 0.34, 0.29)
+		"garden":
+			return Color(0.25, 0.35, 0.20)
+		"park", "recreation_ground", "village_green":
+			return Color(0.27, 0.37, 0.22)
+		"playground", "pitch":
+			return Color(0.35, 0.40, 0.27)
 		"forest", "wood":
 			return Color(0.16, 0.27, 0.15)
 		"orchard":
