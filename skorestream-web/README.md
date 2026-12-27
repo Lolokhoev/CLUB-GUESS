@@ -2,13 +2,14 @@
 
 Professional 16:9 football broadcast control room for Android Chrome and installable PWA.
 
-## Version 0.4.0
+## Version 0.5.0
 - Landscape 16:9 production monitor and broadcast control room
 - Cinematic SKORE opening and animated transition stingers
 - Top-left scorebug: team emblems, names, score, league and match time
 - Upload home/away crests and organization logo
-- Team lineups and full match officials data
-- Full-screen scenes: matchday, team lineups, referees, halftime and sponsor spot
+- Dual-team pre-match lineup graphic: starting XI, substitutes, coaches, side-by-side
+- Separate team intros and full match officials data
+- Full-screen scenes: dual-team pre-match lineups, individual team intros, referees, halftime and sponsor spot
 - Sponsor/ad library: multiple creatives, full-screen ad break or on-air corner banner
 - Match clock, score controls, match event lower thirds and period selector
 - Recording of composited program canvas with microphone audio
@@ -21,11 +22,12 @@ https://lolokhoev.github.io/CLUB-GUESS/skorestream/
 
 ## How to prepare a match
 1. Open **Команды** and set team names, upload emblems and organization logo.
-2. Enter each team lineup one player per line in the format: `number; player name; position`.
-3. Fill in the referee team.
-4. Open **Графика** and choose the matchday, team intro, officials or halftime scenes.
-5. Add partner creatives under **Реклама**, select the sponsor and play a full-screen break or an on-air banner.
-6. Start the camera and local recording. The scorebug and graphic scenes are composited into the program canvas.
+2. Enter each team's starting XI, substitutes and coach separately. Player format: `number; player name; position`.
+3. Use **Предматчевая заставка · Составы команд** to show both teams side by side.
+4. Fill in the referee team.
+5. Open **Графика** and choose the matchday, team intro, officials or halftime scenes.
+6. Add partner creatives under **Реклама**, select the sponsor and play a full-screen break or an on-air banner.
+7. Start the camera and local recording. The scorebug and graphic scenes are composited into the program canvas.
 
 ## Limitations
 - Browser mode does not send RTMP/SRT to a platform. Native Android media integration is required for a real network live stream.
