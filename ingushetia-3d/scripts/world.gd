@@ -1,6 +1,7 @@
 extends Node3D
 
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player.tscn")
+const MOBILE_CONTROLS_SCRIPT: Script = preload("res://scripts/mobile_controls.gd")
 const OSM_DATA_PATH := "res://data/novy_redant_osm.json"
 const DEM_DATA_PATH := "res://data/novy_redant_dem.json"
 
@@ -28,6 +29,7 @@ func _ready() -> void:
 	player.global_position = safe_spawn_position
 	player.call("set_safe_spawn_position", safe_spawn_position)
 	player.rotation.y = _find_spawn_rotation()
+	_create_mobile_controls(player)
 	_create_map_hud()
 
 	print(
@@ -555,6 +557,19 @@ func _find_spawn_rotation() -> float:
 				nearest_distance = point.length_squared()
 				nearest_direction = segment.normalized()
 	return atan2(-nearest_direction.x, -nearest_direction.y)
+
+func _create_mobile_controls(player: CharacterBody3D) -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "MobileControlsLayer"
+	add_child(layer)
+
+	var controls := Control.new()
+	controls.name = "MobileControls"
+	controls.set_script(MOBILE_CONTROLS_SCRIPT)
+	controls.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	controls.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(controls)
+	controls.set("player_path", controls.get_path_to(player))
 
 func _create_map_hud() -> void:
 	var layer := CanvasLayer.new()
