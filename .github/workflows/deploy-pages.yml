@@ -44,9 +44,10 @@ jobs:
           const fs = require('node:fs');
           const vm = require('node:vm');
           const html = fs.readFileSync('skorestream-web/index.html', 'utf8');
-          const scripts = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/gi)];
-          if (!scripts.length) throw new Error('No inline SKORESTREAM script found');
-          scripts.forEach((match) => new vm.Script(match[1]));
+          const start = html.indexOf('<script>');
+          const end = html.lastIndexOf('</script>');
+          if (start < 0 || end <= start) throw new Error('No inline SKORESTREAM script found');
+          new vm.Script(html.slice(start + 8, end));
           NODE
 
       - name: Build browser game
