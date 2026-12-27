@@ -109,8 +109,7 @@ func _interact() -> void:
 		return
 	if target.is_in_group("mission_npc"):
 		mission_started = true
-		set_hud_text("ЗАДАНИЕ • ДОСТАВКА
-Сядьте в автомобиль и следуйте к золотой отметке.")
+		set_hud_text("ЗАДАНИЕ • ДОСТАВКА\nСядьте в автомобиль и следуйте к золотой отметке.")
 		var world := get_parent()
 		if world and world.has_method("start_delivery_mission"):
 			world.call("start_delivery_mission")
@@ -146,8 +145,7 @@ func on_vehicle_exit(exit_position: Vector3) -> void:
 
 func set_hud_text(message: String) -> void:
 	if hud_label:
-		hud_label.text = "ИНГУШЕТИЯ • ПУТЬ ГОР
-" + message
+		hud_label.text = "ИНГУШЕТИЯ • ПУТЬ ГОР\n" + message
 
 func complete_delivery_mission() -> void:
 	mission_started = false
@@ -191,8 +189,7 @@ func _build_hud() -> void:
 
 	hud_label = Label.new()
 	hud_label.name = "ObjectiveText"
-	hud_label.text = "ИНГУШЕТИЯ • ПУТЬ ГОР
-Найдите жителя рядом. Нажмите E."
+	hud_label.text = "ИНГУШЕТИЯ • ПУТЬ ГОР\nНайдите жителя рядом. Нажмите E."
 	hud_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hud_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	hud_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
