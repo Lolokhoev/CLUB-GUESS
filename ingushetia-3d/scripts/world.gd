@@ -1157,16 +1157,28 @@ func _update_location_detail() -> void:
 
 func _create_barriers() -> void:
 	var barriers: Array = map_data.get("barriers", [])
+	var service_roads: Array = []
+	for road in map_data.get("roads", []):
+		if str(road.get("type", "")) == "service":
+			service_roads.append(road)
+
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var count := 0
+	var gate_count := 0
 
 	for barrier in barriers:
-		var points: Array = barrier.get("points", [])
-		if points.size() < 2:
+		var raw_points: Array = barrier.get("points", [])
+		if raw_points.size() < 2:
 			continue
 		var barrier_type := str(barrier.get("type", "yes"))
 		var tags: Dictionary = barrier.get("tags", {})
+		var points := PackedVector2Array()
+		for value in raw_points:
+			points.append(Vector2(float(value[0]), float(value[1])))
+		if points.size() < 2:
+			continue
+
 		var height_text := str(tags.get("height", "")).to_lower().replace("m", "").strip_edges()
 		var height := clampf(height_text.to_float(), 1.2, 3.2) if height_text.is_valid_float() else 1.8
 		var material_type := str(tags.get("material", ""))
@@ -1176,54 +1188,168 @@ func _create_barriers() -> void:
 		elif material_type in ["concrete", "brick", "stone"]:
 			colour = Color(0.49, 0.47, 0.42)
 
+		# Find service-road endpoints that meet this mapped fence.
+		# Only endpoints within 8m are accepted; no gate is invented elsewhere.
+		var cumulative := PackedFloat32Array()
+		cumulative.append(0.0)
 		for index in range(points.size() - 1):
-			var a2 := Vector2(float(points[index][0]), float(points[index][1]))
-			var b2 := Vector2(float(points[index + 1][0]), float(points[index + 1][1]))
-			var segment := b2 - a2
-			var segment_length := segment.length()
-			if segment_length < 0.2:
-				continue
+			cumulative.append(cumulative[index] + points[index].distance_to(points[index + 1]))
 
-			if barrier_type == "fence":
+		var gate_entries: Array[Dictionary] = []
+		if barrier_type == "fence":
+			for road in service_roads:
+				var road_points: Array = road.get("points", [])
+				if road_points.size() < 2:
+					continue
+				for endpoint_index in [0, road_points.size() - 1]:
+					var road_endpoint := Vector2(
+						float(road_points[endpoint_index][0]),
+						float(road_points[endpoint_index][1])
+					)
+					var projection := _nearest_fence_projection(road_endpoint, points, cumulative)
+					if float(projection.get("distance", INF)) > 8.0:
+						continue
+					var gate_s := float(projection.get("distance_along", 0.0))
+					var duplicate := false
+					for entry in gate_entries:
+						if absf(float(entry["distance_along"]) - gate_s) < 4.0:
+							duplicate = true
+							break
+					if duplicate:
+						continue
+					var approach_index := 0 if endpoint_index == 0 else road_points.size() - 2
+					var approach_a := Vector2(
+						float(road_points[approach_index][0]),
+						float(road_points[approach_index][1])
+					)
+					var approach_b := Vector2(
+						float(road_points[approach_index + 1][0]),
+						float(road_points[approach_index + 1][1])
+					)
+					var approach_direction := (approach_b - approach_a).normalized()
+					gate_entries.append({
+						"distance_along": gate_s,
+						"point": projection["point"],
+						"fence_direction": projection["direction"],
+						"approach_direction": approach_direction
+					})
+
+		if barrier_type == "fence":
+			for index in range(points.size() - 1):
+				var a2 := points[index]
+				var b2 := points[index + 1]
+				var segment := b2 - a2
+				var segment_length := segment.length()
+				if segment_length < 0.2:
+					continue
+				var global_start := float(cumulative[index])
+				var global_end := float(cumulative[index + 1])
+				var cuts: Array[float] = [0.0, segment_length]
+
+				for entry in gate_entries:
+					var centre_s := float(entry["distance_along"])
+					var opening_start := centre_s - 2.0
+					var opening_end := centre_s + 2.0
+					if opening_start > global_start and opening_start < global_end:
+						cuts.append(opening_start - global_start)
+					if opening_end > global_start and opening_end < global_end:
+						cuts.append(opening_end - global_start)
+
+				cuts.sort()
 				var direction := segment.normalized()
 				var yaw := atan2(direction.x, direction.y)
-				var pieces := maxi(1, int(ceil(segment_length / 2.6)))
-				for piece in range(pieces + 1):
-					var t := float(piece) / float(pieces)
-					var point := a2.lerp(b2, t)
-					var ground := _terrain_height_at(point.x, point.y)
+				for cut_index in range(cuts.size() - 1):
+					var from_distance := float(cuts[cut_index])
+					var to_distance := float(cuts[cut_index + 1])
+					if to_distance - from_distance < 0.12:
+						continue
+					var midpoint_s := global_start + (from_distance + to_distance) * 0.5
+					var inside_gate := false
+					for entry in gate_entries:
+						if absf(midpoint_s - float(entry["distance_along"])) < 2.0:
+							inside_gate = true
+							break
+					if inside_gate:
+						continue
+
+					var span_start := a2 + direction * from_distance
+					var span_end := a2 + direction * to_distance
+					var span := span_end - span_start
+					var span_length := span.length()
+					if span_length < 0.12:
+						continue
+					var pieces := maxi(1, int(ceil(span_length / 2.6)))
+					for piece in range(pieces + 1):
+						var t := float(piece) / float(pieces)
+						var point := span_start.lerp(span_end, t)
+						var ground := _terrain_height_at(point.x, point.y)
+						_add_oriented_box(
+							surface,
+							Vector3(point.x, ground + height * 0.5, point.y),
+							Vector3(0.12, height, 0.12),
+							yaw,
+							colour
+						)
+
+					for rail_ratio in [0.42, 0.91]:
+						var start_ground := _terrain_height_at(span_start.x, span_start.y)
+						var end_ground := _terrain_height_at(span_end.x, span_end.y)
+						var centre := Vector3(
+							(span_start.x + span_end.x) * 0.5,
+							(start_ground + end_ground) * 0.5 + height * rail_ratio,
+							(span_start.y + span_end.y) * 0.5
+						)
+						_add_oriented_box(
+							surface,
+							centre,
+							Vector3(0.075, 0.075, span_length + 0.08),
+							yaw,
+							colour.lightened(0.08)
+						)
+
+			for entry in gate_entries:
+				var gate_point: Vector2 = entry["point"]
+				var fence_direction: Vector2 = entry["fence_direction"]
+				var approach_direction: Vector2 = entry["approach_direction"]
+				var gate_yaw := atan2(fence_direction.x, fence_direction.y)
+				var opening_half_width := 2.0
+				for side in [-1.0, 1.0]:
+					var gate_post_point := gate_point + fence_direction * opening_half_width * side
+					var post_ground := _terrain_height_at(gate_post_point.x, gate_post_point.y)
 					_add_oriented_box(
 						surface,
-						Vector3(point.x, ground + height * 0.5, point.y),
-						Vector3(0.12, height, 0.12),
-						yaw,
-						colour
+						Vector3(gate_post_point.x, post_ground + height * 0.5, gate_post_point.y),
+						Vector3(0.28, height, 0.28),
+						gate_yaw,
+						colour.darkened(0.08)
 					)
 
-				# Two metal rails follow the mapped fence line and terrain slope.
-				for rail_ratio in [0.42, 0.91]:
-					var start_ground := _terrain_height_at(a2.x, a2.y)
-					var end_ground := _terrain_height_at(b2.x, b2.y)
-					var centre := Vector3(
-						(a2.x + b2.x) * 0.5,
-						(start_ground + end_ground) * 0.5 + height * rail_ratio,
-						(a2.y + b2.y) * 0.5
-					)
+					# Open gate leaf, folded inward along the service-road approach.
+					var leaf_point := gate_post_point + approach_direction * 0.82
+					var leaf_ground := _terrain_height_at(leaf_point.x, leaf_point.y)
+					var leaf_yaw := atan2(approach_direction.x, approach_direction.y)
 					_add_oriented_box(
 						surface,
-						centre,
-						Vector3(0.075, 0.075, segment_length + 0.08),
-						yaw,
-						colour.lightened(0.08)
+						Vector3(leaf_point.x, leaf_ground + height * 0.42, leaf_point.y),
+						Vector3(0.10, height * 0.82, 1.55),
+						leaf_yaw,
+						colour.lightened(0.10)
 					)
+				gate_count += 1
 
-			elif barrier_type in ["wall", "retaining_wall", "hedge", "railing"]:
-				var thickness := 0.14
-				var wall_height := height if barrier_type != "railing" else minf(height, 1.1)
+		elif barrier_type in ["wall", "retaining_wall", "hedge", "railing"]:
+			for index in range(points.size() - 1):
+				var a2 := points[index]
+				var b2 := points[index + 1]
+				var segment := b2 - a2
+				var segment_length := segment.length()
+				if segment_length < 0.1:
+					continue
 				var direction := segment.normalized()
 				var yaw := atan2(direction.x, direction.y)
 				var start_ground := _terrain_height_at(a2.x, a2.y)
 				var end_ground := _terrain_height_at(b2.x, b2.y)
+				var wall_height := height if barrier_type != "railing" else minf(height, 1.1)
 				var centre := Vector3(
 					(a2.x + b2.x) * 0.5,
 					(start_ground + end_ground) * 0.5 + wall_height * 0.5,
@@ -1233,11 +1359,18 @@ func _create_barriers() -> void:
 				_add_oriented_box(
 					surface,
 					centre,
-					Vector3(thickness, wall_height, segment_length + 0.04),
+					Vector3(0.14, wall_height, segment_length + 0.04),
 					yaw,
 					wall_colour
 				)
-			else:
+		else:
+			for index in range(points.size() - 1):
+				var a2 := points[index]
+				var b2 := points[index + 1]
+				var segment := b2 - a2
+				var segment_length := segment.length()
+				if segment_length < 0.1:
+					continue
 				var direction := segment.normalized()
 				var yaw := atan2(direction.x, direction.y)
 				var start_ground := _terrain_height_at(a2.x, a2.y)
@@ -1268,7 +1401,34 @@ func _create_barriers() -> void:
 		collision.shape = shape
 		body.add_child(collision)
 		add_child(body)
-	print("Mapped yard boundaries rendered: ", count)
+	print("Mapped yard boundaries rendered: ", count, ", inferred service-road gate openings: ", gate_count)
+
+func _nearest_fence_projection(point: Vector2, points: PackedVector2Array, cumulative: PackedFloat32Array) -> Dictionary:
+	var best_distance := INF
+	var best_point := Vector2.ZERO
+	var best_direction := Vector2.RIGHT
+	var best_distance_along := 0.0
+	for index in range(points.size() - 1):
+		var a := points[index]
+		var b := points[index + 1]
+		var segment := b - a
+		var segment_length_squared := segment.length_squared()
+		if segment_length_squared < 0.001:
+			continue
+		var t := clampf((point - a).dot(segment) / segment_length_squared, 0.0, 1.0)
+		var nearest := a + segment * t
+		var distance := point.distance_to(nearest)
+		if distance < best_distance:
+			best_distance = distance
+			best_point = nearest
+			best_direction = segment.normalized()
+			best_distance_along = float(cumulative[index]) + sqrt(segment_length_squared) * t
+	return {
+		"distance": best_distance,
+		"point": best_point,
+		"direction": best_direction,
+		"distance_along": best_distance_along
+	}
 
 func _add_oriented_box(surface: SurfaceTool, centre: Vector3, dimensions: Vector3, yaw: float, colour: Color) -> void:
 	var basis := Basis(Vector3.UP, yaw)
