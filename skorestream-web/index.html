@@ -1,39 +1,140 @@
 <!doctype html>
 <html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#07101e"><meta name="description" content="SKORESTREAM — мобильная студия футбольных трансляций">
+<meta name="theme-color" content="#07101e"><meta name="description" content="SKORESTREAM — профессиональная студия футбольных трансляций">
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="stylesheet" href="./styles.css">
-<title>SKORESTREAM — Broadcast Studio</title>
-</head><body>
-<div class="rotate-guard"><div class="rotate-icon">↻</div><div class="rotate-title">ПОВЕРНИТЕ ТЕЛЕФОН</div><div class="rotate-copy">SKORESTREAM работает в горизонтальном формате 16:9</div></div>
-<div class="intro-screen" id="introScreen"><div class="intro-grid"></div><div class="intro-orbit orbit-a"></div><div class="intro-orbit orbit-b"></div><div class="intro-content">
-<div class="intro-kicker"><span class="live-dot"></span> SPORTS BROADCAST SYSTEM</div><div class="intro-wordmark">SKORE<span>STREAM</span></div><div class="intro-rule"></div><div class="intro-subtitle">EVERY MATCH. ONE BROADCAST.</div><button class="enter-button" id="enterStudio">ОТКРЫТЬ СТУДИЮ <span>↗</span></button><div class="intro-foot">LIVE PRODUCTION SUITE <span>·</span> 16:9 LANDSCAPE</div></div><div class="intro-sweep"></div></div>
-<div class="app-shell" id="appShell">
-<header class="topbar"><div class="brand-lockup"><div class="brand-symbol">S<span>.</span></div><div><div class="brand-name">SKORE<span>STREAM</span></div><div class="brand-caption">BROADCAST CONTROL ROOM</div></div></div>
-<div class="topbar-center"><span class="status-led" id="statusLed"></span><span id="statusText">СТУДИЯ ГОТОВА</span><span class="top-divider"></span><span class="muted-mini">PROGRAM</span><strong id="programName">LIVE</strong></div>
-<div class="topbar-actions"><button class="icon-button" id="introAgain" title="Заставка">✦</button><button class="icon-button" id="fullscreenBtn" title="Полноэкранный режим">⛶</button><button class="icon-button install-button" id="installBtn" title="Установить приложение" hidden>↓</button></div></header>
+<title>SKORESTREAM — League Broadcast Suite</title></head><body>
+<div class="rotate-guard"><div class="rotate-icon">↻</div><b>ПОВЕРНИТЕ ТЕЛЕФОН</b><span>Студия рассчитана на горизонтальный экран 16:9</span></div>
+<div class="intro-screen" id="introScreen">
+ <div class="intro-grid"></div><div class="intro-orbit one"></div><div class="intro-orbit two"></div><div class="intro-sweep"></div>
+ <div class="intro-content"><div class="intro-kicker"><i></i> SPORTS BROADCAST SYSTEM</div><div class="intro-wordmark">SKORE<span>STREAM</span></div>
+ <div class="intro-line"></div><p>EVERY MATCH. ONE BROADCAST.</p><button id="enterStudio" class="enter-button">ОТКРЫТЬ СТУДИЮ <b>↗</b></button><small>LEAGUE BROADCAST SUITE · 16:9</small></div>
+</div>
+<div class="app-shell">
+<header class="topbar">
+ <div class="brand-lockup"><div class="brand-symbol">S<span>.</span></div><div><div class="brand-name">SKORE<span>STREAM</span></div><div class="brand-caption">LEAGUE BROADCAST SUITE</div></div></div>
+ <div class="top-status"><i id="statusLed"></i><span id="statusText">СТУДИЯ ГОТОВА</span><em></em><small>PROGRAM</small><b id="programName">LIVE</b></div>
+ <div class="top-actions"><span class="version-tag">V0.4.0</span><button class="icon-button" id="introAgain" title="Открыть заставку">✦</button><button class="icon-button" id="fullscreenBtn" title="Полный экран">⛶</button><button class="icon-button" id="installBtn" hidden title="Установить">↓</button></div>
+</header>
 <main class="studio-layout">
-<section class="stage-column"><div class="stage-header"><div><span class="eyebrow">01 / PROGRAM OUTPUT</span><h1>ЭФИР <span class="live-chip" id="liveChip">STANDBY</span></h1></div><div class="stage-metrics"><span><i class="metric-dot"></i><b id="sourceResolution">1920×1080</b> <small>OUTPUT</small></span><span><b id="fpsMetric">30</b> <small>FPS TARGET</small></span><span><b>16:9</b> <small>FORMAT</small></span></div></div>
-<div class="program-frame"><canvas id="outputCanvas" width="1920" height="1080"></canvas><video id="cameraVideo" autoplay muted playsinline></video><video id="replayVideo" muted playsinline></video><div class="frame-overlay"><span class="frame-label">PROGRAM</span><span class="frame-time" id="frameClock">00:00:00</span></div><div class="frame-empty" id="frameEmpty"><div class="viewfinder">＋</div><strong>PROGRAM MONITOR</strong><span>Подключите камеру для предпросмотра</span></div></div>
-<div class="stage-toolbar"><div class="toolbar-group"><button class="action-button primary" id="cameraBtn"><span class="button-icon">◉</span> ВКЛЮЧИТЬ КАМЕРУ</button><button class="action-button" id="flipBtn" disabled>⇄ КАМЕРА</button><button class="action-button record-action" id="recordBtn" disabled><span class="record-dot"></span> REC</button></div><div class="toolbar-group"><button class="action-button" id="showIntroBtn">✦ ЗАСТАВКА</button><button class="action-button" id="replayBtn" disabled>↶ REPLAY</button><button class="action-button" id="downloadBtn" disabled>↓ ФАЙЛ</button></div></div>
-<div class="stage-footer"><span id="cameraInfo">Источник: не подключён</span><span id="recordInfo">Запись выключена</span><span class="privacy-note">ЛОКАЛЬНЫЙ МОНИТОР</span></div></section>
+<section class="stage-column">
+ <div class="stage-header"><div><span class="eyebrow">01 / PROGRAM MONITOR</span><h1>ПРОГРАММА <span id="liveChip" class="live-chip">STANDBY</span></h1></div>
+ <div class="stage-metrics"><span><i></i><b id="sourceResolution">1280×720</b><small>OUTPUT</small></span><span><b id="fpsMetric">30</b><small>FPS</small></span><span><b>16:9</b><small>FORMAT</small></span></div></div>
+ <div class="program-frame"><canvas id="outputCanvas" width="1280" height="720"></canvas><video id="cameraVideo" autoplay muted playsinline></video><video id="replayVideo" muted playsinline></video>
+  <div id="frameEmpty" class="frame-empty"><div class="viewfinder">＋</div><b>PROGRAM MONITOR</b><span>Подключите камеру для предпросмотра</span></div><div class="frame-corner">SKORE · PROGRAM OUTPUT</div></div>
+ <div class="stage-toolbar"><div class="toolbar-group"><button id="cameraBtn" class="action-button primary">◉ КАМЕРА</button><button id="flipBtn" class="action-button" disabled>⇄ ПЕРЕВЕРНУТЬ</button><button id="recordBtn" class="action-button record-action" disabled><i></i> REC</button></div>
+  <div class="toolbar-group"><button id="showIntroBtn" class="action-button">✦ ЗАСТАВКА</button><button id="replayBtn" class="action-button" disabled>↶ REPLAY</button><button id="downloadBtn" class="action-button" disabled>↓ ЭКСПОРТ</button></div></div>
+ <div class="stage-footer"><span id="cameraInfo">Источник: не подключён</span><span id="recordInfo">Запись выключена</span><span>PROGRAM OUT · LOCAL</span></div>
+</section>
 <aside class="control-column">
-<section class="control-card match-card"><div class="card-heading"><div><span class="eyebrow">02 / MATCH CONTROL</span><h2>ПУЛЬТ МАТЧА</h2></div><span class="on-air-badge" id="onAirBadge">STANDBY</span></div>
-<label class="league-field"><span>ТУРНИР / ЛИГА</span><input id="leagueName" value="ЗИМНИЙ ЧЕМПИОНАТ ИНГУШЕТИИ" maxlength="42"></label>
-<div class="scoreboard-control"><div class="team-control home-team"><input id="homeName" value="ХАМХИ" maxlength="18" aria-label="Хозяева"><div class="team-side">HOME</div><div class="score-value" id="homeScore">00</div><div class="score-buttons"><button id="homeMinus">−</button><button id="homePlus">+</button></div></div>
-<div class="score-divider"><span>VS</span><i></i></div><div class="team-control away-team"><input id="awayName" value="БАРТ" maxlength="18" aria-label="Гости"><div class="team-side">AWAY</div><div class="score-value" id="awayScore">00</div><div class="score-buttons"><button id="awayMinus">−</button><button id="awayPlus">+</button></div></div></div>
-<div class="match-clock"><div><span class="eyebrow">MATCH TIME</span><div class="clock-digits" id="matchClock">00:00</div></div><div class="clock-actions"><button class="small-action active" id="clockStart">СТАРТ</button><button class="small-action" id="clockReset">СБРОС</button></div></div>
-<div class="period-row"><button class="period-button active" data-period="1">1 ТАЙМ</button><button class="period-button" data-period="2">2 ТАЙМ</button><button class="period-button" data-period="ET">ДОП. ВРЕМЯ</button></div></section>
-<section class="control-card graphics-card"><div class="card-heading"><div><span class="eyebrow">03 / GRAPHICS & EVENTS</span><h2>ГРАФИКА И СОБЫТИЯ</h2></div><button class="text-button" id="graphicsToggle">ГРАФИКА: ON</button></div>
-<div class="event-buttons"><button class="event-button goal" id="goalEvent"><span>⚽</span><b>ГОЛ</b></button><button class="event-button yellow" id="yellowEvent"><span>▰</span><b>ЖЁЛТАЯ</b></button><button class="event-button red" id="redEvent"><span>▰</span><b>КРАСНАЯ</b></button><button class="event-button sub" id="subEvent"><span>⇄</span><b>ЗАМЕНА</b></button></div>
-<div class="lower-third-row"><input id="lowerThirdText" placeholder="Текст нижней плашки" maxlength="60"><button class="small-action" id="lowerThirdBtn">В ЭФИР</button></div>
-<div class="scene-row"><button class="scene-button active" id="liveScene">● LIVE</button><button class="scene-button" id="stingerScene">✦ STINGER</button><button class="scene-button" id="hideGraphics">◌ CLEAN</button></div></section>
-<section class="control-card replay-card"><div class="card-heading"><div><span class="eyebrow">04 / REPLAY DESK</span><h2>ПОВТОРЫ</h2></div><span class="replay-count" id="replayCount">0 MOMENTS</span></div>
-<div class="replay-actions"><button class="action-button compact" id="saveMomentBtn" disabled>＋ СОХРАНИТЬ МОМЕНТ</button><button class="action-button compact" id="playQueueBtn" disabled>▶ ПОДБОРКА</button></div>
-<div class="replay-list" id="replayList"><div class="empty-list">Моменты матча появятся здесь после начала записи.</div></div><div class="hint-line">ПОВТОР ПОСЛЕ ЗАПИСИ · МОМЕНТЫ ТЕКУЩЕЙ СЕССИИ</div></section>
-<section class="control-card settings-card"><div class="card-heading"><div><span class="eyebrow">05 / VIDEO ENGINE</span><h2>НАСТРОЙКИ СЪЁМКИ</h2></div></div>
-<div class="settings-grid"><label>РАЗРЕШЕНИЕ<select id="resolution"><option value="1920x1080">1080p</option><option value="1280x720" selected>720p</option><option value="640x480">480p</option></select></label><label>ЧАСТОТА<select id="fps"><option value="30" selected>30 FPS</option><option value="25">25 FPS</option><option value="60">60 FPS</option></select></label></div>
-<div class="settings-grid"><label>ОРИЕНТАЦИЯ<select disabled><option>LANDSCAPE 16:9</option></select></label><label>СТИЛЬ<select id="skin"><option value="cyan">SKORE CYAN</option><option value="blue">ARENA BLUE</option><option value="red">MATCH RED</option></select></label></div></section>
-<section class="control-card log-card"><div class="card-heading"><div><span class="eyebrow">06 / MATCH LOG</span><h2>ЖУРНАЛ</h2></div><button class="text-button" id="clearLog">ОЧИСТИТЬ</button></div><div class="event-log" id="eventLog"><div class="log-row"><span>--:--</span><p>Студия готова к работе.</p></div></div></section>
-</aside></main><footer class="bottom-bar"><span>SKORESTREAM <b>LIVE PRODUCTION</b></span><span id="footerState">NO CAMERA SOURCE</span><span>BUILT FOR THE TOUCHLINE <i>◆</i></span></footer></div>
+ <nav class="tabs" aria-label="Разделы пульта">
+  <button class="tab active" data-tab="match">МАТЧ</button><button class="tab" data-tab="teams">КОМАНДЫ</button><button class="tab" data-tab="graphics">ГРАФИКА</button><button class="tab" data-tab="ads">РЕКЛАМА</button><button class="tab" data-tab="replay">ПОВТОРЫ</button><button class="tab" data-tab="settings">НАСТРОЙКИ</button>
+ </nav>
+ <div class="tab-content">
+  <section class="tab-panel active" id="tab-match">
+   <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">MATCH CONTROL</span><h2>ПУЛЬТ МАТЧА</h2></div><span id="onAirBadge" class="on-air-badge">STANDBY</span></div>
+    <label class="field-label">ТУРНИР / ЛИГА<input id="leagueName" value="ЗИМНИЙ ЧЕМПИОНАТ ИНГУШЕТИИ" maxlength="48"></label>
+    <div class="score-control">
+     <div class="team-box"><div class="team-side">HOME</div><input id="homeName" value="ХАМХИ" maxlength="20"><div id="homeScore" class="score-number">00</div><div class="score-tools"><button id="homeMinus">−</button><button id="homePlus">+</button></div></div>
+     <div class="score-separator">VS</div>
+     <div class="team-box away"><div class="team-side">AWAY</div><input id="awayName" value="БАРТ" maxlength="20"><div id="awayScore" class="score-number">00</div><div class="score-tools"><button id="awayMinus">−</button><button id="awayPlus">+</button></div></div>
+    </div>
+    <div class="clock-row"><div><small>MATCH CLOCK</small><strong id="matchClock">00:00</strong></div><div class="clock-buttons"><button id="clockStart" class="small-action active">СТАРТ</button><button id="clockReset" class="small-action">СБРОС</button></div></div>
+    <div class="period-row"><button data-period="1" class="period-button active">1 ТАЙМ</button><button data-period="2" class="period-button">2 ТАЙМ</button><button data-period="ET" class="period-button">ДОП. ВРЕМЯ</button></div>
+   </div>
+   <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">LIVE EVENTS</span><h2>СОБЫТИЯ</h2></div><button id="graphicsToggle" class="text-button">ГРАФИКА: ON</button></div>
+    <div class="event-grid"><button id="goalEvent" class="event-button goal">⚽<b>ГОЛ</b></button><button id="yellowEvent" class="event-button yellow">▰<b>ЖЁЛТАЯ</b></button><button id="redEvent" class="event-button red">▰<b>КРАСНАЯ</b></button><button id="subEvent" class="event-button blue">⇄<b>ЗАМЕНА</b></button></div>
+    <div class="lower-third-row"><input id="lowerThirdText" placeholder="Текст эфирной плашки" maxlength="70"><button id="lowerThirdBtn" class="small-action">ПОКАЗАТЬ</button></div>
+   </div>
+  </section>
+
+  <section class="tab-panel" id="tab-teams">
+   <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">TEAM IDENTITY</span><h2>КОМАНДЫ И ЭМБЛЕМЫ</h2></div><span class="micro-tag">LOCAL</span></div>
+    <div class="identity-grid">
+     <div class="identity-box"><div class="identity-head"><b>ХОЗЯЕВА</b><span id="homeLogoStatus">NO LOGO</span></div><div class="logo-preview" id="homeLogoPreview">H</div><input class="file-input" id="homeLogoFile" type="file" accept="image/*"><label for="homeLogoFile" class="upload-button">ЗАГРУЗИТЬ ЭМБЛЕМУ</label></div>
+     <div class="identity-box"><div class="identity-head"><b>ГОСТИ</b><span id="awayLogoStatus">NO LOGO</span></div><div class="logo-preview" id="awayLogoPreview">A</div><input class="file-input" id="awayLogoFile" type="file" accept="image/*"><label for="awayLogoFile" class="upload-button">ЗАГРУЗИТЬ ЭМБЛЕМУ</label></div>
+    </div>
+    <label class="field-label">ОРГАНИЗАЦИЯ / ЛИГА<input id="orgName" value="SKORE SPORTS" maxlength="44"></label>
+    <div class="identity-box org-box"><div class="identity-head"><b>ЭМБЛЕМА ОРГАНИЗАТОРА</b><span id="orgLogoStatus">OPTIONAL</span></div><div class="org-upload"><div id="orgLogoPreview" class="logo-preview small">S</div><div><input class="file-input" id="orgLogoFile" type="file" accept="image/*"><label for="orgLogoFile" class="upload-button">ЗАГРУЗИТЬ ЛОГОТИП</label><p class="helper">PNG/JPG с прозрачным фоном предпочтительнее.</p></div></div></div>
+   </div>
+   <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">LINEUPS</span><h2>СОСТАВЫ КОМАНД</h2></div></div>
+    <label class="field-label">СОСТАВ ХОЗЯЕВ<textarea id="homeSquad" rows="5" placeholder="1; Имя Фамилия; Вратарь&#10;4; Имя Фамилия; Защитник&#10;10; Имя Фамилия; Нападающий"></textarea></label>
+    <label class="field-label">СОСТАВ ГОСТЕЙ<textarea id="awaySquad" rows="5" placeholder="1; Имя Фамилия; Вратарь&#10;7; Имя Фамилия; Полузащитник"></textarea></label>
+    <p class="helper">Одна строка — один игрок. Формат: номер; имя; позиция.</p>
+    <div class="button-row"><button id="showHomeLineup" class="action-button">СОСТАВ ХОЗЯЕВ</button><button id="showAwayLineup" class="action-button">СОСТАВ ГОСТЕЙ</button></div>
+   </div>
+   <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">OFFICIALS</span><h2>СУДЕЙСКАЯ БРИГАДА</h2></div></div>
+    <label class="field-label">ГЛАВНЫЙ СУДЬЯ<input id="refMain" placeholder="Имя Фамилия"></label>
+    <div class="two-fields"><label class="field-label">ПОМОЩНИК 1<input id="refAssistant1" placeholder="Имя Фамилия"></label><label class="field-label">ПОМОЩНИК 2<input id="refAssistant2" placeholder="Имя Фамилия"></label></div>
+    <div class="two-fields"><label class="field-label">4-Й СУДЬЯ<input id="refFourth" placeholder="Имя Фамилия"></label><label class="field-label">ИНСПЕКТОР<input id="refInspector" placeholder="Имя Фамилия"></label></div>
+    <button id="showOfficials" class="action-button full">ПОКАЗАТЬ СУДЕЙСКУЮ БРИГАДУ</button>
+   </div>
+  </section>
+
+  <section class="tab-panel" id="tab-graphics">
+   <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">ON-AIR GRAPHICS</span><h2>ЭФИРНОЕ ОФОРМЛЕНИЕ</h2></div><span class="micro-tag">16:9</span></div>
+    <p class="helper">Табло с эмблемами, названиями команд, счётом и игровым временем закреплено в верхнем левом углу кадра.</p>
+    <label class="toggle-row"><span><b>Эфирное табло</b><small>Команды · счёт · время · турнир</small></span><input id="bugToggle" type="checkbox" checked></label>
+    <label class="toggle-row"><span><b>Эмблема организации</b><small>Логотип в эфирной графике</small></span><input id="orgBugToggle" type="checkbox" checked></label>
+    <label class="toggle-row"><span><b>Название турнира</b><small>В шапке табло</small></span><input id="leagueBugToggle" type="checkbox" checked></label>
+    <label class="field-label">СТИЛЬ ТАБЛО<select id="bugStyle"><option value="skore">SKORE SIGNATURE</option><option value="classic">CLASSIC TV</option><option value="minimal">MINIMAL SCOREBUG</option></select></label>
+   </div>
+   <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">SCENE SELECTOR</span><h2>ЗАСТАВКИ И СЦЕНЫ</h2></div></div>
+    <div class="scene-grid">
+     <button id="scenePregame" class="scene-tile"><i>✦</i><b>МАТЧ-ДЕНЬ</b><small>Открывающая заставка</small></button>
+     <button id="sceneHomeIntro" class="scene-tile"><i>◈</i><b>ВЫХОД ХОЗЯЕВ</b><small>Эмблема и команда</small></button>
+     <button id="sceneAwayIntro" class="scene-tile"><i>◈</i><b>ВЫХОД ГОСТЕЙ</b><small>Эмблема и команда</small></button>
+     <button id="sceneOfficials" class="scene-tile"><i>▤</i><b>СУДЕЙСТВО</b><small>Арбитры матча</small></button>
+     <button id="sceneHalftime" class="scene-tile"><i>Ⅱ</i><b>ПЕРЕРЫВ</b><small>Счёт и таймер</small></button>
+     <button id="sceneAd" class="scene-tile"><i>▣</i><b>РЕКЛАМНАЯ СЦЕНА</b><small>Партнёр трансляции</small></button>
+    </div>
+    <div class="button-row"><button id="sceneLive" class="action-button primary">● ВЕРНУТЬ LIVE</button><button id="sceneClean" class="action-button">ЧИСТЫЙ КАДР</button></div>
+   </div>
+   <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">LOWER THIRDS</span><h2>ИНФОРМАЦИОННЫЕ ПЛАШКИ</h2></div></div>
+    <label class="field-label">ЗАГОЛОВОК<input id="customBannerTitle" placeholder="НАПРИМЕР: АВТОР ГОЛА"></label><label class="field-label">ПОДЗАГОЛОВОК<input id="customBannerSub" placeholder="№ 10 · ИМЯ ФАМИЛИЯ"></label>
+    <button id="customBannerBtn" class="action-button full">ВЫВЕСТИ ПЛАШКУ</button>
+   </div>
+  </section>
+
+  <section class="tab-panel" id="tab-ads">
+   <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">SPONSOR MANAGEMENT</span><h2>РЕКЛАМА И ПАРТНЁРЫ</h2></div><span class="micro-tag">LOCAL ASSETS</span></div>
+    <label class="field-label">НАЗВАНИЕ ПАРТНЁРА<input id="adName" placeholder="Название компании"></label>
+    <label class="field-label">РЕКЛАМНЫЙ ЗАГОЛОВОК<input id="adHeadline" placeholder="Партнёр матча"></label>
+    <label class="field-label">ОПИСАНИЕ / ПРИЗЫВ<input id="adCopy" placeholder="Краткая рекламная строка"></label>
+    <div class="ad-upload-row"><div id="adPreview" class="ad-preview">AD</div><div><input class="file-input" id="adFile" type="file" accept="image/*"><label for="adFile" class="upload-button">ЗАГРУЗИТЬ БАННЕР</label><p class="helper">Широкий баннер 16:9 или логотип партнёра.</p></div></div>
+    <button id="addAd" class="action-button primary full">＋ ДОБАВИТЬ РЕКЛАМУ</button>
+   </div>
+   <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">AD PLAYLIST</span><h2>РЕКЛАМНЫЕ МАТЕРИАЛЫ</h2></div><span id="adCount" class="micro-tag">0 ADS</span></div>
+    <div id="adList" class="ad-list"><div class="empty-note">Добавьте баннер или логотип партнёра.</div></div>
+    <div class="two-fields"><label class="field-label">ДЛИТЕЛЬНОСТЬ<select id="adDuration"><option value="8">8 секунд</option><option value="12" selected>12 секунд</option><option value="20">20 секунд</option></select></label><label class="field-label">ФОРМАТ<select id="adFormat"><option value="full">Полноэкранная заставка</option><option value="banner">Плашка поверх эфира</option></select></label></div>
+    <div class="button-row"><button id="playAd" class="action-button primary" disabled>▶ ВЫВЕСТИ В ЭФИР</button><button id="stopAd" class="action-button">ЗАКРЫТЬ РЕКЛАМУ</button></div>
+   </div>
+  </section>
+
+  <section class="tab-panel" id="tab-replay">
+   <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">REPLAY DESK</span><h2>ПОВТОРЫ И ПОДБОРКИ</h2></div><span id="replayCount" class="micro-tag">0 MOMENTS</span></div>
+    <div class="button-row"><button id="saveMomentBtn" class="action-button" disabled>＋ СОХРАНИТЬ МОМЕНТ</button><button id="playQueueBtn" class="action-button primary" disabled>▶ ПОДБОРКА</button><button id="replayBtnAlt" class="action-button" disabled>↶ ПОСЛЕДНИЙ</button></div>
+    <div id="replayList" class="replay-list"><div class="empty-note">Моменты матча появятся после начала записи.</div></div>
+    <p class="helper">Доступность повтора во время текущей записи зависит от браузера. Надёжнее проверять повтор после остановки записи.</p>
+   </div>
+   <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">RECORDING</span><h2>ЗАПИСЬ ПРОГРАММЫ</h2></div></div><p class="helper">Запись сохраняет изображение с графикой и звуковую дорожку микрофона в формате WebM.</p><button id="downloadBtnAlt" class="action-button full" disabled>↓ СКАЧАТЬ ЗАПИСЬ</button></div>
+  </section>
+
+  <section class="tab-panel" id="tab-settings">
+   <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">VIDEO ENGINE</span><h2>ПАРАМЕТРЫ СЪЁМКИ</h2></div></div>
+    <div class="two-fields"><label class="field-label">РАЗРЕШЕНИЕ<select id="resolution"><option value="1920x1080">1080p</option><option value="1280x720" selected>720p</option><option value="640x360">360p</option></select></label><label class="field-label">ЧАСТОТА<select id="fps"><option value="30">30 FPS</option><option value="25">25 FPS</option><option value="60">60 FPS</option></select></label></div>
+    <label class="field-label">ВИЗУАЛЬНАЯ ТЕМА<select id="skin"><option value="cyan">SKORE CYAN</option><option value="blue">ARENA BLUE</option><option value="red">MATCH RED</option></select></label>
+    <label class="toggle-row"><span><b>Автосохранение настроек</b><small>Команды, составы и логотипы на этом устройстве</small></span><input id="persistToggle" type="checkbox" checked></label>
+   </div>
+   <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">SHOW CONTROL</span><h2>УПРАВЛЕНИЕ ЭФИРОМ</h2></div></div>
+    <button id="showIntroBtnAlt" class="action-button full">✦ ПОВТОРИТЬ ЗАСТАВКУ SKORE</button><button id="resetSession" class="action-button full danger-action">СБРОСИТЬ МАТЧЕВУЮ СЕССИЮ</button>
+    <p class="helper">Сброс очищает счёт, таймер и список моментов. Сохранённые эмблемы и материалы останутся.</p>
+   </div>
+   <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">SYSTEM STATUS</span><h2>СОСТОЯНИЕ СИСТЕМЫ</h2></div></div><div class="system-row"><span>Камера</span><b id="sysCamera">ОЖИДАНИЕ</b></div><div class="system-row"><span>Запись</span><b id="sysRecord">ВЫКЛ.</b></div><div class="system-row"><span>Графика</span><b id="sysGraphics">ВКЛ.</b></div><div class="system-row"><span>Сохранение</span><b id="sysStorage">ЛОКАЛЬНО</b></div></div>
+  </section>
+ </div>
+</aside>
+</main>
+<footer class="bottom-bar"><span>SKORESTREAM <b>LEAGUE BROADCAST SUITE</b></span><span id="footerState">NO CAMERA SOURCE</span><span>PROGRAM OUTPUT <i>◆</i></span></footer>
+</div>
 <script src="./app.js" defer></script></body></html>
