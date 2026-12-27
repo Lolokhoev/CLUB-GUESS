@@ -138,6 +138,7 @@ func _create_terrain() -> bool:
 			_add_terrain_vertex(surface, p10)
 			_add_terrain_vertex(surface, p01)
 			_add_terrain_vertex(surface, p11)
+	surface.index()
 	surface.generate_normals()
 	var terrain_mesh := surface.commit()
 	var terrain_instance := MeshInstance3D.new()
