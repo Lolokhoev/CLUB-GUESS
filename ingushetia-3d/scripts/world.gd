@@ -568,8 +568,8 @@ func _create_mobile_controls(player: CharacterBody3D) -> void:
 	controls.set_script(MOBILE_CONTROLS_SCRIPT)
 	controls.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	controls.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	controls.set("player_path", NodePath("../../Player"))
 	layer.add_child(controls)
-	controls.set("player_path", controls.get_path_to(player))
 
 func _create_map_hud() -> void:
 	var layer := CanvasLayer.new()
