@@ -4,7 +4,7 @@ var display_name := "Житель"
 var coat_colour := Color(0.24, 0.38, 0.42)
 var route: PackedVector2Array = PackedVector2Array()
 var route_index := 0
-var walk_speed := 18.0
+var walk_speed := 0.82
 var pause_timer := 0.0
 var is_talking := false
 var idle_phase := 0.0
@@ -19,10 +19,11 @@ func setup(person_name: String, colour: Color, waypoints: PackedVector2Array) ->
 func _ready() -> void:
 	add_to_group("villagers")
 	z_index = 24
+	visible = false
 	var collision := CollisionShape2D.new()
 	var capsule := CapsuleShape2D.new()
-	capsule.radius = 5.0
-	capsule.height = 20.0
+	capsule.radius = 0.28
+	capsule.height = 0.68
 	collision.shape = capsule
 	add_child(collision)
 
@@ -37,7 +38,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var target := route[route_index]
 	var offset := target - global_position
-	if offset.length() < 7.0:
+	if offset.length() < 0.45:
 		route_index = (route_index + 1) % route.size()
 		pause_timer = 0.8
 		return
