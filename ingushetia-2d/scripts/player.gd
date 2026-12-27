@@ -10,6 +10,8 @@ var facing := Vector2.DOWN
 var driving_vehicle: Node2D
 var animation_clock := 0.0
 var player_name := "Игрок"
+var vehicle_gas_pressed := false
+var vehicle_brake_pressed := false
 
 func _ready() -> void:
 	add_to_group("player")
@@ -28,6 +30,12 @@ func set_virtual_move(value: Vector2) -> void:
 
 func set_sprint(value: bool) -> void:
 	sprint_pressed = value
+
+func set_vehicle_gas(value: bool) -> void:
+	vehicle_gas_pressed = value
+
+func set_vehicle_brake(value: bool) -> void:
+	vehicle_brake_pressed = value
 
 func get_move_intent() -> Vector2:
 	var move := virtual_move
@@ -72,8 +80,8 @@ func _physics_process(delta: float) -> void:
 	var move := get_move_intent()
 
 	if driving_vehicle != null:
-		var gas := Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)
-		var brake := Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)
+		var gas := vehicle_gas_pressed or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)
+		var brake := vehicle_brake_pressed or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)
 		driving_vehicle.call("apply_driver_input", move, gas, brake, delta)
 		global_position = driving_vehicle.global_position
 		return
