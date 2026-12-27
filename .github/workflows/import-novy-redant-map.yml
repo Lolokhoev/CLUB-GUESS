@@ -8,6 +8,7 @@ on:
     paths:
       - "ingushetia-3d/tools/fetch_osm_map.py"
       - "ingushetia-3d/tools/fetch_srtm_dem.py"
+      - "ingushetia-3d/tools/render_map_preview.py"
       - ".github/workflows/import-novy-redant-map.yml"
 
 permissions:
@@ -31,11 +32,14 @@ jobs:
       - name: Download SRTM terrain
         working-directory: ingushetia-3d
         run: python tools/fetch_srtm_dem.py
+      - name: Render top-down village map preview
+        working-directory: ingushetia-3d
+        run: python tools/render_map_preview.py
       - name: Commit imported map and terrain
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add ingushetia-3d/data/novy_redant_osm.json ingushetia-3d/data/novy_redant_dem.json
+          git add ingushetia-3d/data/novy_redant_osm.json ingushetia-3d/data/novy_redant_dem.json ingushetia-3d/data/novy_redant_map_preview.svg
           if git diff --cached --quiet; then
             echo "Map data is already up to date."
           else
