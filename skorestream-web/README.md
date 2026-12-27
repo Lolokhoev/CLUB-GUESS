@@ -11,6 +11,8 @@ Professional 16:9 football broadcast control room for Android Chrome and install
 - Director desk with a separate Preview canvas and Cut / Take to Program
 - Camera and microphone device selection, microphone gain, mute and level meter
 - Match statistics overlays, editable league standings and JSON match report
+- Player spotlight cards with photo, number, position and club crest
+- Full-time result scene with final score
 - Event protocol for goals, cards and substitutions
 - Configurable local recording bitrate and audio routing
 - Separate team intros and full match officials data
