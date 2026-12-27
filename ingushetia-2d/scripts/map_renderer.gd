@@ -636,8 +636,8 @@ func _draw_facade_detail(screen_x: float, top_y: float, foot_y: float, wall_pixe
 	if pattern > 1.15 and pattern < 2.35:
 		var window_top := top_y + wall_pixels * 0.25
 		var window_height := wall_pixels * 0.28
-		var interior_seed := abs(int(wall["id"]) + int(floor(position_along * 2.0)))
-		var lit := interior_mapping and interior_seed % 5 != 0
+		var interior_seed: int = absi(int(wall["id"]) + int(floor(position_along * 2.0)))
+		var lit: bool = interior_mapping and interior_seed % 5 != 0
 		var glass_base := Color(0.11, 0.20, 0.27)
 		if lit:
 			var warm := Color(1.0, 0.69, 0.34) if interior_seed % 3 == 0 else Color(0.91, 0.79, 0.57)
@@ -788,7 +788,7 @@ func _draw_christmas_tree_billboard(x: float, foot_y: float, scale_value: float)
 		var y := top + h * (0.25 + progress * 0.55)
 		var sway := sin(progress * TAU * 2.0) * w * 0.20
 		var bulb_x := x + sway
-		var bulb_colour := [Color(1.0, 0.35, 0.22), Color(1.0, 0.80, 0.36), Color(0.30, 0.72, 1.0), Color(0.42, 1.0, 0.62)][bulb_index % 4]
+		var bulb_colour: Color = [Color(1.0, 0.35, 0.22), Color(1.0, 0.80, 0.36), Color(0.30, 0.72, 1.0), Color(0.42, 1.0, 0.62)][bulb_index % 4]
 		var bulb_size := clampf(scale_value * 0.038, 1.0, 5.0)
 		draw_circle(Vector2(bulb_x, y), bulb_size * 2.2, Color(bulb_colour.r, bulb_colour.g, bulb_colour.b, 0.12))
 		draw_circle(Vector2(bulb_x, y), bulb_size, bulb_colour)
@@ -949,7 +949,7 @@ func _draw_garlands(width: int, camera_position: Vector2, forward: Vector2, righ
 			var t := float(bulb_index + 1) / float(bulbs + 1)
 			var point := Vector2(x_a, y_a).lerp(Vector2(x_b, y_b), t)
 			point.y += sin(t * PI) * absf(x_b - x_a) * 0.045
-			var colour := [Color(1.0, 0.43, 0.25), Color(1.0, 0.82, 0.42), Color(0.35, 0.72, 1.0), Color(0.48, 1.0, 0.62)][bulb_index % 4]
+			var colour: Color = [Color(1.0, 0.43, 0.25), Color(1.0, 0.82, 0.42), Color(0.35, 0.72, 1.0), Color(0.48, 1.0, 0.62)][bulb_index % 4]
 			draw_circle(point, 3.2, Color(colour.r, colour.g, colour.b, 0.16))
 			draw_circle(point, 1.35, colour)
 
