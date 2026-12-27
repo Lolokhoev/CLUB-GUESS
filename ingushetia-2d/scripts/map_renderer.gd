@@ -22,6 +22,17 @@ var camera_pitch := 0.0
 var depth_buffer := PackedFloat32Array()
 var frame_counter := 0
 var flicker := 0.0
+var winter_mode := true
+var blue_hour_mode := true
+var interior_mapping := true
+var volumetric_light := true
+var procedural_textures := true
+var facade_greebles := true
+var holiday_dressing := true
+var building_polygons: Array[PackedVector2Array] = []
+var holiday_billboards: Array[Dictionary] = []
+var holiday_lights: Array[Dictionary] = []
+var holiday_garlands: Array[Dictionary] = []
 
 func configure(data: Dictionary, player_node: Node2D, people: Array, cars: Array, wildlife: Array) -> void:
 	map_data = data
@@ -42,6 +53,17 @@ func set_camera_pitch(value: float) -> void:
 	camera_pitch = clampf(value, -0.22, 0.22)
 	queue_redraw()
 
+func set_visual_options(winter: bool, blue_hour: bool, interiors: bool, volume: bool, procedural: bool, greebles: bool, holiday: bool) -> void:
+	winter_mode = winter
+	blue_hour_mode = blue_hour
+	interior_mapping = interiors
+	volumetric_light = volume
+	procedural_textures = procedural
+	facade_greebles = greebles
+	holiday_dressing = holiday
+	_build_holiday_courtyard()
+	queue_redraw()
+
 func _process(delta: float) -> void:
 	flicker += delta
 	frame_counter += 1
@@ -53,6 +75,7 @@ func _build_geometry() -> void:
 	road_segments.clear()
 	tree_billboards.clear()
 	pole_billboards.clear()
+	building_polygons.clear()
 
 	for building in map_data.get("buildings", []):
 		var raw_points: Array = building.get("points", [])
@@ -65,6 +88,7 @@ func _build_geometry() -> void:
 			points.remove_at(points.size() - 1)
 		if points.size() < 3:
 			continue
+		building_polygons.append(points)
 		var tags: Dictionary = building.get("tags", {})
 		var kind := str(building.get("type", "yes"))
 		var wall_height := _building_height(kind, tags)
@@ -161,7 +185,8 @@ func _build_geometry() -> void:
 		})
 
 	_build_woodland_objects()
-	print("First-person map renderer: walls=", wall_segments.size(), ", road strips=", road_segments.size(), ", mapped poles=", pole_billboards.size())
+	_build_holiday_courtyard()
+	print("First-person map renderer: walls=", wall_segments.size(), ", road strips=", road_segments.size(), ", mapped poles=", pole_billboards.size(), ", winter props=", holiday_billboards.size())
 
 func _build_woodland_objects() -> void:
 	for area in map_data.get("landcover", []):
@@ -193,6 +218,106 @@ func _build_woodland_objects() -> void:
 					tree_billboards.append({"position": candidate, "height": 4.2, "type": "tree"})
 				x += 7.0
 			y += 7.0
+
+func _build_holiday_courtyard() -> void:
+	holiday_billboards.clear()
+	holiday_lights.clear()
+	holiday_garlands.clear()
+	if not winter_mode or not holiday_dressing or player == null:
+		return
+
+	var forward: Vector2 = player.call("get_forward_vector")
+	var right := Vector2.RIGHT.rotated(float(player.call("get_camera_yaw")))
+	var target := player.global_position + forward * 29.0
+	var best_point := Vector2.ZERO
+	var best_score := INF
+
+	# Find a clear yard-sized patch near the mapped street and existing houses.
+	# Decorations are temporary game set dressing; they do not alter real OSM geometry.
+	for forward_distance in range(14, 58, 3):
+		for lateral_distance in range(-24, 25, 3):
+			var candidate := player.global_position + forward * float(forward_distance) + right * float(lateral_distance)
+			if not _is_open_set_dressing_point(candidate):
+				continue
+			var road_distance := _distance_to_mapped_roads(candidate)
+			var building_distance := _distance_to_buildings(candidate)
+			if road_distance < 3.0 or road_distance > 18.0:
+				continue
+			if building_distance < 3.5 or building_distance > 18.0:
+				continue
+			var score := absf(road_distance - 6.0) + absf(building_distance - 8.0) + candidate.distance_to(target) * 0.12
+			if score < best_score:
+				best_score = score
+				best_point = candidate
+
+	if best_score == INF:
+		push_warning("No clear mapped yard found for seasonal decorations.")
+		return
+
+	var tree_position := best_point
+	holiday_billboards.append({"position": tree_position, "kind": "holiday_tree", "height": 6.2})
+	holiday_lights.append({"position": tree_position, "height": 5.8, "colour": Color(1.0, 0.73, 0.36), "radius": 24.0})
+
+	var gift_offsets := [
+		Vector2(-1.5, 1.4), Vector2(1.3, 1.0),
+		Vector2(-0.9, -1.7), Vector2(1.9, -1.2)
+	]
+	var gift_colours := [
+		Color(0.68, 0.13, 0.13), Color(0.13, 0.38, 0.28),
+		Color(0.77, 0.58, 0.23), Color(0.35, 0.27, 0.55)
+	]
+	for index in range(gift_offsets.size()):
+		holiday_billboards.append({
+			"position": tree_position + gift_offsets[index],
+			"kind": "gift",
+			"colour": gift_colours[index],
+			"height": 0.62 if index % 2 == 0 else 0.48
+		})
+
+	var lamp_left := tree_position + Vector2(-5.0, 1.5)
+	var lamp_right := tree_position + Vector2(5.0, 1.5)
+	holiday_billboards.append({"position": lamp_left, "kind": "yard_lamp", "height": 4.1})
+	holiday_billboards.append({"position": lamp_right, "kind": "yard_lamp", "height": 4.1})
+	holiday_lights.append({"position": lamp_left, "height": 3.8, "colour": Color(1.0, 0.76, 0.49), "radius": 18.0})
+	holiday_lights.append({"position": lamp_right, "height": 3.8, "colour": Color(1.0, 0.76, 0.49), "radius": 18.0})
+	holiday_billboards.append({"position": tree_position + Vector2(6.0, 4.8), "kind": "bench", "height": 0.8})
+	holiday_garlands.append({"a": lamp_left, "b": lamp_right, "height": 3.6, "bulbs": 17})
+	holiday_garlands.append({"a": lamp_left, "b": tree_position, "height": 4.8, "bulbs": 9})
+	print("Seasonal courtyard instanced at mapped location: ", tree_position)
+
+func _is_open_set_dressing_point(point: Vector2) -> bool:
+	for polygon in building_polygons:
+		if Geometry2D.is_point_in_polygon(point, polygon):
+			return false
+	for road in road_segments:
+		if _point_segment_distance(point, road["a"], road["b"]) < 2.8:
+			return false
+	for wall in wall_segments:
+		if str(wall["kind"]) == "fence" and _point_segment_distance(point, wall["a"], wall["b"]) < 1.0:
+			return false
+	return true
+
+func _distance_to_mapped_roads(point: Vector2) -> float:
+	var best := INF
+	for road in road_segments:
+		best = minf(best, _point_segment_distance(point, road["a"], road["b"]))
+	return best
+
+func _distance_to_buildings(point: Vector2) -> float:
+	var best := INF
+	for wall in wall_segments:
+		if str(wall["kind"]) != "building":
+			continue
+		best = minf(best, _point_segment_distance(point, wall["a"], wall["b"]))
+	return best
+
+func _point_segment_distance(point: Vector2, a: Vector2, b: Vector2) -> float:
+	var segment := b - a
+	var length_sq := segment.length_squared()
+	if length_sq < 0.0001:
+		return point.distance_to(a)
+	var t := clampf((point - a).dot(segment) / length_sq, 0.0, 1.0)
+	return point.distance_to(a + segment * t)
 
 func _building_height(kind: String, tags: Dictionary) -> float:
 	var height_tag := str(tags.get("height", "")).to_lower().replace("m", "").strip_edges()
@@ -269,11 +394,20 @@ func _draw() -> void:
 	var sky_top := Color(0.18, 0.30, 0.41).lerp(Color(0.018, 0.025, 0.045), 1.0 - daylight)
 	var sky_horizon := Color(0.68, 0.72, 0.66).lerp(Color(0.09, 0.12, 0.18), 1.0 - daylight)
 	var ground_colour := Color(0.29, 0.34, 0.24).lerp(Color(0.07, 0.09, 0.08), 1.0 - daylight)
+	if winter_mode:
+		ground_colour = Color(0.62, 0.68, 0.70).lerp(Color(0.15, 0.19, 0.26), 1.0 - daylight)
+	if blue_hour_mode:
+		sky_top = Color(0.035, 0.075, 0.19).lerp(Color(0.16, 0.25, 0.38), daylight)
+		sky_horizon = Color(0.28, 0.38, 0.55).lerp(Color(0.72, 0.76, 0.79), daylight)
+		ground_colour = ground_colour.lerp(Color(0.24, 0.32, 0.45), 0.24)
 	_draw_sky(width, height, horizon, sky_top, sky_horizon)
 	_draw_ground(width, height, horizon, ground_colour)
 	_draw_road_surfaces(width, height, player_position, forward, right, focal, horizon, camera_height)
 	_draw_distant_landmarks(width, height, player_position, forward, right, focal, horizon, camera_height)
+	if volumetric_light:
+		_draw_volumetric_lights(width, player_position, forward, right, focal, horizon, camera_height)
 	_draw_wall_rays(width, height, player_position, yaw, forward, right, focal, horizon, camera_height)
+	_draw_garlands(width, player_position, forward, right, focal, horizon, camera_height)
 	_draw_world_billboards(width, height, player_position, forward, right, focal, horizon, camera_height)
 	_draw_weather(width, height)
 	_draw_first_person_overlay(width, height, in_vehicle)
@@ -310,6 +444,18 @@ func _draw_ground(width: int, height: int, horizon: float, base_colour: Color) -
 		colour = Color(clampf(colour.r + shade, 0.0, 1.0), clampf(colour.g + shade, 0.0, 1.0), clampf(colour.b + shade * 0.4, 0.0, 1.0))
 		var y := float(start_y) + float(index) * band_height
 		draw_rect(Rect2(0.0, y, float(width), band_height + 1.0), colour)
+	if procedural_textures:
+		for index in range(150):
+			var x := fposmod(float(index * 73 + 19), float(width))
+			var y := float(start_y) + fposmod(float(index * 137 + 41), maxf(float(height - start_y), 1.0))
+			var alpha := 0.06 + fposmod(float(index * 17), 9.0) * 0.009
+			var speckle := Color(0.10, 0.14, 0.17, alpha) if winter_mode else Color(0.08, 0.07, 0.05, alpha)
+			draw_rect(Rect2(x, y, 1.0 + fposmod(float(index), 3.0), 1.0), speckle)
+	if winter_mode:
+		for index in range(36):
+			var x := fposmod(float(index * 97 + 31), float(width))
+			var y := float(start_y) + fposmod(float(index * 59 + 13), maxf(float(height - start_y), 1.0))
+			draw_rect(Rect2(x, y, 2.0 + fposmod(float(index), 3.0), 1.0), Color(0.91, 0.95, 0.98, 0.26))
 
 func _project(point: Vector2, camera_position: Vector2, forward: Vector2, right: Vector2, focal: float, horizon: float, camera_height: float) -> Vector3:
 	var relative := point - camera_position
@@ -369,6 +515,9 @@ func _draw_road_surfaces(width: int, height: int, camera_position: Vector2, forw
 		var fade := clampf(1.0 - depth / 125.0, 0.24, 1.0)
 		var shoulder: Color = item["shoulder"]
 		var road_colour: Color = item["colour"]
+		if winter_mode:
+			shoulder = shoulder.lerp(Color(0.76, 0.81, 0.84), 0.48)
+			road_colour = road_colour.lerp(Color(0.38, 0.43, 0.49), 0.27)
 		draw_colored_polygon(polygon, _shade(shoulder, fade))
 		var inner := PackedVector2Array()
 		var centre := (polygon[0] + polygon[1]) * 0.5
@@ -426,9 +575,20 @@ func _draw_wall_rays(width: int, height: int, camera_position: Vector2, yaw: flo
 			var base_colour: Color = closest_wall["colour"]
 			var shade := clampf(1.0 - corrected_depth / MAX_VIEW_DISTANCE * 0.82, 0.18, 1.0)
 			var wall_colour := _shade(base_colour, shade)
+			var tex_seed := float(int(closest_wall["id"]) % 31)
+			if procedural_textures:
+				var bump := sin(closest_u * float(closest_wall["length"]) * 5.3 + tex_seed) * 0.035
+				bump += sin(closest_u * float(closest_wall["length"]) * 17.0 + tex_seed * 0.7) * 0.015
+				wall_colour = _shade(base_colour, shade * (1.0 + bump))
 			if str(closest_wall["kind"]) == "fence":
 				wall_colour = _shade(base_colour, shade * 0.88)
+			if facade_greebles and str(closest_wall["kind"]) == "building":
+				var detail_seed := fposmod(closest_u * float(closest_wall["length"]) + tex_seed, 17.0)
+				if detail_seed < 0.22:
+					draw_rect(Rect2(screen_x, top_y, RAY_STEP + 0.5, maxf(foot_y - top_y, 1.0)), wall_colour.darkened(0.32))
 			draw_rect(Rect2(screen_x, top_y, RAY_STEP + 0.4, maxf(foot_y - top_y, 1.0)), wall_colour)
+			if winter_mode:
+				draw_rect(Rect2(screen_x, top_y - 1.5, RAY_STEP + 0.5, 2.0), Color(0.88, 0.92, 0.95, 0.86))
 			draw_line(Vector2(screen_x, top_y), Vector2(screen_x + RAY_STEP, top_y), wall_colour.lightened(0.18), 1.0)
 			if str(closest_wall["kind"]) == "building":
 				_draw_facade_detail(screen_x, top_y, foot_y, wall_pixels, closest_wall, closest_u, shade)
@@ -452,14 +612,46 @@ func _draw_facade_detail(screen_x: float, top_y: float, foot_y: float, wall_pixe
 	if pattern > 1.15 and pattern < 2.35:
 		var window_top := top_y + wall_pixels * 0.25
 		var window_height := wall_pixels * 0.28
-		var glass := _shade(Color(0.13, 0.23, 0.27), shade * 0.88)
+		var interior_seed := abs(int(wall["id"]) + int(floor(position_along * 2.0)))
+		var lit := interior_mapping and interior_seed % 5 != 0
+		var glass_base := Color(0.11, 0.20, 0.27)
+		if lit:
+			var warm := Color(1.0, 0.69, 0.34) if interior_seed % 3 == 0 else Color(0.91, 0.79, 0.57)
+			glass_base = warm
+			draw_rect(Rect2(screen_x - 0.5, window_top - 0.5, x_width + 1.0, window_height + 1.0), Color(1.0, 0.72, 0.36, 0.12 * shade))
+		var glass := _shade(glass_base, shade * (0.98 if lit else 0.72))
 		draw_rect(Rect2(screen_x, window_top, x_width, window_height), glass)
+		if interior_mapping and lit:
+			# Fake parallax room: back wall, floor band, furniture silhouette and curtain edges.
+			var room_floor := window_top + window_height * 0.76
+			draw_rect(Rect2(screen_x, window_top + window_height * 0.67, x_width, window_height * 0.12), Color(0.31, 0.20, 0.12, 0.82))
+			if interior_seed % 2 == 0:
+				draw_rect(Rect2(screen_x, window_top + window_height * 0.40, x_width, window_height * 0.25), Color(0.21, 0.16, 0.12, 0.78))
+			draw_rect(Rect2(screen_x, window_top, maxf(x_width * 0.18, 1.0), window_height), Color(0.72, 0.60, 0.43, 0.75))
+			draw_rect(Rect2(screen_x + x_width * 0.82, window_top, maxf(x_width * 0.18, 1.0), window_height), Color(0.72, 0.60, 0.43, 0.75))
+			draw_line(Vector2(screen_x, room_floor), Vector2(screen_x + x_width, room_floor), Color(0.91, 0.78, 0.58, shade), 1.0)
 		draw_line(Vector2(screen_x, window_top), Vector2(screen_x + x_width, window_top), Color(0.83, 0.76, 0.62, shade), 1.0)
 		draw_line(Vector2(screen_x, window_top + window_height), Vector2(screen_x + x_width, window_top + window_height), Color(0.83, 0.76, 0.62, shade), 1.0)
+		if facade_greebles:
+			draw_line(Vector2(screen_x, window_top + window_height * 0.52), Vector2(screen_x + x_width, window_top + window_height * 0.52), Color(0.67, 0.61, 0.52, shade), 1.0)
+			if interior_seed % 4 == 0:
+				var ac_y := window_top + window_height + 2.0
+				draw_rect(Rect2(screen_x - 1.0, ac_y, x_width + 2.0, maxf(3.0, wall_pixels * 0.035)), _shade(Color(0.49, 0.52, 0.51), shade))
+				draw_line(Vector2(screen_x - 1.0, ac_y), Vector2(screen_x + x_width + 1.0, ac_y), Color(0.87, 0.88, 0.84, shade), 1.0)
 	elif pattern > 3.0 and pattern < 3.45:
 		var door_top := top_y + wall_pixels * 0.43
 		var door_height := minf(wall_pixels * 0.56, foot_y - door_top)
 		draw_rect(Rect2(screen_x, door_top, x_width, door_height), _shade(Color(0.25, 0.18, 0.13), shade))
+	if facade_greebles:
+		var detail_phase := fposmod(position_along + float(int(wall["id"]) % 13), 13.0)
+		if detail_phase < 0.22:
+			draw_rect(Rect2(screen_x, top_y + wall_pixels * 0.12, 1.5, wall_pixels * 0.88), _shade(Color(0.23, 0.25, 0.24), shade))
+		elif detail_phase > 7.8 and detail_phase < 8.1 and wall_pixels > 36.0:
+			var balcony_y := top_y + wall_pixels * 0.61
+			draw_rect(Rect2(screen_x, balcony_y, RAY_STEP + 0.5, 3.0), _shade(Color(0.23, 0.26, 0.25), shade))
+			draw_rect(Rect2(screen_x, balcony_y - 8.0, RAY_STEP + 0.5, 1.4), _shade(Color(0.33, 0.36, 0.35), shade))
+	if winter_mode:
+		draw_rect(Rect2(screen_x, foot_y - 1.5, x_width, 1.5), Color(0.82, 0.88, 0.91, 0.36))
 	if wall_pixels > 45.0:
 		var floor_line := top_y + wall_pixels * 0.68
 		draw_line(Vector2(screen_x, floor_line), Vector2(screen_x + x_width, floor_line), _shade(Color(0.33, 0.30, 0.25), shade), 1.0)
@@ -491,6 +683,14 @@ func _draw_world_billboards(width: int, height: int, camera_position: Vector2, f
 				"kind": "poi",
 				"name": str(poi.get("name", ""))
 			})
+	for prop in holiday_billboards:
+		billboards.append({
+			"node": null,
+			"position": prop["position"],
+			"kind": str(prop["kind"]),
+			"height": float(prop.get("height", 1.0)),
+			"colour": prop.get("colour", Color.WHITE)
+		})
 
 	var draw_queue: Array[Dictionary] = []
 	for item in billboards:
@@ -535,6 +735,71 @@ func _draw_world_billboards(width: int, height: int, camera_position: Vector2, f
 				_draw_pole_billboard(x, foot_y, scale_value)
 			"poi":
 				_draw_poi_billboard(x, foot_y, scale_value, str(source.get("name", "")))
+			"holiday_tree":
+				_draw_christmas_tree_billboard(x, foot_y, scale_value)
+			"gift":
+				_draw_gift_billboard(x, foot_y, scale_value, source.get("colour", Color(0.68, 0.13, 0.13)))
+			"yard_lamp":
+				_draw_yard_lamp_billboard(x, foot_y, scale_value)
+			"bench":
+				_draw_bench_billboard(x, foot_y, scale_value)
+
+func _draw_christmas_tree_billboard(x: float, foot_y: float, scale_value: float) -> void:
+	var h := clampf(6.2 * scale_value, 5.0, 270.0)
+	var w := h * 0.56
+	var top := foot_y - h
+	draw_rect(Rect2(x - w * 0.06, foot_y - h * 0.18, w * 0.12, h * 0.19), Color(0.28, 0.18, 0.11))
+	var tiers := 4
+	for tier in range(tiers):
+		var y0 := top + h * (0.12 + float(tier) * 0.20)
+		var y1 := top + h * (0.47 + float(tier) * 0.16)
+		var half := w * (0.17 + float(tier) * 0.12)
+		var foliage := Color(0.08, 0.30, 0.18).lightened(float(tier) * 0.035)
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(x, y0), Vector2(x - half, y1), Vector2(x + half, y1)
+		]), foliage)
+		draw_line(Vector2(x - half * 0.78, y1 - h * 0.035), Vector2(x + half * 0.78, y1 - h * 0.035), Color(0.82, 0.91, 0.91, 0.88), maxf(1.0, scale_value * 0.018))
+	for bulb_index in range(15):
+		var progress := float(bulb_index) / 14.0
+		var y := top + h * (0.25 + progress * 0.55)
+		var sway := sin(progress * TAU * 2.0) * w * 0.20
+		var bulb_x := x + sway
+		var bulb_colour := [Color(1.0, 0.35, 0.22), Color(1.0, 0.80, 0.36), Color(0.30, 0.72, 1.0), Color(0.42, 1.0, 0.62)][bulb_index % 4]
+		var bulb_size := clampf(scale_value * 0.038, 1.0, 5.0)
+		draw_circle(Vector2(bulb_x, y), bulb_size * 2.2, Color(bulb_colour.r, bulb_colour.g, bulb_colour.b, 0.12))
+		draw_circle(Vector2(bulb_x, y), bulb_size, bulb_colour)
+	var star := PackedVector2Array()
+	for point_index in range(10):
+		var radius := h * (0.045 if point_index % 2 == 0 else 0.020)
+		var angle := -PI * 0.5 + float(point_index) * PI / 5.0
+		star.append(Vector2(x, top + h * 0.045) + Vector2(cos(angle), sin(angle)) * radius)
+	draw_colored_polygon(star, Color(1.0, 0.79, 0.33))
+	draw_circle(Vector2(x, top + h * 0.045), h * 0.045, Color(1.0, 0.79, 0.33, 0.12))
+
+func _draw_gift_billboard(x: float, foot_y: float, scale_value: float, colour: Color) -> void:
+	var size := clampf(0.62 * scale_value, 3.0, 34.0)
+	var top := foot_y - size
+	draw_rect(Rect2(x - size * 0.50, top + size * 0.16, size, size * 0.78), colour)
+	draw_rect(Rect2(x - size * 0.07, top + size * 0.16, size * 0.14, size * 0.78), Color(0.95, 0.81, 0.49))
+	draw_rect(Rect2(x - size * 0.50, top + size * 0.42, size, size * 0.13), Color(0.95, 0.81, 0.49))
+	draw_line(Vector2(x - size * 0.18, top + size * 0.16), Vector2(x, top - size * 0.05), Color(0.98, 0.87, 0.61), maxf(1.0, size * 0.055))
+	draw_line(Vector2(x, top - size * 0.05), Vector2(x + size * 0.18, top + size * 0.16), Color(0.98, 0.87, 0.61), maxf(1.0, size * 0.055))
+
+func _draw_yard_lamp_billboard(x: float, foot_y: float, scale_value: float) -> void:
+	var h := clampf(4.1 * scale_value, 4.0, 170.0)
+	var top := foot_y - h
+	draw_rect(Rect2(x - 1.3, top + h * 0.12, 2.6, h * 0.88), Color(0.13, 0.16, 0.19))
+	draw_rect(Rect2(x - h * 0.10, top, h * 0.20, maxf(3.0, h * 0.07)), Color(0.14, 0.16, 0.18))
+	draw_rect(Rect2(x - h * 0.075, top + h * 0.02, h * 0.15, h * 0.08), Color(1.0, 0.76, 0.43))
+	draw_circle(Vector2(x, top + h * 0.06), maxf(2.0, h * 0.08), Color(1.0, 0.72, 0.36, 0.14))
+
+func _draw_bench_billboard(x: float, foot_y: float, scale_value: float) -> void:
+	var w := clampf(1.4 * scale_value, 4.0, 54.0)
+	var h := clampf(0.78 * scale_value, 3.0, 27.0)
+	draw_rect(Rect2(x - w * 0.5, foot_y - h, w, h * 0.34), Color(0.34, 0.22, 0.14))
+	draw_rect(Rect2(x - w * 0.5, foot_y - h * 0.56, w, h * 0.16), Color(0.26, 0.19, 0.13))
+	draw_rect(Rect2(x - w * 0.37, foot_y - h * 0.42, w * 0.12, h * 0.44), Color(0.15, 0.17, 0.17))
+	draw_rect(Rect2(x + w * 0.25, foot_y - h * 0.42, w * 0.12, h * 0.44), Color(0.15, 0.17, 0.17))
 
 func _draw_person_billboard(x: float, foot_y: float, scale_value: float, node: Node) -> void:
 	var coat: Color = node.get("coat_colour")
@@ -602,6 +867,68 @@ func _draw_poi_billboard(x: float, foot_y: float, scale_value: float, label: Str
 	if not label.is_empty() and scale_value > 18.0:
 		draw_string(ThemeDB.fallback_font, Vector2(x, foot_y - h * 1.08), label, HORIZONTAL_ALIGNMENT_CENTER, 100.0, 9, Color(0.96, 0.92, 0.80))
 
+func _draw_volumetric_lights(width: int, camera_position: Vector2, forward: Vector2, right: Vector2, focal: float, horizon: float, camera_height: float) -> void:
+	if not blue_hour_mode and daylight > 0.5:
+		return
+	for light in holiday_lights:
+		var position: Vector2 = light["position"]
+		var relative := position - camera_position
+		var depth := relative.dot(forward)
+		if depth < 1.5 or depth > MAX_VIEW_DISTANCE * 0.72:
+			continue
+		var lateral := relative.dot(right)
+		var x := float(width) * 0.5 + lateral * focal / depth
+		if x < -50.0 or x > float(width) + 50.0:
+			continue
+		var foot_y := horizon + camera_height * focal / depth
+		var top_y := foot_y - float(light["height"]) * focal / depth
+		var colour: Color = light["colour"]
+		var beam_width := clampf(float(light.get("radius", 20.0)) * focal / depth, 4.0, 95.0)
+		# Layered translucent cones approximate volumetric scattering in this 2D renderer.
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(x - 2.0, top_y),
+			Vector2(x + 2.0, top_y),
+			Vector2(x + beam_width, foot_y + 18.0),
+			Vector2(x - beam_width, foot_y + 18.0)
+		]), Color(colour.r, colour.g, colour.b, 0.035))
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(x - 1.0, top_y),
+			Vector2(x + 1.0, top_y),
+			Vector2(x + beam_width * 0.42, foot_y + 10.0),
+			Vector2(x - beam_width * 0.42, foot_y + 10.0)
+		]), Color(colour.r, colour.g, colour.b, 0.045))
+		var glow := clampf(6.0 * focal / depth, 2.0, 24.0)
+		draw_circle(Vector2(x, top_y), glow * 2.4, Color(colour.r, colour.g, colour.b, 0.055))
+		draw_circle(Vector2(x, top_y), glow * 0.70, Color(colour.r, colour.g, colour.b, 0.78))
+
+func _draw_garlands(width: int, camera_position: Vector2, forward: Vector2, right: Vector2, focal: float, horizon: float, camera_height: float) -> void:
+	for garland in holiday_garlands:
+		var a: Vector2 = garland["a"]
+		var b: Vector2 = garland["b"]
+		var relative_a := a - camera_position
+		var relative_b := b - camera_position
+		var depth_a := relative_a.dot(forward)
+		var depth_b := relative_b.dot(forward)
+		if depth_a < 1.5 or depth_b < 1.5 or depth_a > MAX_VIEW_DISTANCE or depth_b > MAX_VIEW_DISTANCE:
+			continue
+		var x_a := float(width) * 0.5 + relative_a.dot(right) * focal / depth_a
+		var x_b := float(width) * 0.5 + relative_b.dot(right) * focal / depth_b
+		var y_a := horizon + camera_height * focal / depth_a - float(garland["height"]) * focal / depth_a
+		var y_b := horizon + camera_height * focal / depth_b - float(garland["height"]) * focal / depth_b
+		if maxf(x_a, x_b) < -30.0 or minf(x_a, x_b) > float(width) + 30.0:
+			continue
+		var mid := Vector2((x_a + x_b) * 0.5, (y_a + y_b) * 0.5 + absf(x_b - x_a) * 0.045)
+		draw_line(Vector2(x_a, y_a), mid, Color(0.10, 0.12, 0.12), 1.4)
+		draw_line(mid, Vector2(x_b, y_b), Color(0.10, 0.12, 0.12), 1.4)
+		var bulbs := int(garland.get("bulbs", 12))
+		for bulb_index in range(bulbs):
+			var t := float(bulb_index + 1) / float(bulbs + 1)
+			var point := Vector2(x_a, y_a).lerp(Vector2(x_b, y_b), t)
+			point.y += sin(t * PI) * absf(x_b - x_a) * 0.045
+			var colour := [Color(1.0, 0.43, 0.25), Color(1.0, 0.82, 0.42), Color(0.35, 0.72, 1.0), Color(0.48, 1.0, 0.62)][bulb_index % 4]
+			draw_circle(point, 3.2, Color(colour.r, colour.g, colour.b, 0.16))
+			draw_circle(point, 1.35, colour)
+
 func _draw_distant_landmarks(width: int, height: int, camera_position: Vector2, forward: Vector2, right: Vector2, focal: float, horizon: float, camera_height: float) -> void:
 	var mountain_line := PackedVector2Array()
 	for index in range(13):
@@ -624,6 +951,15 @@ func _draw_weather(width: int, height: int) -> void:
 			var x := fposmod(float(index * 83 + int(flicker * 170.0)), float(width))
 			var y := fposmod(float(index * 131 + int(flicker * 320.0)), float(height))
 			draw_line(Vector2(x, y), Vector2(x - 4.0, y + 11.0), Color(0.68, 0.78, 0.83, 0.50), 1.0)
+	elif winter_mode and weather == "Снег":
+		var flakes := 96 if graphics_quality == "Высокое" else 48
+		for index in range(flakes):
+			var drift := flicker * (9.0 + float(index % 7) * 2.2)
+			var x := fposmod(float(index * 79 + 23) + drift, float(width))
+			var y := fposmod(float(index * 137 + 11) + flicker * (17.0 + float(index % 5) * 4.0), float(height))
+			var size := 1.0 + fposmod(float(index * 3), 2.6)
+			var alpha := 0.32 + fposmod(float(index * 7), 5.0) * 0.08
+			draw_circle(Vector2(x, y), size, Color(0.91, 0.95, 1.0, alpha))
 
 func _draw_first_person_overlay(width: int, height: int, in_vehicle: bool) -> void:
 	var centre := Vector2(float(width) * 0.5, float(height) * 0.5)
