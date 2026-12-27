@@ -48,6 +48,9 @@ func _process(delta: float) -> void:
 	if player == null:
 		return
 	var player_position: Vector3 = player.global_position
+	var active_vehicle: Variant = player.get("current_vehicle")
+	if active_vehicle is Node3D:
+		player_position = active_vehicle.global_position
 	for key in sector_nodes:
 		var sector: Node3D = sector_nodes[key]
 		var sector_center: Vector2 = sector.get_meta("center")
@@ -367,9 +370,9 @@ func _create_yard_details(parent: Node3D, centre: Vector2, width: float, depth: 
 	if building_index % 9 == 0:
 		_create_yard_fence(parent, centre, width, depth, ground_y)
 
-func _create_tree(parent: Node3D, position: Vector3, scale_factor: float) -> void:
+func _create_tree(parent: Node3D, tree_position: Vector3, scale_factor: float) -> void:
 	var tree := Node3D.new()
-	tree.position = position
+	tree.position = tree_position
 	tree.scale = Vector3.ONE * scale_factor
 	var trunk := MeshInstance3D.new()
 	var trunk_mesh := CylinderMesh.new()
@@ -405,9 +408,6 @@ func _create_yard_fence(parent: Node3D, centre: Vector2, width: float, depth: fl
 	var half_w := clampf(width * 0.5 + 4.0, 6.0, 16.0)
 	var half_d := clampf(depth * 0.5 + 4.0, 6.0, 16.0)
 	var fence_color := _material(Color(0.43, 0.39, 0.31))
-	var post_mesh := BoxMesh.new()
-	post_mesh.size = Vector3(0.16, 1.0, 0.16)
-	var rail_mesh := BoxMesh.new()
 	# Rear and side rails; a gap on the road-facing side acts as a simple gate.
 	_add_fence_piece(parent, Vector3(centre.x, ground_y + 0.5, centre.y - half_d), Vector3(half_w * 2.0, 0.12, 0.12), fence_color)
 	_add_fence_piece(parent, Vector3(centre.x - half_w, ground_y + 0.5, centre.y), Vector3(0.12, 1.0, half_d * 2.0), fence_color)
@@ -418,12 +418,12 @@ func _create_yard_fence(parent: Node3D, centre: Vector2, width: float, depth: fl
 		for z_sign in [-1.0, 1.0]:
 			_add_fence_piece(parent, Vector3(centre.x + x_sign * half_w, ground_y + 0.5, centre.y + z_sign * half_d), Vector3(0.18, 1.0, 0.18), fence_color)
 
-func _add_fence_piece(parent: Node3D, position: Vector3, size: Vector3, material: StandardMaterial3D) -> void:
+func _add_fence_piece(parent: Node3D, piece_position: Vector3, size: Vector3, material: StandardMaterial3D) -> void:
 	var piece := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
 	mesh.size = size
 	piece.mesh = mesh
-	piece.position = position
+	piece.position = piece_position
 	piece.material_override = material
 	parent.add_child(piece)
 
@@ -611,12 +611,16 @@ func _create_mission_npc(spawn_position: Vector3) -> void:
 	add_child(npc)
 
 func _create_mobile_controls(_player: Node) -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "MobileControlsLayer"
+	add_child(layer)
 	var ui := Control.new()
+	ui.name = "MobileControls"
 	ui.set_script(load("res://scripts/mobile_controls.gd"))
-	ui.set("player_path", NodePath("../Player"))
+	ui.set("player_path", NodePath("../../Player"))
 	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(ui)
+	layer.add_child(ui)
 
 func _create_map_attribution() -> void:
 	var layer := CanvasLayer.new()
