@@ -144,7 +144,7 @@ function render(){
  }else{
    const source=activeScene==='replay'?replaySource:cam;
    if(source.readyState>=2){ctx.drawImage(source,0,0,w,h)}else{ctx.fillStyle='#020812';ctx.fillRect(0,0,w,h)}
-   drawScoreboard(w,h);
+   if(activeScene==='live')drawScoreboard(w,h);
    if(activeScene==='replay'){
      ctx.fillStyle='#e94555';ctx.fillRect(w*.035,h*.045,w*.19,h*.085);
      ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='900 '+Math.round(w*.026)+'px system-ui';ctx.fillText('REPLAY',w*.13,h*.087);
