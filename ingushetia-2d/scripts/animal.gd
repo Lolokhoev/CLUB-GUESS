@@ -3,10 +3,10 @@ extends CharacterBody2D
 var animal_type := "dog"
 var animal_colour := Color(0.55, 0.48, 0.38)
 var home_position := Vector2.ZERO
-var wander_radius := 92.0
+var wander_radius := 9.0
 var target_position := Vector2.ZERO
 var decision_timer := 0.0
-var movement_speed := 13.0
+var movement_speed := 0.52
 var phase := 0.0
 
 func setup(kind: String, colour: Color, home: Vector2, radius: float = 92.0) -> void:
@@ -20,6 +20,7 @@ func setup(kind: String, colour: Color, home: Vector2, radius: float = 92.0) -> 
 func _ready() -> void:
 	add_to_group("animals")
 	z_index = 22
+	visible = false
 
 func _physics_process(delta: float) -> void:
 	phase += delta
@@ -29,7 +30,7 @@ func _physics_process(delta: float) -> void:
 		if randf() < 0.68:
 			target_position = home_position + Vector2(randf_range(-wander_radius, wander_radius), randf_range(-wander_radius, wander_radius))
 	var offset := target_position - global_position
-	if offset.length() > 4.0:
+	if offset.length() > 0.25:
 		velocity = offset.normalized() * movement_speed
 	else:
 		velocity = velocity.move_toward(Vector2.ZERO, movement_speed * delta * 2.0)
