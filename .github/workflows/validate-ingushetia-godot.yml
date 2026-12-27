@@ -1,0 +1,31 @@
+name: Validate Ingushetia Godot project
+
+on:
+  push:
+    branches:
+      - feature/ingushetia-3d-prototype
+    paths:
+      - "ingushetia-3d/**"
+      - ".github/workflows/validate-ingushetia-godot.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  headless-import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: feature/ingushetia-3d-prototype
+      - name: Download Godot 4.3
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          unzip -q Godot_v4.3-stable_linux.x86_64.zip
+          chmod +x Godot_v4.3-stable_linux.x86_64
+      - name: Import project in headless mode
+        run: ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path ingushetia-3d --quit
+      - name: Run project headlessly
+        run: timeout 20s ./Godot_v4.3-stable_linux.x86_64 --headless --path ingushetia-3d --quit-after 3
