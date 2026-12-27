@@ -36,6 +36,7 @@ var quest_stage := 0
 var dialogue_open := false
 var auto_save_timer := 0.0
 var location_refresh_timer := 0.0
+var world_look_timer := 0.0
 var vehicle_gas := false
 var vehicle_brake := false
 var session_clock := 0.0
@@ -81,12 +82,15 @@ func _process(delta: float) -> void:
 	game_hour = fposmod(game_hour + delta * (24.0 / 1440.0), 24.0)
 	auto_save_timer += delta
 	location_refresh_timer += delta
+	world_look_timer += delta
 	if location_refresh_timer >= 1.0:
 		location_refresh_timer = 0.0
 		_update_location()
 		_check_quest_progress()
 		_update_hud()
-	_update_world_look()
+	if world_look_timer >= 1.0:
+		world_look_timer = 0.0
+		_update_world_look()
 	if auto_save and auto_save_timer >= 45.0:
 		auto_save_timer = 0.0
 		save_game()
