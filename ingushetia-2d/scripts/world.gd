@@ -510,7 +510,7 @@ func press_action() -> void:
 		if distance >= 0.0 and distance < vehicle_distance:
 			vehicle_distance = distance
 			nearest_vehicle = car
-	if nearest_npc != null and npc_distance <= vehicle_distance + 10.0:
+	if nearest_npc != null and (nearest_vehicle == null or npc_distance <= vehicle_distance):
 		nearest_npc.call("start_talking")
 		dialogue_open = true
 		var name := str(nearest_npc.get("display_name"))
@@ -537,7 +537,21 @@ func press_action() -> void:
 		hud.call("show_dialogue", animal_title + "\nЖивотное подошло близко. Ты можешь спокойно осмотреть его.")
 		dialogue_open = true
 		return
-	var nearest_poi := _nearest_poi(player_position)
+	var nearest_poi: Dictionary = {}
+	var nearest_poi_depth := 6.0
+	for poi in map_data.get("pois", []):
+		var poi_point: Array = poi.get("point", [])
+		if poi_point.size() < 2:
+			continue
+		var candidate_point := Vector2(float(poi_point[0]), float(poi_point[1]))
+		var poi_distance := _front_interaction_distance(candidate_point, 6.0, 2.0)
+		if poi_distance >= 0.0 and poi_distance < nearest_poi_depth:
+			nearest_poi_depth = poi_distance
+			nearest_poi = {
+				"name": str(poi.get("name", "")) if not str(poi.get("name", "")).is_empty() else _poi_default_name(str(poi.get("type", ""))),
+				"distance": poi_distance,
+				"type": str(poi.get("type", ""))
+			}
 	if not nearest_poi.is_empty():
 		var label := str(nearest_poi.get("name", "Ориентир"))
 		hud.call("show_dialogue", label + "\nОбъект отмечен на реальной карте Нового Реданта.")
