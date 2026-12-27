@@ -627,9 +627,9 @@ func _create_map_attribution() -> void:
 	layer.name = "MapAttribution"
 	var label := Label.new()
 	label.text = "Map data © OpenStreetMap contributors\\nTerrain: NASA SRTM via AWS Terrain Tiles"
-	label.add_theme_font_size_override("font_size", 12)
+	label.add_theme_font_size_override("font_size", 10)
 	label.add_theme_color_override("font_color", Color(1, 1, 1, 0.85))
-	label.position = Vector2(12, 12)
+	label.position = Vector2(18, 110)
 	label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
 	label.add_theme_constant_override("shadow_offset_x", 1)
 	label.add_theme_constant_override("shadow_offset_y", 1)
