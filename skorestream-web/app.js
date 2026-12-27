@@ -1,7 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const canvas=$('outputCanvas'),ctx=canvas.getContext('2d',{alpha:false}),cameraVideo=$('cameraVideo'),replayVideo=$('replayVideo');
-const W=1920,H=1080;
+let W=1280,H=720;
 let stream=null,facing='environment',recorder=null,recordChunks=[],recordStartedAt=0,lastRecording=null;
 let scene='live',stinger=null,scoreHome=0,scoreAway=0,clockSeconds=0,clockRunning=false,clockAnchor=0,clockFrame=0;
 let eventBanner=null,scorePulse={home:0,away:0},moments=[],queueIndex=0,queuePlaying=false,replayObjectUrl=null,replayStopAt=0,lastDraw=0;
@@ -49,7 +49,16 @@ function adjustScore(side,delta){if(side==='home'){scoreHome=Math.max(0,Math.min
 function showEvent(title,subtitle,color){eventBanner={title,subtitle,at:performance.now(),color:color||getAccent()}}
 function updateMomentList(){const list=$('replayList');list.replaceChildren();$('replayCount').textContent=moments.length+' MOMENTS';$('saveMomentBtn').disabled=!(recorder&&recorder.state==='recording');$('playQueueBtn').disabled=!moments.length;if(!moments.length){const empty=document.createElement('div');empty.className='empty-list';empty.textContent='Моменты матча появятся здесь после начала записи.';list.append(empty);return}moments.slice().reverse().forEach(m=>{const row=document.createElement('div');row.className='moment-row';const play=document.createElement('button');play.textContent='▶';play.title='Показать повтор';play.onclick=()=>playMoment(m);const label=document.createElement('span');label.textContent=m.label;const time=document.createElement('small');time.textContent=m.clock;row.append(play,label,time);list.append(row)})}
 function availableRecording(){return !!(lastRecording||recordChunks.length)}
-async function startCamera(){const [width,height]=$('resolution').value.split('x').map(Number);stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:width},height:{ideal:height},frameRate:{ideal:Number($('fps').value)}},audio:{echoCancellation:true,noiseSuppression:true}});cameraVideo.srcObject=stream;await cameraVideo.play();$('frameEmpty').style.display='none';$('cameraBtn').textContent='ВЫКЛЮЧИТЬ КАМЕРУ';$('flipBtn').disabled=false;$('recordBtn').disabled=false;$('cameraInfo').textContent='Источник: '+cameraVideo.videoWidth+'×'+cameraVideo.videoHeight;$('sourceResolution').textContent=width+'×'+height;$('fpsMetric').textContent=$('fps').value;setStatus('КАМЕРА АКТИВНА',true);log('Камера подключена')}
+async function startCamera(){
+ const [width,height]=$('resolution').value.split('x').map(Number);
+ W=width;H=height;canvas.width=W;canvas.height=H;
+ stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:width},height:{ideal:height},frameRate:{ideal:Number($('fps').value)}},audio:{echoCancellation:true,noiseSuppression:true}});
+ cameraVideo.srcObject=stream;await cameraVideo.play();$('frameEmpty').style.display='none';
+ $('cameraBtn').textContent='ВЫКЛЮЧИТЬ КАМЕРУ';$('flipBtn').disabled=false;$('recordBtn').disabled=false;
+ $('cameraInfo').textContent='Источник: '+cameraVideo.videoWidth+'×'+cameraVideo.videoHeight;
+ $('sourceResolution').textContent=width+'×'+height;$('fpsMetric').textContent=$('fps').value;
+ setStatus('КАМЕРА АКТИВНА',true);log('Камера подключена · выход '+width+'×'+height);
+}
 function stopCamera(){if(recorder&&recorder.state==='recording'){alert('Сначала останови запись.');return}if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;cameraVideo.srcObject=null;$('frameEmpty').style.display='flex';$('cameraBtn').textContent='ВКЛЮЧИТЬ КАМЕРУ';$('flipBtn').disabled=true;$('recordBtn').disabled=true;$('cameraInfo').textContent='Источник: не подключён';setStatus('СТУДИЯ ГОТОВА',false)}
 $('cameraBtn').onclick=async()=>{try{if(stream)stopCamera();else await startCamera()}catch(e){alert('Камера недоступна: '+e.message+' Проверь HTTPS и разрешение браузера.')}};
 $('flipBtn').onclick=async()=>{if(!stream)return;facing=facing==='environment'?'user':'environment';stream.getTracks().forEach(t=>t.stop());stream=null;cameraVideo.srcObject=null;try{await startCamera()}catch(e){alert('Не удалось переключить камеру: '+e.message)}};
@@ -76,9 +85,9 @@ recorder.start(1000);$('recordBtn').classList.add('recording');$('recordBtn').in
 function saveMoment(label){if(!recorder||recorder.state!=='recording'){log('Для сохранения повтора сначала начни запись');return}moments.push({id:Date.now()+Math.random(),label:label||'ВАЖНЫЙ МОМЕНТ',seconds:(performance.now()-recordStartedAt)/1000,clock:clockText()});updateMomentList();log('Сохранён момент: '+(label||'ВАЖНЫЙ МОМЕНТ'))}
 $('saveMomentBtn').onclick=()=>saveMoment('ВАЖНЫЙ МОМЕНТ');
 function buildRecordingBlob(){return lastRecording||new Blob(recordChunks,{type:recorder?.mimeType||'video/webm'})}
-function playMoment(moment){const blob=buildRecordingBlob();if(!blob||blob.size<12000){alert('Недостаточно данных для повтора.');return}if(replayObjectUrl)URL.revokeObjectURL(replayObjectUrl);replayObjectUrl=URL.createObjectURL(blob);replayVideo.src=replayObjectUrl;replayVideo.load();queuePlaying=false;replayVideo.onloadedmetadata=async()=>{const start=Math.max(0,moment.seconds-10),end=Math.min(replayVideo.duration,moment.seconds+5);replayStopAt=end;try{replayVideo.currentTime=start;await replayVideo.play();startStinger('replay','INSTANT REPLAY');setStatus('ПОВТОР В ЭФИРЕ',true)}catch(e){alert('Не удалось воспроизвести повтор: '+e.message)}};replayVideo.ontimeupdate=()=>{if(replayStopAt&&replayVideo.currentTime>=replayStopAt){replayVideo.pause();replayStopAt=0;startStinger('live','BACK TO LIVE');setStatus('КАМЕРА АКТИВНА',!!stream);if(queuePlaying)playNextMoment()}}}
+function playMoment(moment,fromQueue=false){const blob=buildRecordingBlob();if(!blob||blob.size<12000){alert('Недостаточно данных для повтора.');return}if(replayObjectUrl)URL.revokeObjectURL(replayObjectUrl);replayObjectUrl=URL.createObjectURL(blob);replayVideo.src=replayObjectUrl;replayVideo.load();if(!fromQueue)queuePlaying=false;replayVideo.onloadedmetadata=async()=>{const start=Math.max(0,moment.seconds-10),end=Math.min(replayVideo.duration,moment.seconds+5);replayStopAt=end;try{replayVideo.currentTime=start;await replayVideo.play();startStinger('replay','INSTANT REPLAY');setStatus('ПОВТОР В ЭФИРЕ',true)}catch(e){alert('Не удалось воспроизвести повтор: '+e.message)}};replayVideo.ontimeupdate=()=>{if(replayStopAt&&replayVideo.currentTime>=replayStopAt){replayVideo.pause();replayStopAt=0;startStinger('live','BACK TO LIVE');setStatus('КАМЕРА АКТИВНА',!!stream);if(queuePlaying)playNextMoment()}}}
 $('replayBtn').onclick=()=>{if(!moments.length){alert('Сначала сохрани момент матча.');return}playMoment(moments[moments.length-1])};
-function playNextMoment(){if(queueIndex>=moments.length){queuePlaying=false;return}const m=moments[queueIndex++];setTimeout(()=>playMoment(m),1300)}
+function playNextMoment(){if(queueIndex>=moments.length){queuePlaying=false;return}const m=moments[queueIndex++];setTimeout(()=>playMoment(m,true),1300)}
 $('playQueueBtn').onclick=()=>{if(!moments.length)return;queueIndex=0;queuePlaying=true;playNextMoment();log('Подборка: '+moments.length+' моментов')};
 $('downloadBtn').onclick=()=>{const blob=buildRecordingBlob();if(!blob||!blob.size){alert('Сначала начни запись.');return}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='skorestream-match.webm';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)};
 async function enterStudio(){$('introScreen').classList.add('dismissed');try{if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();if(screen.orientation?.lock)await screen.orientation.lock('landscape')}catch(e){log('Браузер не разрешил автоматическую ориентацию — поверни телефон вручную')}}
@@ -88,4 +97,15 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installProm
 $('installBtn').onclick=async()=>{if(installPrompt){installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('installBtn').hidden=true}else alert('Открой меню Chrome и выбери «Добавить на главный экран».')};
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&recorder&&recorder.state==='recording')log('Внимание: браузер свёрнут, Android может приостановить запись')});
+async function refreshVideoConfig(){
+ if(recorder&&recorder.state==='recording'){alert('Останови запись перед изменением формата видео.');return}
+ const [width,height]=$('resolution').value.split('x').map(Number);
+ const wasActive=!!stream;
+ if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;cameraVideo.srcObject=null}
+ W=width;H=height;canvas.width=W;canvas.height=H;
+ $('sourceResolution').textContent=width+'×'+height;$('fpsMetric').textContent=$('fps').value;
+ if(wasActive){try{await startCamera()}catch(e){alert('Не удалось применить настройки камеры: '+e.message)}}
+}
+$('resolution').addEventListener('change',refreshVideoConfig);
+$('fps').addEventListener('change',refreshVideoConfig);
 $('graphicsToggle').textContent='ГРАФИКА: ON';updateScore();updateMomentList();setStatus('СТУДИЯ ГОТОВА',false);render(performance.now());
