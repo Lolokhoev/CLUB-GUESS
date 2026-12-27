@@ -20,7 +20,7 @@ Professional 16:9 football broadcast control room for Android Chrome and install
 - Sponsor/ad library: multiple creatives, full-screen ad break or on-air corner banner
 - Match clock, score controls, match event lower thirds and period selector
 - Recording of composited program canvas with microphone audio
-- Match moment markers and replay queue (playback is most reliable after recording stops)
+- Match moment markers, replay queue and slow-motion playback from 0.25× to 2× (playback is most reliable after recording stops)
 - Local persistence of match metadata, logos and sponsor assets
 - PWA manifest, landscape preference and offline application shell
 
