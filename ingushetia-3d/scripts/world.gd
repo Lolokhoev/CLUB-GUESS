@@ -136,6 +136,7 @@ func _create_terrain() -> bool:
 	var zs: Array = dem_data.get("z", [])
 	if heights.size() < 2 or xs.size() < 2 or zs.size() < 2:
 		return false
+
 	var min_height := float(dem_data.get("min_elevation_m", 0.0))
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -145,29 +146,65 @@ func _create_terrain() -> bool:
 			var p10 := _terrain_vertex(xs, zs, heights, row, col + 1, min_height)
 			var p01 := _terrain_vertex(xs, zs, heights, row + 1, col, min_height)
 			var p11 := _terrain_vertex(xs, zs, heights, row + 1, col + 1, min_height)
+			# Clockwise winding when viewed from above; normals point toward +Y.
 			_add_terrain_vertex(surface, p00)
-			_add_terrain_vertex(surface, p01)
-			_add_terrain_vertex(surface, p10)
 			_add_terrain_vertex(surface, p10)
 			_add_terrain_vertex(surface, p01)
+			_add_terrain_vertex(surface, p10)
 			_add_terrain_vertex(surface, p11)
+			_add_terrain_vertex(surface, p01)
 	surface.index()
 	surface.generate_normals()
 	var terrain_mesh := surface.commit()
+
 	var terrain_instance := MeshInstance3D.new()
 	terrain_instance.name = "SRTM_Terrain"
 	terrain_instance.mesh = terrain_mesh
 	var terrain_material := StandardMaterial3D.new()
 	terrain_material.vertex_color_use_as_albedo = true
 	terrain_material.roughness = 1.0
+	terrain_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	terrain_instance.material_override = terrain_material
 	add_child(terrain_instance)
-	var body := StaticBody3D.new()
-	body.name = "SRTM_Terrain_Collision"
-	var collision := CollisionShape3D.new()
-	collision.shape = terrain_mesh.create_trimesh_shape()
-	body.add_child(collision)
-	add_child(body)
+
+	# Use a heightmap collider for a stable, walkable surface on mobile.
+	var height_shape := HeightMapShape3D.new()
+	height_shape.map_width = xs.size()
+	height_shape.map_depth = zs.size()
+	var step_x := absf(float(xs[1]) - float(xs[0]))
+	var step_z := absf(float(zs[1]) - float(zs[0]))
+	height_shape.cell_scale = Vector3(step_x, 1.0, step_z)
+	var height_samples := PackedFloat32Array()
+	height_samples.resize(xs.size() * zs.size())
+	for row in range(zs.size()):
+		for col in range(xs.size()):
+			height_samples[row * xs.size() + col] = float(heights[row][col]) - min_height
+	height_shape.map_data = height_samples
+
+	var terrain_body := StaticBody3D.new()
+	terrain_body.name = "SRTM_Heightmap_Collision"
+	terrain_body.position = Vector3(
+		(float(xs[0]) + float(xs[xs.size() - 1])) * 0.5,
+		0.0,
+		(float(zs[0]) + float(zs[zs.size() - 1])) * 0.5
+	)
+	var height_collision := CollisionShape3D.new()
+	height_collision.shape = height_shape
+	terrain_body.add_child(height_collision)
+	add_child(terrain_body)
+
+	# Two-sided triangle collision acts as a secondary safety surface for terrain edges.
+	var triangle_shape := terrain_mesh.create_trimesh_shape()
+	if triangle_shape is ConcavePolygonShape3D:
+		triangle_shape.backface_collision = true
+	var triangle_body := StaticBody3D.new()
+	triangle_body.name = "SRTM_Triangle_Safety_Collision"
+	var triangle_collision := CollisionShape3D.new()
+	triangle_collision.shape = triangle_shape
+	triangle_body.add_child(triangle_collision)
+	add_child(triangle_body)
+
+	print("Terrain collision ready: heightmap ", xs.size(), " x ", zs.size())
 	return true
 
 func _terrain_vertex(xs: Array, zs: Array, heights: Array, row: int, col: int, min_height: float) -> Vector3:
@@ -475,16 +512,24 @@ func _extruded_footprint(polygon: PackedVector2Array, height: float) -> ArrayMes
 
 func _find_spawn_position() -> Vector3:
 	var roads: Array = map_data.get("roads", [])
-	var nearest := Vector3(0, 0.2, 12)
+	var best_x := 0.0
+	var best_z := 0.0
 	var best_distance := INF
 	for way in roads:
 		for point in way.get("points", []):
-			var candidate := Vector3(float(point[0]), _terrain_height_at(float(point[0]), float(point[1])) + 0.2, float(point[1]))
-			var distance := candidate.length_squared()
+			var x := float(point[0])
+			var z := float(point[1])
+			var distance := Vector2(x, z).length_squared()
 			if distance < best_distance:
 				best_distance = distance
-				nearest = candidate + Vector3(0, 0, 3.0)
-	return nearest
+				best_x = x
+				best_z = z
+	# Move a little off the road centreline, then sample the height at the final position.
+	var spawn_x := best_x
+	var spawn_z := best_z + 3.0
+	var ground_y := _terrain_height_at(spawn_x, spawn_z)
+	# Start above ground so the first physics tick settles the player onto the heightmap.
+	return Vector3(spawn_x, ground_y + 2.5, spawn_z)
 
 func _create_vehicle(spawn_position: Vector3) -> void:
 	var vehicle := VEHICLE_SCENE.instantiate()
