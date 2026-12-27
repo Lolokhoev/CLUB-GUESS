@@ -1,21 +1,22 @@
-# SKORESTREAM
+# SKORESTREAM Broadcast Studio
 
-Browser-based football live-studio prototype in Russian.
+Horizontal 16:9 football broadcast control room for Android mobile browsers and an installable PWA.
 
-## Browser preview
-After the GitHub Pages deployment completes:
-https://lolokhoev.github.io/CLUB-GUESS/
+## Version 0.3.0
+- Landscape-first control room, fullscreen and orientation-lock request
+- Cinematic animated opening splash and branded scene transitions
+- 16:9 program canvas with animated score, league title, match clock and lower-thirds
+- Camera preview, front/rear switching, camera resolution and FPS profiles
+- Local WebM program recording with composited graphics and microphone audio
+- Match events, period controls, match clock and score corrections
+- Replay markers and sequential playlist controls
+- PWA manifest, landscape preference, app icon and offline shell caching
 
-## Current prototype
-- Camera preview through browser permissions
-- Camera switching
-- Scoreboard rendered into the output canvas
-- Match clock and event log
-- Local WebM recording of the composited video
-- Last-15-second replay with a simple branded stinger
-- Replay can be switched into the composited preview/recording
+## Browser URL
+https://lolokhoev.github.io/CLUB-GUESS/skorestream/
 
-## Limitations
-- RTMP/SRT live streaming is not in this browser prototype. It requires the native Android media pipeline (StreamPack) or a streaming server.
-- Mobile browsers differ in supported camera resolutions, codecs, and background behavior.
-- Recording is kept in memory until downloaded; keep recording sessions short on phones.
+## Known limitations
+- RTMP/SRT live delivery is not implemented in the browser build; it needs the native Android media pipeline or an external relay.
+- Replay seeking from a recording that is still in progress depends on the browser's MediaRecorder/WebM implementation. Test on the target phone before using it for a live match.
+- Android Chrome is the primary target. HTTPS and camera/microphone permissions are required.
+- Orientation lock is requested on fullscreen entry. Some browser versions may require rotating the device manually.
