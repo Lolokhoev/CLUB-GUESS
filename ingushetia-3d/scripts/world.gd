@@ -1314,7 +1314,7 @@ func _create_barriers() -> void:
 				var gate_yaw := atan2(fence_direction.x, fence_direction.y)
 				var opening_half_width := 2.0
 				for side in [-1.0, 1.0]:
-					var gate_post_point := gate_point + fence_direction * opening_half_width * side
+					var gate_post_point: Vector2 = gate_point + fence_direction * opening_half_width * side
 					var post_ground := _terrain_height_at(gate_post_point.x, gate_post_point.y)
 					_add_oriented_box(
 						surface,
@@ -1325,7 +1325,7 @@ func _create_barriers() -> void:
 					)
 
 					# Open gate leaf, folded inward along the service-road approach.
-					var leaf_point := gate_post_point + approach_direction * 0.82
+					var leaf_point: Vector2 = gate_post_point + approach_direction * 0.82
 					var leaf_ground := _terrain_height_at(leaf_point.x, leaf_point.y)
 					var leaf_yaw := atan2(approach_direction.x, approach_direction.y)
 					_add_oriented_box(
