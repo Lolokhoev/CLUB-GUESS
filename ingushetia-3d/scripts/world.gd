@@ -192,7 +192,9 @@ func _create_town() -> void:
 		var instance := MeshInstance3D.new()
 		instance.name = "OSM_Building_%d" % i
 		instance.mesh = building_mesh
-		instance.material_override = _material(palette[i % palette.size()])
+		var building_material := _material(palette[i % palette.size()])
+		building_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		instance.material_override = building_material
 		add_child(instance)
 		# Lightweight approximate collider; the rendered footprint follows the real OSM polygon.
 		var collider := StaticBody3D.new()
@@ -225,9 +227,24 @@ func _extruded_footprint(polygon: PackedVector2Array, height: float) -> ArrayMes
 		vertices.append(Vector3(b.x, height, b.y))
 		vertices.append(Vector3(a.x, height, a.y))
 		indices.append_array(PackedInt32Array([base, base + 1, base + 2, base, base + 2, base + 3]))
+	var normals := PackedVector3Array()
+	normals.resize(vertices.size())
+	for i in range(0, indices.size(), 3):
+		var i0: int = indices[i]
+		var i1: int = indices[i + 1]
+		var i2: int = indices[i + 2]
+		var normal := (vertices[i1] - vertices[i0]).cross(vertices[i2] - vertices[i0])
+		if normal.length_squared() < 0.000001:
+			normal = Vector3.UP
+		else:
+			normal = normal.normalized()
+		normals[i0] = normal
+		normals[i1] = normal
+		normals[i2] = normal
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
