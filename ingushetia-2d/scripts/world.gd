@@ -38,6 +38,9 @@ var sound_enabled := true
 var auto_save := true
 var coins := 250
 var quest_stage := 0
+var visited_poi_ids: Array[int] = []
+var mission_drive_last_position := Vector2.ZERO
+var mission_drive_distance := 0.0
 var dialogue_open := false
 var auto_save_timer := 0.0
 var location_refresh_timer := 0.0
@@ -102,6 +105,7 @@ func _process(delta: float) -> void:
 		auto_save_timer = 0.0
 		save_game()
 	_update_sound_events(delta)
+	_update_mission_drive()
 
 func _load_map_data() -> void:
 	if not FileAccess.file_exists(MAP_PATH):
@@ -541,6 +545,8 @@ func press_action() -> void:
 		return
 	if nearest_vehicle != null:
 		player.call("enter_vehicle", nearest_vehicle)
+		if quest_stage == 2:
+			mission_drive_last_position = player.global_position
 		_refresh_vehicle_controls()
 		return
 	var nearest_animal: Node2D
@@ -607,10 +613,13 @@ func _refresh_vehicle_controls() -> void:
 	if mobile_controls:
 		mobile_controls.call("set_vehicle_mode", player.is_in_vehicle())
 
-func _nearest_poi(position: Vector2) -> Dictionary:
+func _nearest_poi(position: Vector2, exclude_visited: bool = false) -> Dictionary:
 	var best: Dictionary = {}
 	var best_distance := 24.0
 	for poi in map_data.get("pois", []):
+		var poi_id := int(poi.get("id", 0))
+		if exclude_visited and visited_poi_ids.has(poi_id):
+			continue
 		var point: Array = poi.get("point", [])
 		if point.size() < 2:
 			continue
@@ -618,6 +627,7 @@ func _nearest_poi(position: Vector2) -> Dictionary:
 		if distance < best_distance:
 			best_distance = distance
 			best = {
+				"id": poi_id,
 				"name": str(poi.get("name", "")) if not str(poi.get("name", "")).is_empty() else _poi_default_name(str(poi.get("type", ""))),
 				"distance": distance,
 				"type": str(poi.get("type", ""))
@@ -641,15 +651,47 @@ func _poi_default_name(kind: String) -> String:
 		_:
 			return "Ориентир"
 
-func _check_quest_progress() -> void:
-	if quest_stage != 1:
+func _update_mission_drive() -> void:
+	if quest_stage != 2:
 		return
-	var position := player.global_position
-	var nearest := _nearest_poi(position)
-	if not nearest.is_empty() and float(nearest.get("distance", INF)) < 18.0:
+	if not player.is_in_vehicle():
+		mission_drive_last_position = Vector2.ZERO
+		return
+	var current_position := player.global_position
+	if mission_drive_last_position == Vector2.ZERO:
+		mission_drive_last_position = current_position
+		return
+	mission_drive_distance += current_position.distance_to(mission_drive_last_position)
+	mission_drive_last_position = current_position
+	if mission_drive_distance >= 45.0:
+		quest_stage = 3
+		coins += 200
+		mission_drive_last_position = Vector2.ZERO
+		hud.call("show_dialogue", "Поездка завершена!\\nНаграда: 200 игровых монет. Теперь посети ещё один местный ориентир.")
+		dialogue_open = true
+		_update_quest_text()
+		hud.call("update_money", coins)
+
+func _check_quest_progress() -> void:
+	if quest_stage != 1 and quest_stage != 3:
+		return
+	var nearest := _nearest_poi(player.global_position, true)
+	if nearest.is_empty() or float(nearest.get("distance", INF)) > 14.0:
+		return
+	var poi_id := int(nearest.get("id", 0))
+	if poi_id != 0 and not visited_poi_ids.has(poi_id):
+		visited_poi_ids.append(poi_id)
+	if quest_stage == 1:
 		quest_stage = 2
 		coins += 150
-		hud.call("show_dialogue", "Задание выполнено!\nТы посетил местный ориентир. Награда: 150 игровых монет.")
+		hud.call("show_dialogue", "Ориентир найден!\\nНаграда: 150 игровых монет. Теперь найди автомобиль и проедь хотя бы 45 метров.")
+		dialogue_open = true
+		_update_quest_text()
+		hud.call("update_money", coins)
+	elif quest_stage == 3:
+		quest_stage = 4
+		coins += 300
+		hud.call("show_dialogue", "Маршрут по селу завершён!\\nНаграда: 300 игровых монет. Теперь ты можешь свободно исследовать Новый Редант.")
 		dialogue_open = true
 		_update_quest_text()
 		hud.call("update_money", coins)
@@ -657,11 +699,16 @@ func _check_quest_progress() -> void:
 func _update_quest_text() -> void:
 	match quest_stage:
 		0:
-			hud.call("update_quest", "Познакомиться с селом\nПоговорить с местным жителем")
+			hud.call("update_quest", "Знакомство с селом\\nПоговори с местным жителем")
 		1:
-			hud.call("update_quest", "Прогулка по Новому Реданту\nПосетить ближайший отмеченный ориентир")
+			hud.call("update_quest", "Первый ориентир\\nДойди до отмеченного места")
 		2:
-			hud.call("update_quest", "Первое знакомство завершено\nМожно свободно исследовать село")
+			var progress := int(clampf(mission_drive_distance / 45.0, 0.0, 1.0) * 100.0)
+			hud.call("update_quest", "Первая поездка\\nПроедь 45 м на автомобиле · %d%%" % progress)
+		3:
+			hud.call("update_quest", "Второй ориентир\\nПосети ещё одно место в селе")
+		4:
+			hud.call("update_quest", "Маршрут завершён\\nИсследуй Новый Редант свободно")
 		_:
 			hud.call("update_quest", "Свободное исследование")
 
@@ -702,11 +749,16 @@ func _update_hud() -> void:
 func _quest_text() -> String:
 	match quest_stage:
 		0:
-			return "Познакомиться с селом\nПоговорить с местным жителем"
+			return "Знакомство с селом\nПоговори с местным жителем"
 		1:
-			return "Прогулка по Новому Реданту\nПосетить ближайший ориентир"
+			return "Первый ориентир\nДойди до отмеченного места"
 		2:
-			return "Первое знакомство завершено\nМожно свободно исследовать село"
+			var progress := int(clampf(mission_drive_distance / 45.0, 0.0, 1.0) * 100.0)
+			return "Первая поездка\nПроедь 45 м на автомобиле · %d%%" % progress
+		3:
+			return "Второй ориентир\nПосети ещё одно место в селе"
+		4:
+			return "Маршрут завершён\nИсследуй Новый Редант свободно"
 		_:
 			return "Свободное исследование"
 
@@ -757,6 +809,8 @@ func save_game() -> void:
 	config.set_value("player", "position", player.global_position)
 	config.set_value("player", "quest_stage", quest_stage)
 	config.set_value("player", "coins", coins)
+	config.set_value("player", "visited_poi_ids", visited_poi_ids)
+	config.set_value("player", "mission_drive_distance", mission_drive_distance)
 	config.set_value("world", "hour", game_hour)
 	config.set_value("world", "weather", weather)
 	config.set_value("settings", "graphics", graphics_quality)
@@ -779,6 +833,12 @@ func _load_game() -> void:
 		player.global_position = saved_position
 	quest_stage = int(config.get_value("player", "quest_stage", 0))
 	coins = int(config.get_value("player", "coins", 250))
+	var saved_poi_ids: Variant = config.get_value("player", "visited_poi_ids", [])
+	visited_poi_ids.clear()
+	if saved_poi_ids is Array:
+		for value in saved_poi_ids:
+			visited_poi_ids.append(int(value))
+	mission_drive_distance = float(config.get_value("player", "mission_drive_distance", 0.0))
 	game_hour = float(config.get_value("world", "hour", 10.0))
 	weather = str(config.get_value("world", "weather", "Ясно"))
 	graphics_quality = str(config.get_value("settings", "graphics", "Баланс"))
