@@ -195,17 +195,6 @@ func _create_terrain() -> bool:
 	terrain_body.add_child(height_collision)
 	add_child(terrain_body)
 
-	# Two-sided triangle collision acts as a secondary safety surface for terrain edges.
-	var triangle_shape := terrain_mesh.create_trimesh_shape()
-	if triangle_shape is ConcavePolygonShape3D:
-		triangle_shape.backface_collision = true
-	var triangle_body := StaticBody3D.new()
-	triangle_body.name = "SRTM_Triangle_Safety_Collision"
-	var triangle_collision := CollisionShape3D.new()
-	triangle_collision.shape = triangle_shape
-	triangle_body.add_child(triangle_collision)
-	add_child(triangle_body)
-
 	print("Terrain collision ready: heightmap ", xs.size(), " x ", zs.size())
 	return true
 
