@@ -1,0 +1,36 @@
+name: Import Novy Redant terrain
+
+on:
+  push:
+    branches:
+      - feature/ingushetia-3d-prototype
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  terrain:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/ingushetia-3d-prototype
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Fetch terrain
+        working-directory: ingushetia-3d
+        run: python tools/fetch_srtm_dem.py
+      - name: Commit terrain
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ingushetia-3d/data/novy_redant_dem.json
+          if git diff --cached --quiet; then
+            echo "Terrain data is already up to date."
+          else
+            git commit -m "Add Novy Redant SRTM terrain data"
+            git pull --rebase origin feature/ingushetia-3d-prototype
+            git push
+          fi
