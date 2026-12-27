@@ -66,7 +66,7 @@ func _run_migration_test() -> void:
 		quit(1)
 		return
 
-	var game := game_scene.instantiate()
+	var game: Node = game_scene.instantiate()
 	root.add_child(game)
 	await process_frame
 
@@ -116,7 +116,7 @@ func _run_migration_test() -> void:
 		quit(1)
 		return
 
-	var second_game := game_scene.instantiate()
+	var second_game: Node = game_scene.instantiate()
 	root.add_child(second_game)
 	await process_frame
 	var second_player: CharacterBody2D = second_game.get("player")
