@@ -254,7 +254,7 @@ func _draw_barriers() -> void:
 			var metres := PackedVector2Array()
 			for value in raw:
 				metres.append(Vector2(float(value[0]), float(value[1])))
-				var gate_along := _distance_on_line(metres, Vector2(-585.55, 65.21))
+			var gate_along := _distance_on_line(metres, Vector2(-585.55, 65.21))
 			var walked := 0.0
 			for index in range(metres.size() - 1):
 				var a := metres[index]
