@@ -1,6 +1,6 @@
 extends Node2D
 
-const WORLD_SCALE := 8.0
+const WORLD_SCALE := 1.0
 const MAP_PATH := "res://data/novy_redant_osm.json"
 const RENDERER_SCRIPT: Script = preload("res://scripts/map_renderer.gd")
 const PLAYER_SCRIPT: Script = preload("res://scripts/player.gd")
@@ -45,21 +45,22 @@ var world_look_timer := 0.0
 var vehicle_gas := false
 var vehicle_brake := false
 var session_clock := 0.0
+var spawn_yaw := 0.0
 
 func _ready() -> void:
 	randomize()
 	_load_map_data()
-	_create_map_renderer()
 	_create_world_collisions()
 	_create_player()
 	_create_actors()
+	_create_map_renderer()
 	_load_game()
 	_create_hud()
 	_create_sound_manager()
 	_update_world_look()
 	_update_hud()
 	print(
-		"2D New Redant ready: roads=", map_data.get("roads", []).size(),
+		"2D first-person New Redant ready: roads=", map_data.get("roads", []).size(),
 		", buildings=", map_data.get("buildings", []).size(),
 		", villagers=", villagers.size(),
 		", cars=", vehicles.size(),
@@ -117,10 +118,11 @@ func _load_map_data() -> void:
 
 func _create_map_renderer() -> void:
 	renderer = Node2D.new()
-	renderer.name = "RealNewRedantMap"
+	renderer.name = "FirstPersonRaycastWorld"
 	renderer.set_script(RENDERER_SCRIPT)
+	renderer.z_index = -20
 	add_child(renderer)
-	renderer.call("configure", map_data)
+	renderer.call("configure", map_data, player, villagers, vehicles, animals)
 
 func _create_world_collisions() -> void:
 	var buildings_body := StaticBody2D.new()
@@ -214,14 +216,14 @@ func _create_player() -> void:
 	player_node.name = "Player"
 	player_node.set_script(PLAYER_SCRIPT)
 	var collision := CollisionShape2D.new()
-	var shape := CapsuleShape2D.new()
-	shape.radius = 6.0
-	shape.height = 26.0
+	var shape := CircleShape2D.new()
+	shape.radius = 0.34
 	collision.shape = shape
 	player_node.add_child(collision)
 	add_child(player_node)
 	player = player_node
-	player.global_position = _find_start_position() * WORLD_SCALE
+	player.global_position = _find_start_position()
+	player.call("set_start_yaw", spawn_yaw)
 
 func _find_start_position() -> Vector2:
 	var target := Vector2(
@@ -230,6 +232,7 @@ func _find_start_position() -> Vector2:
 	)
 	var best_point := target
 	var best_distance := INF
+	var best_direction := Vector2.UP
 	for road in map_data.get("roads", []):
 		var points: Array = road.get("points", [])
 		for index in range(points.size() - 1):
@@ -244,7 +247,9 @@ func _find_start_position() -> Vector2:
 			if distance < best_distance:
 				best_distance = distance
 				best_point = candidate
-	print("Yandex start point local: ", target, "; nearest OSM road: ", best_point, "; offset m: ", best_distance)
+				best_direction = segment.normalized()
+	spawn_yaw = best_direction.angle() + PI * 0.5
+	print("Yandex start point local: ", target, "; nearest OSM road: ", best_point, "; offset m: ", best_distance, "; heading: ", spawn_yaw)
 	return best_point
 
 func _create_actors() -> void:
@@ -265,7 +270,7 @@ func _create_villagers() -> void:
 		Color(0.62, 0.41, 0.22)
 	]
 	var names := ["Адам", "Муса", "Зара", "Руслан", "Марьям", "Ибрагим"]
-	var routes := _collect_safe_road_routes(6, 70.0, 310.0)
+	var routes := _collect_safe_road_routes(6, 12.0, 145.0)
 	for index in range(routes.size()):
 		var npc := CharacterBody2D.new()
 		npc.name = "Villager_%02d" % index
@@ -275,7 +280,7 @@ func _create_villagers() -> void:
 		villagers.append(npc)
 
 func _create_vehicles() -> void:
-	var positions := _collect_safe_road_points(4, 38.0, 260.0)
+	var positions := _collect_safe_road_points(4, 15.0, 95.0)
 	var colours := [
 		Color(0.13, 0.39, 0.58),
 		Color(0.58, 0.18, 0.15),
@@ -288,13 +293,13 @@ func _create_vehicles() -> void:
 		car.set_script(VEHICLE_SCRIPT)
 		car.set("body_colour", colours[index % colours.size()])
 		actors_root.add_child(car)
-		car.global_position = positions[index]["point"] * WORLD_SCALE
+		car.global_position = positions[index]["point"]
 		var direction: Vector2 = positions[index]["direction"]
 		car.rotation = direction.angle() + PI * 0.5
 		vehicles.append(car)
 
 func _create_animals() -> void:
-	var positions := _collect_safe_road_points(6, 28.0, 190.0)
+	var positions := _collect_safe_road_points(6, 8.0, 72.0)
 	var kinds := ["dog", "cat", "chicken", "chicken", "dog", "cat"]
 	var colours := [
 		Color(0.53, 0.40, 0.29),
@@ -309,7 +314,7 @@ func _create_animals() -> void:
 		animal.name = "Animal_%02d" % index
 		animal.set_script(ANIMAL_SCRIPT)
 		actors_root.add_child(animal)
-		animal.call("setup", kinds[index], colours[index], positions[index]["point"] * WORLD_SCALE, 65.0)
+		animal.call("setup", kinds[index], colours[index], positions[index]["point"], 9.0)
 		animals.append(animal)
 
 func _collect_safe_road_routes(count: int, min_distance: float, max_distance: float) -> Array[PackedVector2Array]:
@@ -423,7 +428,7 @@ func _update_sound_events(delta: float) -> void:
 				sound_manager.call("play_engine")
 	else:
 		engine_sfx_timer = 0.0
-		if player.velocity.length() > 25.0:
+		if player.velocity.length() > 0.18:
 			footstep_timer += delta
 			if footstep_timer >= 0.42:
 				footstep_timer = 0.0
@@ -459,6 +464,11 @@ func _create_hud() -> void:
 func set_virtual_move(value: Vector2) -> void:
 	player.call("set_virtual_move", value)
 
+func add_look_delta(value: Vector2) -> void:
+	player.call("add_look_delta", value)
+	if renderer:
+		renderer.call("set_camera_pitch", float(player.get("pitch")))
+
 func set_sprint(value: bool) -> void:
 	player.call("set_sprint", value)
 
@@ -487,17 +497,17 @@ func press_action() -> void:
 		return
 	var player_position := player.global_position
 	var nearest_npc: Node2D
-	var npc_distance := 92.0
+	var npc_distance := 2.8
 	for npc in villagers:
-		var distance := player_position.distance_to(npc.global_position)
-		if distance < npc_distance:
+		var distance := _front_interaction_distance(npc.global_position, 2.8, 0.95)
+		if distance >= 0.0 and distance < npc_distance:
 			npc_distance = distance
 			nearest_npc = npc
 	var nearest_vehicle: Node2D
-	var vehicle_distance := 82.0
+	var vehicle_distance := 3.2
 	for car in vehicles:
-		var distance := player_position.distance_to(car.global_position)
-		if distance < vehicle_distance:
+		var distance := _front_interaction_distance(car.global_position, 3.2, 1.25)
+		if distance >= 0.0 and distance < vehicle_distance:
 			vehicle_distance = distance
 			nearest_vehicle = car
 	if nearest_npc != null and npc_distance <= vehicle_distance + 10.0:
@@ -514,7 +524,20 @@ func press_action() -> void:
 		player.call("enter_vehicle", nearest_vehicle)
 		_refresh_vehicle_controls()
 		return
-	var nearest_poi := _nearest_poi(player_position / WORLD_SCALE)
+	var nearest_animal: Node2D
+	var animal_distance := 2.0
+	for animal in animals:
+		var distance := _front_interaction_distance(animal.global_position, 2.0, 0.9)
+		if distance >= 0.0 and distance < animal_distance:
+			animal_distance = distance
+			nearest_animal = animal
+	if nearest_animal != null:
+		var animal_kind := str(nearest_animal.get("animal_type"))
+		var animal_title := "Собака" if animal_kind == "dog" else ("Кошка" if animal_kind == "cat" else "Курица")
+		hud.call("show_dialogue", animal_title + "\nЖивотное подошло близко. Ты можешь спокойно осмотреть его.")
+		dialogue_open = true
+		return
+	var nearest_poi := _nearest_poi(player_position)
 	if not nearest_poi.is_empty():
 		var label := str(nearest_poi.get("name", "Ориентир"))
 		hud.call("show_dialogue", label + "\nОбъект отмечен на реальной карте Нового Реданта.")
@@ -522,6 +545,17 @@ func press_action() -> void:
 		return
 	hud.call("show_dialogue", "Рядом пока никого нет. Подойди ближе к жителю или автомобилю.")
 	dialogue_open = true
+
+func _front_interaction_distance(target: Vector2, max_distance: float, max_lateral: float) -> float:
+	var offset := target - player.global_position
+	var forward: Vector2 = player.call("get_forward_vector")
+	var depth := offset.dot(forward)
+	if depth < 0.0 or depth > max_distance:
+		return -1.0
+	var lateral := absf(forward.cross(offset))
+	if lateral > max_lateral:
+		return -1.0
+	return depth
 
 func close_dialogue() -> void:
 	dialogue_open = false
@@ -577,7 +611,7 @@ func _poi_default_name(kind: String) -> String:
 func _check_quest_progress() -> void:
 	if quest_stage != 1:
 		return
-	var position := player.global_position / WORLD_SCALE
+	var position := player.global_position
 	var nearest := _nearest_poi(position)
 	if not nearest.is_empty() and float(nearest.get("distance", INF)) < 18.0:
 		quest_stage = 2
@@ -599,7 +633,7 @@ func _update_quest_text() -> void:
 			hud.call("update_quest", "Свободное исследование")
 
 func _update_location() -> void:
-	var point := player.global_position / WORLD_SCALE
+	var point := player.global_position
 	var best_name := ""
 	var best_distance := INF
 	for road in map_data.get("roads", []):
