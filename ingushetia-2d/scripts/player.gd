@@ -1,8 +1,8 @@
 extends CharacterBody2D
 
 const WORLD_SCALE := 8.0
-@export var walk_speed := 122.0
-@export var run_speed := 190.0
+@export var walk_speed := 40.0
+@export var run_speed := 68.0
 
 var virtual_move := Vector2.ZERO
 var sprint_pressed := false
