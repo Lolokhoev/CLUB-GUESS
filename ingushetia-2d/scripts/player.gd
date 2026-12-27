@@ -1,29 +1,51 @@
 extends CharacterBody2D
 
-const WORLD_SCALE := 8.0
-@export var walk_speed := 40.0
-@export var run_speed := 68.0
+@export var walk_speed := 2.35
+@export var run_speed := 4.25
+@export var mouse_sensitivity := 0.0026
+@export var touch_sensitivity := 0.0034
 
 var virtual_move := Vector2.ZERO
 var sprint_pressed := false
-var facing := Vector2.DOWN
+var yaw := 0.0
+var pitch := 0.0
 var driving_vehicle: Node2D
-var animation_clock := 0.0
-var player_name := "Игрок"
 var vehicle_gas_pressed := false
 var vehicle_brake_pressed := false
+var player_name := "Игрок"
 
 func _ready() -> void:
 	add_to_group("player")
+	visible = false
 	z_index = 30
-	var camera := Camera2D.new()
-	camera.name = "WorldCamera"
-	camera.position_smoothing_enabled = true
-	camera.position_smoothing_speed = 7.0
-	camera.zoom = Vector2(0.56, 0.56)
-	camera.limit_smoothed = true
-	add_child(camera)
-	camera.make_current()
+	if not OS.has_feature("mobile"):
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func set_start_yaw(value: float) -> void:
+	yaw = value
+
+func get_camera_yaw() -> float:
+	if driving_vehicle != null:
+		return driving_vehicle.rotation
+	return yaw
+
+func get_forward_vector() -> Vector2:
+	return Vector2.UP.rotated(get_camera_yaw())
+
+func add_look_delta(delta_pixels: Vector2) -> void:
+	if driving_vehicle == null:
+		yaw = wrapf(yaw - delta_pixels.x * touch_sensitivity, -TAU, TAU)
+		pitch = clampf(pitch + delta_pixels.y * touch_sensitivity, -0.22, 0.22)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		add_look_delta(event.relative * (mouse_sensitivity / touch_sensitivity))
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if not OS.has_feature("mobile"):
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+		if not OS.has_feature("mobile"):
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func set_virtual_move(value: Vector2) -> void:
 	virtual_move = value.limit_length(1.0)
@@ -56,10 +78,12 @@ func enter_vehicle(vehicle: Node2D) -> void:
 	if driving_vehicle != null or vehicle == null:
 		return
 	driving_vehicle = vehicle
-	visible = false
 	velocity = Vector2.ZERO
+	vehicle_gas_pressed = false
+	vehicle_brake_pressed = false
 	vehicle.call("set_controlled", true)
 	global_position = vehicle.global_position
+	yaw = vehicle.rotation
 
 func leave_vehicle() -> void:
 	if driving_vehicle == null:
@@ -67,57 +91,34 @@ func leave_vehicle() -> void:
 	var vehicle := driving_vehicle
 	vehicle.call("set_controlled", false)
 	var exit_direction: Vector2 = Vector2.RIGHT.rotated(vehicle.rotation)
-	global_position = vehicle.global_position + exit_direction * 48.0
+	global_position = vehicle.global_position + exit_direction * 1.4
+	yaw = vehicle.rotation
 	driving_vehicle = null
-	visible = true
 	velocity = Vector2.ZERO
+	vehicle_gas_pressed = false
+	vehicle_brake_pressed = false
 
 func is_in_vehicle() -> bool:
 	return driving_vehicle != null
 
 func _physics_process(delta: float) -> void:
-	animation_clock += delta
-	var move := get_move_intent()
-
 	if driving_vehicle != null:
+		var move := get_move_intent()
 		var gas := vehicle_gas_pressed or Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)
 		var brake := vehicle_brake_pressed or Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)
 		driving_vehicle.call("apply_driver_input", move, gas, brake, delta)
 		global_position = driving_vehicle.global_position
+		yaw = driving_vehicle.rotation
 		return
 
+	var move := get_move_intent()
+	var forward := Vector2.UP.rotated(yaw)
+	var right := Vector2.RIGHT.rotated(yaw)
+	var direction := (forward * -move.y + right * move.x).normalized()
 	var running := sprint_pressed or Input.is_key_pressed(KEY_SHIFT)
 	var target_speed := run_speed if running else walk_speed
-	if move.length_squared() > 0.001:
-		facing = move.normalized()
-		velocity = move * target_speed
+	if direction.length_squared() > 0.001:
+		velocity = direction * target_speed
 	else:
-		velocity = velocity.move_toward(Vector2.ZERO, walk_speed * 7.0 * delta)
+		velocity = velocity.move_toward(Vector2.ZERO, walk_speed * 5.5 * delta)
 	move_and_slide()
-	queue_redraw()
-
-func _draw() -> void:
-	if not visible:
-		return
-	# Stylised top-down character: shadow, backpack, coat, head and facing marker.
-	var step := sin(animation_clock * (13.0 if velocity.length() > 8.0 else 3.0)) * 2.0
-	_draw_oval(Vector2(1.5, 13.0), Vector2(12.0, 7.0), Color(0.06, 0.08, 0.05, 0.28))
-	draw_rect(Rect2(Vector2(-9.0, -2.0), Vector2(18.0, 23.0)), Color(0.10, 0.21, 0.20), true)
-	draw_rect(Rect2(Vector2(-10.0, -1.0), Vector2(20.0, 18.0)), Color(0.17, 0.37, 0.42), true)
-	draw_rect(Rect2(Vector2(-5.0, 1.0 + step), Vector2(4.0, 13.0)), Color(0.19, 0.22, 0.21), true)
-	draw_rect(Rect2(Vector2(1.0, 1.0 - step), Vector2(4.0, 13.0)), Color(0.19, 0.22, 0.21), true)
-	draw_circle(Vector2(0.0, -8.0), 8.0, Color(0.70, 0.49, 0.34))
-	draw_circle(Vector2(0.0, -11.0), 8.0, Color(0.13, 0.12, 0.11))
-	draw_circle(Vector2(0.0, -8.5), 6.0, Color(0.73, 0.53, 0.38))
-	draw_line(Vector2(-3.0, -8.0), Vector2(3.0, -8.0), Color(0.14, 0.13, 0.12), 1.2)
-	var mark := facing * 17.0
-	draw_line(Vector2.ZERO, mark, Color(0.92, 0.83, 0.62, 0.9), 2.0)
-	draw_circle(mark, 2.2, Color(0.96, 0.86, 0.62))
-	draw_arc(Vector2.ZERO, 13.0, 0.0, TAU, 28, Color(0.06, 0.10, 0.08, 0.65), 1.0, true)
-
-func _draw_oval(at: Vector2, radii: Vector2, colour: Color) -> void:
-	var points := PackedVector2Array()
-	for i in range(20):
-		var angle := TAU * float(i) / 20.0
-		points.append(at + Vector2(cos(angle) * radii.x, sin(angle) * radii.y))
-	draw_colored_polygon(points, colour)
