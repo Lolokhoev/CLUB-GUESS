@@ -271,7 +271,9 @@ func _cache_landcover_regions() -> void:
 		var land_type := str(area.get("type", ""))
 		landcover_regions.append({
 			"polygon": polygon,
-			"colour": _landcover_colour(land_type, tags)
+			"colour": _landcover_colour(land_type, tags),
+			"type": land_type,
+			"id": area.get("id", 0)
 		})
 	print("Mapped land-cover regions cached: ", landcover_regions.size())
 
@@ -766,7 +768,35 @@ func _create_trees() -> void:
 			continue
 		_create_single_tree(Vector2(float(point[0]), float(point[1])))
 
-	# Tree rows are placed only where an OSM tree_row feature was mapped.
+	# Exact tree points are sparse. Fill only mapped wood/orchard polygons
+	# with a small, regular tree distribution; the area itself is real OSM data.
+	var area_tree_count := 0
+	for region in landcover_regions:
+		if str(region.get("type", "")) not in ["wood", "forest", "orchard"]:
+			continue
+		if area_tree_count >= 60:
+			break
+		var polygon: PackedVector2Array = region["polygon"]
+		var min_x := INF
+		var max_x := -INF
+		var min_z := INF
+		var max_z := -INF
+		for point in polygon:
+			min_x = minf(min_x, point.x)
+			max_x = maxf(max_x, point.x)
+			min_z = minf(min_z, point.y)
+			max_z = maxf(max_z, point.y)
+		var offset_seed := int(region.get("id", 0)) % 5
+		var z := min_z + float(offset_seed)
+		while z <= max_z and area_tree_count < 60:
+			var x := min_x + float((offset_seed * 2) % 7)
+			while x <= max_x and area_tree_count < 60:
+				var candidate := Vector2(x, z)
+				if Geometry2D.is_point_in_polygon(candidate, polygon):
+					_create_single_tree(candidate)
+					area_tree_count += 1
+				x += 7.5
+			z += 7.5
 	var rows: Array = map_data.get("tree_rows", [])
 	for row in rows:
 		var points: Array = row.get("points", [])
