@@ -6,6 +6,7 @@ on:
       - feature/ingushetia-3d-prototype
     paths:
       - "ingushetia-3d/**"
+      - "ingushetia-2d/**"
       - ".github/workflows/build-ingushetia-android.yml"
   workflow_dispatch:
 
@@ -73,5 +74,23 @@ jobs:
         with:
           name: Ingushetia-Path-of-the-Mountains-Android-APK
           path: ingushetia-3d/build/IngushetiaPathOfMountains.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Import 2D project resources
+        run: ./Godot_v4.8-stable_linux.x86_64 --headless --editor --path ingushetia-2d --quit
+
+      - name: Export 2D debug APK
+        run: |
+          mkdir -p ingushetia-2d/build
+          cd ingushetia-2d
+          ../Godot_v4.8-stable_linux.x86_64 --headless --path . --export-debug "Android" build/IngushetiaPathOfMountains2D.apk
+          test -s build/IngushetiaPathOfMountains2D.apk
+
+      - name: Upload 2D APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ingushetia-Path-of-the-Mountains-2D-Android-APK
+          path: ingushetia-2d/build/IngushetiaPathOfMountains2D.apk
           if-no-files-found: error
           retention-days: 14
