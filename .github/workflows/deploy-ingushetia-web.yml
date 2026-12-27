@@ -46,15 +46,23 @@ jobs:
 
       - name: Export browser game
         run: |
-          mkdir -p ingushetia-2d/build/web
+          VERSION="build-\${GITHUB_SHA::8}"
+          WEB_DIR="ingushetia-2d/build/web/\${VERSION}"
+          mkdir -p "$WEB_DIR"
           cd ingushetia-2d
-          ../Godot_v4.8-stable_linux.x86_64 --headless --path . --export-release "Web" build/web/index.html
-          test -s build/web/index.html
-          test -s build/web/*.wasm
-          test -s build/web/*.pck
+          ../Godot_v4.8-stable_linux.x86_64 --headless --path . --export-release "Web" "\${VERSION}/index.html"
+          test -s "build/web/\${VERSION}/index.html"
+          test -s "build/web/\${VERSION}/index.wasm"
+          test -s "build/web/\${VERSION}/index.pck"
+          cat > build/web/index.html <<HTML
+          <!doctype html>
+          <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta http-equiv="Cache-Control" content="no-store"><meta name="robots" content="noindex"><title>Ингушетия: Путь гор</title></head>
+          <body style="margin:0;background:#081321;color:#eaf4ff;font:16px system-ui"><p style="padding:24px">Загрузка игры…</p><script>location.replace("./\${VERSION}/index.html"+location.search);</script></body></html>
+          HTML
           touch build/web/.nojekyll
+          echo "Versioned Web export: \${VERSION}"
           echo "Web export files:"
-          ls -lh build/web
+          ls -lh "$WEB_DIR"
 
       - name: Upload browser build artifact
         uses: actions/upload-artifact@v4
