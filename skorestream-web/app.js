@@ -9,8 +9,8 @@ let graphicsEnabled=true,cleanOutput=false,installPrompt=null,activeAdId=null,ad
 const STORAGE_KEY='skorestream-league-broadcast-v4';
 let savedState={homeLogo:'',awayLogo:'',orgLogo:'',orgName:'SKORE SPORTS',homeSquad:'',awaySquad:'',refMain:'',refAssistant1:'',refAssistant2:'',refFourth:'',refInspector:'',ads:[],bugStyle:'skore',bugEnabled:true,orgBug:true,leagueBug:true,skin:'cyan'};
 const imageCache={};
-function safeLoad(){try{const raw=localStorage.getItem(STORAGE_KEY);if(raw)savedState={...savedState,...JSON.parse(raw)}}catch(e){$('sysStorage').textContent='ОШИБКА ДОСТУПА'}}
-function persist(){if(!$('persistToggle')?.checked)return;try{localStorage.setItem(STORAGE_KEY,JSON.stringify(savedState));$('sysStorage').textContent='СОХРАНЕНО'}catch(e){$('sysStorage').textContent='ЛИМИТ ПАМЯТИ';console.warn('SKORESTREAM storage:',e)}}
+function safeLoad(){try{const raw=localStorage.getItem(STORAGE_KEY);if(raw)savedState={...savedState,...JSON.parse(raw)};if(!Array.isArray(savedState.ads))savedState.ads=[];if(savedState.bugEnabled===undefined)savedState.bugEnabled=true;if(savedState.orgBug===undefined)savedState.orgBug=true;if(savedState.leagueBug===undefined)savedState.leagueBug=true}catch(e){const status=$('sysStorage');if(status)status.textContent='ОШИБКА ДОСТУПА'}}
+function persist(){if(!$('persistToggle')?.checked)return;try{localStorage.setItem(STORAGE_KEY,JSON.stringify(savedState));const status=$('sysStorage');if(status)status.textContent='СОХРАНЕНО'}catch(e){const status=$('sysStorage');if(status)status.textContent='ЛИМИТ ПАМЯТИ';console.warn('SKORESTREAM storage:',e)}}
 function value(id){return $(id)?.value?.trim()||''}
 function clockText(){return String(Math.floor(clockSeconds/60)).padStart(2,'0')+':'+String(clockSeconds%60).padStart(2,'0')}
 function wallClock(){return new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}
