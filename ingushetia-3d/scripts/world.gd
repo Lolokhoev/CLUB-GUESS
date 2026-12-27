@@ -665,7 +665,14 @@ func _clip_polygon_axis(polygon: PackedVector2Array, centre: Vector2, axis: Vect
 		previous = current
 		previous_value = current_value
 		previous_inside = current_inside
-	return output
+
+	var cleaned := PackedVector2Array()
+	for point in output:
+		if cleaned.is_empty() or cleaned[cleaned.size() - 1].distance_to(point) > 0.04:
+			cleaned.append(point)
+	if cleaned.size() > 2 and cleaned[0].distance_to(cleaned[cleaned.size() - 1]) < 0.04:
+		cleaned.remove_at(cleaned.size() - 1)
+	return cleaned
 
 func _add_roof_plane(surface: SurfaceTool, roof_polygon: PackedVector2Array, centre: Vector2, short_axis: Vector2, ridge_position: float, half_span: float, eaves_height: float, roof_height: float, roof_colour: Color) -> void:
 	if roof_polygon.size() < 3:
