@@ -2,15 +2,22 @@ extends Node3D
 
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player.tscn")
 const OSM_DATA_PATH := "res://data/novy_redant_osm.json"
+const DEM_DATA_PATH := "res://data/novy_redant_dem.json"
 const WORLD_SIZE := 2200.0
 var map_data: Dictionary = {}
+var dem_data: Dictionary = {}
+var terrain_loaded := false
 
 func _ready() -> void:
 	_load_map_data()
+	_load_dem_data()
 	_create_environment()
-	_create_ground()
+	terrain_loaded = _create_terrain()
+	if not terrain_loaded:
+		_create_ground()
 	_create_road()
-	_create_mountains()
+	if not terrain_loaded:
+		_create_mountains()
 	_create_town()
 	_create_mission_npc()
 	var player := PLAYER_SCENE.instantiate()
@@ -60,6 +67,94 @@ func _create_environment() -> void:
 	sun.shadow_enabled = true
 	add_child(sun)
 
+func _load_dem_data() -> void:
+	if not FileAccess.file_exists(DEM_DATA_PATH):
+		push_warning("SRTM terrain data missing. Run: python tools/fetch_srtm_dem.py")
+		return
+	var file := FileAccess.open(DEM_DATA_PATH, FileAccess.READ)
+	if file == null:
+		push_warning("Cannot open SRTM terrain data.")
+		return
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if parsed is Dictionary and parsed.has("heights_m") and parsed.has("x") and parsed.has("z"):
+		dem_data = parsed
+		print("Loaded SRTM terrain grid: ", dem_data.get("rows", 0), " x ", dem_data.get("columns", 0))
+
+func _create_terrain() -> bool:
+	if dem_data.is_empty():
+		return false
+	var heights: Array = dem_data.get("heights_m", [])
+	var xs: Array = dem_data.get("x", [])
+	var zs: Array = dem_data.get("z", [])
+	if heights.size() < 2 or xs.size() < 2 or zs.size() < 2:
+		return false
+	var min_height := float(dem_data.get("min_elevation_m", 0.0))
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for row in range(zs.size() - 1):
+		for col in range(xs.size() - 1):
+			var p00 := _terrain_vertex(xs, zs, heights, row, col, min_height)
+			var p10 := _terrain_vertex(xs, zs, heights, row, col + 1, min_height)
+			var p01 := _terrain_vertex(xs, zs, heights, row + 1, col, min_height)
+			var p11 := _terrain_vertex(xs, zs, heights, row + 1, col + 1, min_height)
+			_add_terrain_vertex(surface, p00)
+			_add_terrain_vertex(surface, p01)
+			_add_terrain_vertex(surface, p10)
+			_add_terrain_vertex(surface, p10)
+			_add_terrain_vertex(surface, p01)
+			_add_terrain_vertex(surface, p11)
+	surface.generate_normals()
+	var terrain_mesh := surface.commit()
+	var terrain_instance := MeshInstance3D.new()
+	terrain_instance.name = "SRTM_Terrain"
+	terrain_instance.mesh = terrain_mesh
+	var terrain_material := StandardMaterial3D.new()
+	terrain_material.vertex_color_use_as_albedo = true
+	terrain_material.roughness = 1.0
+	terrain_instance.material_override = terrain_material
+	add_child(terrain_instance)
+	var body := StaticBody3D.new()
+	body.name = "SRTM_Terrain_Collision"
+	var collision := CollisionShape3D.new()
+	collision.shape = terrain_mesh.create_trimesh_shape()
+	body.add_child(collision)
+	add_child(body)
+	return true
+
+func _terrain_vertex(xs: Array, zs: Array, heights: Array, row: int, col: int, min_height: float) -> Vector3:
+	var elevation := float(heights[row][col]) - min_height
+	return Vector3(float(xs[col]), elevation, float(zs[row]))
+
+func _add_terrain_vertex(surface: SurfaceTool, point: Vector3) -> void:
+	var normalized_height := clampf(point.y / 80.0, 0.0, 1.0)
+	var terrain_color := Color(0.24, 0.31, 0.22).lerp(Color(0.48, 0.46, 0.39), normalized_height)
+	surface.set_color(terrain_color)
+	surface.add_vertex(point)
+
+func _terrain_height_at(x: float, z: float) -> float:
+	if dem_data.is_empty():
+		return 0.0
+	var xs: Array = dem_data.get("x", [])
+	var zs: Array = dem_data.get("z", [])
+	var heights: Array = dem_data.get("heights_m", [])
+	if xs.is_empty() or zs.is_empty() or heights.is_empty():
+		return 0.0
+	var col := 0
+	var row := 0
+	var best_x := INF
+	var best_z := INF
+	for i in range(xs.size()):
+		var distance_x := absf(float(xs[i]) - x)
+		if distance_x < best_x:
+			best_x = distance_x
+			col = i
+	for i in range(zs.size()):
+		var distance_z := absf(float(zs[i]) - z)
+		if distance_z < best_z:
+			best_z = distance_z
+			row = i
+	return float(heights[row][col]) - float(dem_data.get("min_elevation_m", 0.0))
+
 func _create_ground() -> void:
 	var ground := MeshInstance3D.new()
 	var mesh := PlaneMesh.new()
@@ -90,8 +185,8 @@ func _create_road() -> void:
 		for i in range(points.size() - 1):
 			var a: Array = points[i]
 			var b: Array = points[i + 1]
-			var start := Vector3(float(a[0]), 0.025, float(a[1]))
-			var finish := Vector3(float(b[0]), 0.025, float(b[1]))
+			var start := Vector3(float(a[0]), _terrain_height_at(float(a[0]), float(a[1])) + 0.04, float(a[1]))
+			var finish := Vector3(float(b[0]), _terrain_height_at(float(b[0]), float(b[1])) + 0.04, float(b[1]))
 			var delta := finish - start
 			if delta.length() < 0.5:
 				continue
@@ -192,6 +287,9 @@ func _create_town() -> void:
 		var instance := MeshInstance3D.new()
 		instance.name = "OSM_Building_%d" % i
 		instance.mesh = building_mesh
+		var building_centre := Vector2((min_x + max_x) * 0.5, (min_z + max_z) * 0.5)
+		var building_base_y := _terrain_height_at(building_centre.x, building_centre.y)
+		instance.position.y = building_base_y
 		var building_material := _material(palette[i % palette.size()])
 		building_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 		instance.material_override = building_material
@@ -202,7 +300,7 @@ func _create_town() -> void:
 		var box := BoxShape3D.new()
 		box.size = Vector3(maxf(width, 1.0), height, maxf(depth, 1.0))
 		collision.shape = box
-		collision.position = Vector3((min_x + max_x) * 0.5, height * 0.5, (min_z + max_z) * 0.5)
+		collision.position = Vector3(building_centre.x, building_base_y + height * 0.5, building_centre.y)
 		collider.add_child(collision)
 		add_child(collider)
 
@@ -258,7 +356,7 @@ func _find_spawn_position() -> Vector3:
 	var best_distance := INF
 	for way in roads:
 		for point in way.get("points", []):
-			var candidate := Vector3(float(point[0]), 0.2, float(point[1]))
+			var candidate := Vector3(float(point[0]), _terrain_height_at(float(point[0]), float(point[1])) + 0.2, float(point[1]))
 			var distance := candidate.length_squared()
 			if distance < best_distance:
 				best_distance = distance
@@ -268,7 +366,7 @@ func _find_spawn_position() -> Vector3:
 func _create_mission_npc() -> void:
 	var npc := StaticBody3D.new()
 	npc.name = "MissionResident"
-	npc.position = Vector3(0, 0, -8.0)
+	npc.position = Vector3(0, _terrain_height_at(0.0, -8.0), -8.0)
 	npc.add_to_group("mission_npc")
 	var capsule := MeshInstance3D.new()
 	var mesh := CapsuleMesh.new()
