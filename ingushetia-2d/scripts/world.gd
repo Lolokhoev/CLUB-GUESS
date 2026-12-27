@@ -25,6 +25,7 @@ var mobile_controls: Control
 var villagers: Array[Node2D] = []
 var vehicles: Array[Node2D] = []
 var animals: Array[Node2D] = []
+var occupied_spawn_points: Array[Vector2] = []
 var game_hour := 10.0
 var weather := "Ясно"
 var graphics_quality := "Баланс"
@@ -309,12 +310,12 @@ func _collect_safe_road_routes(count: int, min_distance: float, max_distance: fl
 		var a: Vector2 = candidate["a"]
 		var b: Vector2 = candidate["b"]
 		var side: Vector2 = candidate["side"]
-		var route := PackedVector2Array([
-			(a + side * 3.0) * WORLD_SCALE,
-			(b + side * 3.0) * WORLD_SCALE
-		])
-		if _is_clear_position((a + side * 3.0), 2.0) and _is_clear_position((b + side * 3.0), 2.0):
+		var start_point := a + side * 3.0
+		var end_point := b + side * 3.0
+		if _is_clear_position(start_point, 2.0) and _is_clear_position(end_point, 2.0) and _is_spawn_point_available((start_point + end_point) * 0.5, 24.0):
+			var route := PackedVector2Array([start_point * WORLD_SCALE, end_point * WORLD_SCALE])
 			result.append(route)
+			occupied_spawn_points.append((start_point + end_point) * 0.5)
 	return result
 
 func _collect_safe_road_points(count: int, min_distance: float, max_distance: float) -> Array[Dictionary]:
@@ -324,8 +325,9 @@ func _collect_safe_road_points(count: int, min_distance: float, max_distance: fl
 		if result.size() >= count:
 			break
 		var point: Vector2 = candidate["mid"] + candidate["side"] * 4.0
-		if _is_clear_position(point, 2.5):
+		if _is_clear_position(point, 2.5) and _is_spawn_point_available(point, 24.0):
 			result.append({"point": point, "direction": candidate["direction"]})
+			occupied_spawn_points.append(point)
 	return result
 
 func _collect_road_candidates(min_distance: float, max_distance: float) -> Array[Dictionary]:
@@ -363,6 +365,12 @@ func _collect_road_candidates(min_distance: float, max_distance: float) -> Array
 		return float(a["distance"]) < float(b["distance"])
 	)
 	return candidates
+
+func _is_spawn_point_available(point: Vector2, minimum_distance: float) -> bool:
+	for occupied in occupied_spawn_points:
+		if occupied.distance_to(point) < minimum_distance:
+			return false
+	return true
 
 func _is_clear_position(point: Vector2, edge_clearance: float) -> bool:
 	for building in map_data.get("buildings", []):
@@ -568,7 +576,7 @@ func _update_hud() -> void:
 	hud.call("update_clock", time_text, weather)
 	hud.call("update_quest", _quest_text())
 	hud.call("update_money", coins)
-	hud.call("refresh_settings", weather, graphics_quality, sound_enabled)
+	hud.call("refresh_settings", weather, graphics_quality, sound_enabled, auto_save, time_text)
 
 func _quest_text() -> String:
 	match quest_stage:
