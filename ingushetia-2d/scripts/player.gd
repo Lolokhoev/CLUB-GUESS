@@ -101,7 +101,7 @@ func _draw() -> void:
 		return
 	# Stylised top-down character: shadow, backpack, coat, head and facing marker.
 	var step := sin(animation_clock * (13.0 if velocity.length() > 8.0 else 3.0)) * 2.0
-	draw_ellipse(Vector2(1.5, 13.0), Vector2(12.0, 7.0), Color(0.06, 0.08, 0.05, 0.28))
+	_draw_oval(Vector2(1.5, 13.0), Vector2(12.0, 7.0), Color(0.06, 0.08, 0.05, 0.28))
 	draw_rect(Rect2(Vector2(-9.0, -2.0), Vector2(18.0, 23.0)), Color(0.10, 0.21, 0.20), true)
 	draw_rect(Rect2(Vector2(-10.0, -1.0), Vector2(20.0, 18.0)), Color(0.17, 0.37, 0.42), true)
 	draw_rect(Rect2(Vector2(-5.0, 1.0 + step), Vector2(4.0, 13.0)), Color(0.19, 0.22, 0.21), true)
@@ -115,7 +115,7 @@ func _draw() -> void:
 	draw_circle(mark, 2.2, Color(0.96, 0.86, 0.62))
 	draw_arc(Vector2.ZERO, 13.0, 0.0, TAU, 28, Color(0.06, 0.10, 0.08, 0.65), 1.0, true)
 
-func draw_ellipse(at: Vector2, radii: Vector2, colour: Color) -> void:
+func _draw_oval(at: Vector2, radii: Vector2, colour: Color) -> void:
 	var points := PackedVector2Array()
 	for i in range(20):
 		var angle := TAU * float(i) / 20.0
