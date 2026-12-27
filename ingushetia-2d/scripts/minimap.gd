@@ -34,7 +34,7 @@ func _draw() -> void:
 	var centre_screen := size * 0.5
 	var player_position := Vector2.ZERO
 	if player:
-		player_position = player.global_position / 8.0
+		player_position = player.global_position
 
 	var centre_map := player_position
 	var radius := 220.0
@@ -106,6 +106,13 @@ func _draw() -> void:
 		var player_screen: Vector2 = transform_point.call(player_position)
 		draw_circle(player_screen, 5.5, Color(0.24, 0.76, 0.92))
 		draw_arc(player_screen, 8.0, 0.0, TAU, 28, Color(0.95, 0.97, 0.91), 1.4, true)
+		var yaw := float(player.call("get_camera_yaw"))
+		var forward := Vector2.UP.rotated(yaw)
+		var side := Vector2.RIGHT.rotated(yaw)
+		var tip := player_screen + forward * 17.0
+		var left := player_screen - forward * 5.0 - side * 5.0
+		var right_point := player_screen - forward * 5.0 + side * 5.0
+		draw_colored_polygon(PackedVector2Array([tip, left, right_point]), Color(0.24, 0.76, 0.92))
 
 	var title := "КАРТА СЕЛА" if full_map else "НОВЫЙ РЕДАНТ"
 	draw_string(ThemeDB.fallback_font, Vector2(9.0, 19.0), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.96, 0.94, 0.84))
