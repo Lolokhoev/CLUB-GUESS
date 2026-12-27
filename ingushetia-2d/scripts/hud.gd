@@ -20,6 +20,13 @@ var graphics_button: Button
 var sound_button: Button
 var time_button: Button
 var auto_save_button: Button
+var winter_button: Button
+var blue_hour_button: Button
+var interior_button: Button
+var volumetric_button: Button
+var texture_button: Button
+var greebles_button: Button
+var holiday_button: Button
 var settings_open := false
 
 func configure(world_node: Node, data: Dictionary) -> void:
@@ -195,17 +202,27 @@ func _build_settings() -> void:
 	settings_panel = PanelContainer.new()
 	settings_panel.name = "SettingsPanel"
 	settings_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	settings_panel.offset_left = -180.0
-	settings_panel.offset_top = -160.0
-	settings_panel.offset_right = 180.0
-	settings_panel.offset_bottom = 160.0
-	settings_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.035, 0.055, 0.052, 0.98)))
+	settings_panel.offset_left = -195.0
+	settings_panel.offset_top = -170.0
+	settings_panel.offset_right = 195.0
+	settings_panel.offset_bottom = 170.0
+	settings_panel.add_theme_stylebox_override("panel", _panel_style(Color(0.035, 0.055, 0.052, 0.985)))
 	settings_panel.visible = false
 	root.add_child(settings_panel)
 
+	var scroll := ScrollContainer.new()
+	scroll.name = "SettingsScroll"
+	scroll.custom_minimum_size = Vector2(360.0, 315.0)
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	settings_panel.add_child(scroll)
+
 	var stack := VBoxContainer.new()
+	stack.custom_minimum_size = Vector2(350.0, 0.0)
+	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stack.add_theme_constant_override("separation", 5)
-	settings_panel.add_child(stack)
+	scroll.add_child(stack)
 
 	var title := Label.new()
 	title.text = "НАСТРОЙКИ ИГРЫ"
@@ -214,20 +231,41 @@ func _build_settings() -> void:
 	title.add_theme_color_override("font_color", Color(0.97, 0.96, 0.88))
 	stack.add_child(title)
 
-	weather_button = _make_button(stack, "ПОГОДА: ЯСНО", Vector2.ZERO, Vector2(320.0, 34.0))
+	weather_button = _make_button(stack, "ПОГОДА: СНЕГ", Vector2.ZERO, Vector2(340.0, 34.0))
 	weather_button.pressed.connect(func(): world.call("cycle_weather"))
-	time_button = _make_button(stack, "ВРЕМЯ: ПЕРЕКЛЮЧИТЬ", Vector2.ZERO, Vector2(320.0, 34.0))
+	time_button = _make_button(stack, "ВРЕМЯ: 17:20", Vector2.ZERO, Vector2(340.0, 34.0))
 	time_button.pressed.connect(func(): world.call("cycle_time"))
-	graphics_button = _make_button(stack, "ГРАФИКА: БАЛАНС", Vector2.ZERO, Vector2(320.0, 34.0))
+	graphics_button = _make_button(stack, "ГРАФИКА: БАЛАНС", Vector2.ZERO, Vector2(340.0, 34.0))
 	graphics_button.pressed.connect(func(): world.call("toggle_graphics"))
-	sound_button = _make_button(stack, "ЗВУК: ВКЛ", Vector2.ZERO, Vector2(320.0, 34.0))
+	sound_button = _make_button(stack, "ЗВУК: ВКЛ", Vector2.ZERO, Vector2(340.0, 34.0))
 	sound_button.pressed.connect(func(): world.call("toggle_sound"))
-	auto_save_button = _make_button(stack, "АВТОСОХРАНЕНИЕ: ВКЛ", Vector2.ZERO, Vector2(320.0, 34.0))
+	auto_save_button = _make_button(stack, "АВТОСОХРАНЕНИЕ: ВКЛ", Vector2.ZERO, Vector2(340.0, 34.0))
 	auto_save_button.pressed.connect(func(): world.call("toggle_auto_save"))
 
-	var save_button := _make_button(stack, "СОХРАНИТЬ ИГРУ", Vector2.ZERO, Vector2(320.0, 34.0))
+	var visual_header := Label.new()
+	visual_header.text = "ГРАФИКА И АТМОСФЕРА"
+	visual_header.add_theme_font_size_override("font_size", 12)
+	visual_header.add_theme_color_override("font_color", Color(0.80, 0.88, 0.84))
+	stack.add_child(visual_header)
+
+	winter_button = _make_button(stack, "ЗИМА И СНЕГ: ВКЛ", Vector2.ZERO, Vector2(340.0, 34.0))
+	winter_button.pressed.connect(func(): world.call("toggle_winter_mode"))
+	blue_hour_button = _make_button(stack, "ГОЛУБОЙ ЧАС: ВКЛ", Vector2.ZERO, Vector2(340.0, 34.0))
+	blue_hour_button.pressed.connect(func(): world.call("toggle_blue_hour"))
+	interior_button = _make_button(stack, "ИНТЕРЬЕРЫ В ОКНАХ: ВКЛ", Vector2.ZERO, Vector2(340.0, 34.0))
+	interior_button.pressed.connect(func(): world.call("toggle_interior_mapping"))
+	volumetric_button = _make_button(stack, "ОБЪЁМНЫЙ СВЕТ: ВКЛ", Vector2.ZERO, Vector2(340.0, 34.0))
+	volumetric_button.pressed.connect(func(): world.call("toggle_volumetric_light"))
+	texture_button = _make_button(stack, "ПРОЦЕДУРНЫЕ ТЕКСТУРЫ: ВКЛ", Vector2.ZERO, Vector2(340.0, 34.0))
+	texture_button.pressed.connect(func(): world.call("toggle_procedural_textures"))
+	greebles_button = _make_button(stack, "ДЕТАЛИ ФАСАДОВ: ВКЛ", Vector2.ZERO, Vector2(340.0, 34.0))
+	greebles_button.pressed.connect(func(): world.call("toggle_facade_greebles"))
+	holiday_button = _make_button(stack, "НОВОГОДНИЙ ДВОР: ВКЛ", Vector2.ZERO, Vector2(340.0, 34.0))
+	holiday_button.pressed.connect(func(): world.call("toggle_holiday_dressing"))
+
+	var save_button := _make_button(stack, "СОХРАНИТЬ ИГРУ", Vector2.ZERO, Vector2(340.0, 34.0))
 	save_button.pressed.connect(func(): world.call("save_game"))
-	var close := _make_button(stack, "ЗАКРЫТЬ", Vector2.ZERO, Vector2(320.0, 34.0))
+	var close := _make_button(stack, "ЗАКРЫТЬ", Vector2.ZERO, Vector2(340.0, 34.0))
 	close.pressed.connect(toggle_settings)
 
 func _build_inventory() -> void:
@@ -344,7 +382,7 @@ func toggle_map() -> void:
 		map_view.call("set_full_map", false)
 		map_close_button.visible = false
 
-func refresh_settings(weather: String, graphics: String, sound_enabled: bool, auto_save: bool = true, time_text: String = "") -> void:
+func refresh_settings(weather: String, graphics: String, sound_enabled: bool, auto_save: bool = true, time_text: String = "", winter: bool = true, blue_hour: bool = true, interiors: bool = true, volume: bool = true, procedural: bool = true, greebles: bool = true, holiday: bool = true) -> void:
 	if weather_button:
 		weather_button.text = "ПОГОДА: %s" % weather.to_upper()
 	if graphics_button:
@@ -355,3 +393,17 @@ func refresh_settings(weather: String, graphics: String, sound_enabled: bool, au
 		time_button.text = "ВРЕМЯ: %s  ·  +6 ЧАСОВ" % time_text
 	if auto_save_button:
 		auto_save_button.text = "АВТОСОХРАНЕНИЕ: ВКЛ" if auto_save else "АВТОСОХРАНЕНИЕ: ВЫКЛ"
+	if winter_button:
+		winter_button.text = "ЗИМА И СНЕГ: ВКЛ" if winter else "ЗИМА И СНЕГ: ВЫКЛ"
+	if blue_hour_button:
+		blue_hour_button.text = "ГОЛУБОЙ ЧАС: ВКЛ" if blue_hour else "ГОЛУБОЙ ЧАС: ВЫКЛ"
+	if interior_button:
+		interior_button.text = "ИНТЕРЬЕРЫ В ОКНАХ: ВКЛ" if interiors else "ИНТЕРЬЕРЫ В ОКНАХ: ВЫКЛ"
+	if volumetric_button:
+		volumetric_button.text = "ОБЪЁМНЫЙ СВЕТ: ВКЛ" if volume else "ОБЪЁМНЫЙ СВЕТ: ВЫКЛ"
+	if texture_button:
+		texture_button.text = "ПРОЦЕДУРНЫЕ ТЕКСТУРЫ: ВКЛ" if procedural else "ПРОЦЕДУРНЫЕ ТЕКСТУРЫ: ВЫКЛ"
+	if greebles_button:
+		greebles_button.text = "ДЕТАЛИ ФАСАДОВ: ВКЛ" if greebles else "ДЕТАЛИ ФАСАДОВ: ВЫКЛ"
+	if holiday_button:
+		holiday_button.text = "НОВОГОДНИЙ ДВОР: ВКЛ" if holiday else "НОВОГОДНИЙ ДВОР: ВЫКЛ"
