@@ -248,7 +248,36 @@ func _draw_barriers() -> void:
 		if str(barrier.get("type", "")) == "fence":
 			colour = Color(0.32, 0.36, 0.34)
 			thickness = 4.0
-		draw_polyline(points, colour, thickness, true)
+		if int(barrier.get("id", 0)) == 1332834768 and points.size() >= 3:
+			# The OSM service-lane endpoint meets this school fence within ~6m.
+			# Leave a 4m opening at the mapped access point, with gate posts on both sides.
+			var metres := PackedVector2Array()
+			for value in raw:
+				metres.append(Vector2(float(value[0]), float(value[1])))
+				var gate_along := _distance_on_line(metres, Vector2(-585.55, 65.21))
+			var walked := 0.0
+			for index in range(metres.size() - 1):
+				var a := metres[index]
+				var b := metres[index + 1]
+				var length := a.distance_to(b)
+				var cuts: Array[float] = [0.0, length]
+				for edge in [gate_along - 2.0, gate_along + 2.0]:
+					if edge > walked and edge < walked + length:
+						cuts.append(edge - walked)
+				cuts.sort()
+				for cut_index in range(cuts.size() - 1):
+					var mid := walked + (float(cuts[cut_index]) + float(cuts[cut_index + 1])) * 0.5
+					if absf(mid - gate_along) < 2.0:
+						continue
+					var from_point := a.lerp(b, float(cuts[cut_index]) / maxf(length, 0.01)) * WORLD_SCALE
+					var to_point := a.lerp(b, float(cuts[cut_index + 1]) / maxf(length, 0.01)) * WORLD_SCALE
+					draw_line(from_point, to_point, colour, thickness, true)
+				walked += length
+			var gate_center := Vector2(-585.55, 59.0) * WORLD_SCALE
+			draw_circle(gate_center + Vector2(-15.0, 0.0), 4.0, colour.lightened(0.22))
+			draw_circle(gate_center + Vector2(15.0, 0.0), 4.0, colour.lightened(0.22))
+		else:
+			draw_polyline(points, colour, thickness, true)
 		for point in points:
 			draw_circle(point, 2.2, colour.lightened(0.18))
 
@@ -300,6 +329,26 @@ func _draw_weather_overlay() -> void:
 				var x := fposmod(float(i * 83 + 17), extents.x * 2.0) - extents.x
 				var y := fposmod(float(i * 131 + 31), extents.y * 2.0) - extents.y
 				draw_line(centre + Vector2(x, y), centre + Vector2(x - 5.0, y + 15.0), Color(0.67, 0.78, 0.84, 0.48), 1.5)
+
+func _distance_on_line(points: PackedVector2Array, target: Vector2) -> float:
+	var best_distance := INF
+	var best_along := 0.0
+	var walked := 0.0
+	for index in range(points.size() - 1):
+		var a := points[index]
+		var b := points[index + 1]
+		var segment := b - a
+		var length_sq := segment.length_squared()
+		if length_sq < 0.001:
+			continue
+		var t := clampf((target - a).dot(segment) / length_sq, 0.0, 1.0)
+		var projected := a + segment * t
+		var distance := projected.distance_to(target)
+		if distance < best_distance:
+			best_distance = distance
+			best_along = walked + sqrt(length_sq) * t
+		walked += sqrt(length_sq)
+	return best_along
 
 func _closed_polygon(points: PackedVector2Array) -> PackedVector2Array:
 	var result := points.duplicate()
