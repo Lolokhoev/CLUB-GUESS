@@ -15,6 +15,7 @@ var riding_bike := false
 var gravity := 18.0
 var camera_pivot: Node3D
 var camera: Camera3D
+var bicycle: Node3D
 
 func _ready() -> void:
 	floor_snap_length = 0.3
@@ -46,8 +47,19 @@ func request_jump() -> void:
 	if not riding_bike:
 		jump_requested = true
 
+func set_bicycle(value: Node3D) -> void:
+	bicycle = value
+
 func set_riding_bike(value: bool) -> void:
+	if value == riding_bike or bicycle == null:
+		return
 	riding_bike = value
+	if riding_bike:
+		bicycle.reparent(self, false)
+		bicycle.transform = Transform3D(Basis.IDENTITY, Vector3(0.0, -0.15, 0.0))
+	else:
+		bicycle.reparent(get_parent(), true)
+		bicycle.global_transform = global_transform * Transform3D(Basis.IDENTITY, Vector3(1.3, -0.15, 0.0))
 	if camera_pivot:
 		camera_pivot.position.y = 1.34 if riding_bike else 1.58
 	if camera:
