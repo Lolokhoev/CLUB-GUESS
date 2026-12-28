@@ -1,0 +1,41 @@
+name: SKORESTREAM Web Checks
+
+on:
+  push:
+    branches:
+      - skorestream-dev
+    paths:
+      - "skorestream-web/**"
+      - ".github/workflows/skorestream-web-check.yml"
+  pull_request:
+    paths:
+      - "skorestream-web/**"
+      - ".github/workflows/skorestream-web-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    name: Validate browser studio
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check skorestream-web/app.js
+          node --check skorestream-web/prepare.js
+          node --check skorestream-web/sw.js
+      - name: Verify preparation files
+        run: |
+          test -s skorestream-web/index.html
+          test -s skorestream-web/prepare.html
+          test -s skorestream-web/prepare.css
+          test -s skorestream-web/prepare.js
+          grep -q "prepare.html" skorestream-web/sw.js
