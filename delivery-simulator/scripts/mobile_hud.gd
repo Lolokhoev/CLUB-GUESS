@@ -1,12 +1,15 @@
 extends CanvasLayer
+
 signal move_changed(value: Vector2)
 signal look_changed(delta: Vector2)
 signal interact_pressed
 signal sprint_changed(value: bool)
 signal jump_pressed
+
 var joystick_vector := Vector2.ZERO
 var joystick_touch := -1
 var look_touch := -1
+var sprint_touch := -1
 var sprinting := false
 var action_rect := Rect2()
 var sprint_rect := Rect2()
@@ -61,7 +64,8 @@ func _on_gui_input(event: InputEvent) -> void:
 				_update_joystick(p)
 			elif action_rect.has_point(p):
 				interact_pressed.emit()
-			elif sprint_rect.has_point(p):
+			elif sprint_rect.has_point(p) and sprint_touch == -1:
+				sprint_touch = event.index
 				sprinting = true
 				sprint_changed.emit(true)
 			elif jump_rect.has_point(p):
@@ -75,7 +79,8 @@ func _on_gui_input(event: InputEvent) -> void:
 				move_changed.emit(Vector2.ZERO)
 			if event.index == look_touch:
 				look_touch = -1
-			if sprinting:
+			if event.index == sprint_touch:
+				sprint_touch = -1
 				sprinting = false
 				sprint_changed.emit(false)
 	elif event is InputEventScreenDrag:
