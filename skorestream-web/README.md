@@ -2,7 +2,7 @@
 
 Professional 16:9 football broadcast control room for Android Chrome and installable PWA.
 
-## Version 0.6.0
+## Version 0.6.0 + portrait preparation workspace
 - Landscape 16:9 production monitor and broadcast control room
 - Cinematic SKORE opening and animated transition stingers
 - Top-left scorebug: team emblems, names, score, league and match time
@@ -26,6 +26,9 @@ Professional 16:9 football broadcast control room for Android Chrome and install
 
 ## Browser
 https://lolokhoev.github.io/CLUB-GUESS/skorestream/
+
+## Portrait preparation
+Open `prepare.html` from the browser app or tap the preparation icon in the studio header. Enter the competition, date, venue, teams, crests, squads, coaches, officials and graphics preferences. The page shares the existing local match data with the live studio and supports JSON export/import. Data stays in this browser on this device.
 
 ## How to prepare a match
 1. Open **Команды** and set team names, upload emblems and organization logo.
