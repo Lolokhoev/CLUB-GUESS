@@ -1,26 +1,32 @@
 # Delivery Simulator
 
-Standalone Godot 4 first-person delivery simulator prototype for Android phones, with a colorful Roblox-inspired low-poly style.
+A standalone Godot 4 first-person delivery simulator prototype for Android phones and modern browsers. It uses a colorful, Roblox-inspired low-poly style and free, procedural assets.
 
-## Current vertical slice
-- Small procedural town, road, sidewalks, houses, trees and street lamps.
-- First-person CharacterBody3D movement.
-- Desktop controls: WASD, mouse look, Shift to sprint, E to interact.
-- Touch controls: left virtual joystick, right-side swipe camera, action/sprint/jump buttons.
-- First delivery loop: collect a parcel at the blue kiosk, take it to the marked customer, earn 75 coins.
-- Godot Compatibility renderer for mobile devices.
+## Play in a browser
 
-## Run
-Open this folder in Godot 4.3 or later and run scenes/main.tscn.
+After the **Build and publish Delivery Simulator Web** workflow succeeds, open:
 
-## Mobile
-Configure the project for landscape orientation before Android export. Configure Android export templates in Godot. Test on a real device; performance and touch layout must be verified on POCO X6.
+https://lolokhoev.github.io/CLUB-GUESS/delivery-simulator/
 
-## Roadmap
-1. Vehicle driving and courier bicycle.
-2. More districts, route navigation and customer NPCs.
-3. Inventory, upgrades, garage and shop.
-4. Save/load, daily missions and progression.
-5. Audio, animations, polish and Android release.
+The browser build is published from the `feature/delivery-simulator` branch through GitHub Pages. On a phone, use landscape orientation.
 
-No paid services, external APIs or paid assets are required.
+## Current gameplay
+- Small procedural town, road, sidewalks, low-poly houses, trees and street lamps.
+- First-person movement, keyboard/mouse support and mobile touch controls.
+- Left virtual joystick, right-side camera swipe, action, sprint and jump buttons.
+- A courier bicycle near the parcel kiosk. Approach it and press the action button to mount or dismount.
+- Collect a parcel at the blue kiosk, deliver it to the active customer, earn 75 coins, then receive the next address.
+- Wallet, completed orders and next address index save locally through Godot's `user://` storage.
+
+## Controls
+- **Mobile:** left joystick to move, swipe on the right half to look, green button to interact, blue buttons to sprint and jump.
+- **Desktop browser:** WASD, mouse to look, Shift to sprint, E to interact, Space to jump.
+
+## Run in Godot
+Open this folder in Godot 4.3 or later and run `scenes/main.tscn`.
+
+## Technical notes
+- Godot Compatibility renderer.
+- Browser export preset: `Web`.
+- No paid services, external APIs or paid assets.
+- Android performance and touch layout still require testing on a real POCO X6.
