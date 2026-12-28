@@ -1,24 +1,54 @@
 extends Node3D
+
 const PlayerScript = preload("res://scripts/player.gd")
 const HudScript = preload("res://scripts/mobile_hud.gd")
+const SAVE_PATH := "user://delivery_simulator_save.cfg"
+
 var player: CharacterBody3D
 var hud
 var money := 120
 var delivered := 0
 var package_taken := false
-var target_position := Vector3(0, 0, -26)
+var target_index := 0
+var target_position := Vector3.ZERO
+var delivery_positions: Array[Vector3] = [
+	Vector3(12.0, 0.0, -26.0),
+	Vector3(-12.0, 0.0, -46.0),
+	Vector3(12.0, 0.0, -60.0),
+	Vector3(-12.0, 0.0, 28.0)
+]
+var target_markers: Array[MeshInstance3D] = []
+var bike_position := Vector3(1.8, 0.0, 11.0)
+var bike_node: Node3D
 var message_label: Label
 var money_label: Label
 var task_label: Label
 
 func _ready() -> void:
 	add_to_group("delivery_game")
+	_load_progress()
 	_build_environment()
 	_build_town()
 	_build_delivery_points()
+	_build_bicycle()
 	_build_player()
 	_build_hud()
 	_update_ui()
+
+func _load_progress() -> void:
+	var config := ConfigFile.new()
+	if config.load(SAVE_PATH) == OK:
+		money = maxi(120, int(config.get_value("profile", "money", 120)))
+		delivered = maxi(0, int(config.get_value("profile", "delivered", 0)))
+		target_index = posmod(int(config.get_value("profile", "target_index", 0)), delivery_positions.size())
+	target_position = delivery_positions[target_index]
+
+func _save_progress() -> void:
+	var config := ConfigFile.new()
+	config.set_value("profile", "money", money)
+	config.set_value("profile", "delivered", delivered)
+	config.set_value("profile", "target_index", target_index)
+	config.save(SAVE_PATH)
 
 func _build_environment() -> void:
 	var world_env := WorldEnvironment.new()
@@ -68,9 +98,69 @@ func _build_delivery_points() -> void:
 	_box("Parcel pickup kiosk", Vector3(-4.5, 1.2, 8), Vector3(3.2, 2.4, 2.2), Color(0.15,0.47,0.86), true)
 	_box("Kiosk sign", Vector3(-4.5, 2.8, 6.85), Vector3(2.2,0.65,0.12), Color(1.0,0.77,0.22), false)
 	_marker(Vector3(-4.5, 0.2, 5.2), Color(0.2,0.9,0.6))
-	_marker(target_position, Color(1.0,0.72,0.16))
-	var customer := _box("Customer", target_position + Vector3(0,0.95,-1.2), Vector3(0.8,1.9,0.65), Color(0.98,0.72,0.48), false)
-	customer.rotation.y = PI
+	for i in range(delivery_positions.size()):
+		var destination := delivery_positions[i]
+		var marker_color := Color(1.0,0.72,0.16) if i == target_index else Color(0.38,0.48,0.60,0.48)
+		target_markers.append(_marker(destination, marker_color))
+		var customer := _box("Customer_%d" % i, destination + Vector3(0,0.95,1.0), Vector3(0.8,1.9,0.65), Color(0.98,0.72,0.48), false)
+		customer.rotation.y = PI if destination.x > 0 else 0.0
+
+func _build_bicycle() -> void:
+	bike_node = Node3D.new()
+	bike_node.name = "CourierBicycle"
+	bike_node.position = bike_position
+	add_child(bike_node)
+	var tire_material := _material(Color(0.07,0.08,0.10))
+	var frame_material := _material(Color(0.12,0.39,0.82))
+	var metal_material := _material(Color(0.72,0.78,0.84))
+	for z in [-0.78, 0.78]:
+		var wheel := MeshInstance3D.new()
+		var torus := TorusMesh.new()
+		torus.inner_radius = 0.39
+		torus.outer_radius = 0.48
+		torus.rings = 12
+		torus.ring_segments = 8
+		wheel.mesh = torus
+		wheel.rotation.y = PI / 2.0
+		wheel.position = Vector3(0, 0.52, z)
+		wheel.material_override = tire_material
+		bike_node.add_child(wheel)
+	var rear := Vector3(0, 0.52, 0.78)
+	var front := Vector3(0, 0.52, -0.78)
+	var crank := Vector3(0, 0.52, 0.0)
+	var seat_post := Vector3(0, 1.08, 0.28)
+	var head := Vector3(0, 0.98, -0.48)
+	_add_rod(bike_node, rear, crank, 0.075, frame_material)
+	_add_rod(bike_node, crank, seat_post, 0.075, frame_material)
+	_add_rod(bike_node, seat_post, rear, 0.075, frame_material)
+	_add_rod(bike_node, seat_post, head, 0.075, frame_material)
+	_add_rod(bike_node, head, crank, 0.075, frame_material)
+	_add_rod(bike_node, head, front, 0.075, frame_material)
+	_add_rod(bike_node, head + Vector3(0,0.30,0), head + Vector3(0,0.30,0), 0.05, metal_material)
+	_add_bike_box(Vector3(0,1.15,0.34), Vector3(0.46,0.10,0.22), Color(0.08,0.09,0.11))
+	_add_bike_box(Vector3(0,1.28,-0.56), Vector3(0.58,0.07,0.10), metal_material.albedo_color)
+	_add_bike_box(Vector3(0,0.52,0), Vector3(0.52,0.09,0.09), Color(0.12,0.12,0.13))
+
+func _add_rod(parent: Node3D, start: Vector3, finish: Vector3, thickness: float, material: StandardMaterial3D) -> void:
+	if start.distance_to(finish) < 0.001:
+		return
+	var visual := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(thickness, thickness, start.distance_to(finish))
+	visual.mesh = mesh
+	visual.position = (start + finish) * 0.5
+	visual.look_at(finish, Vector3.UP)
+	visual.material_override = material
+	parent.add_child(visual)
+
+func _add_bike_box(pos: Vector3, size: Vector3, color: Color) -> void:
+	var visual := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	visual.mesh = mesh
+	visual.position = pos
+	visual.material_override = _material(color)
+	bike_node.add_child(visual)
 
 func _build_player() -> void:
 	player = PlayerScript.new()
@@ -89,7 +179,7 @@ func _build_hud() -> void:
 	add_child(layer)
 	var panel := PanelContainer.new()
 	panel.position = Vector2(22, 18)
-	panel.custom_minimum_size = Vector2(280, 100)
+	panel.custom_minimum_size = Vector2(300, 112)
 	layer.add_child(panel)
 	var col := VBoxContainer.new()
 	panel.add_child(col)
@@ -104,14 +194,18 @@ func _build_hud() -> void:
 	message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	message_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	message_label.offset_top = 30
-	message_label.offset_left = -250
-	message_label.offset_right = 250
+	message_label.offset_left = -300
+	message_label.offset_right = 300
 	layer.add_child(message_label)
 
 func try_interact() -> void:
 	_interact()
 
 func _interact() -> void:
+	if player.global_position.distance_to(bike_position) < 3.2:
+		player.set_riding_bike(not player.riding_bike)
+		message_label.text = "Сел на велосипед" if player.riding_bike else "Слез с велосипеда"
+		return
 	if not package_taken and player.global_position.distance_to(Vector3(-4.5,0,5.2)) < 4.0:
 		package_taken = true
 		message_label.text = "Посылка получена! Доставь её клиенту."
@@ -120,16 +214,33 @@ func _interact() -> void:
 		package_taken = false
 		delivered += 1
 		money += 75
+		target_index = (target_index + 1) % delivery_positions.size()
+		target_position = delivery_positions[target_index]
+		_update_target_markers()
+		_save_progress()
 		message_label.text = "Заказ доставлен! +75 монет"
 		_update_ui()
 	else:
 		message_label.text = "Подойди к отмеченному месту"
+
+func _update_target_markers() -> void:
+	for i in range(target_markers.size()):
+		var marker_material := target_markers[i].material_override as StandardMaterial3D
+		if marker_material:
+			marker_material.albedo_color = Color(1.0,0.72,0.16) if i == target_index else Color(0.38,0.48,0.60,0.48)
+			marker_material.emission = marker_material.albedo_color
 
 func _update_ui() -> void:
 	if money_label:
 		money_label.text = "●  %d монет" % money
 	if task_label:
 		task_label.text = "ЗАКАЗЫ: %d   |   %s" % [delivered, "ЗАБЕРИ ПОСЫЛКУ" if not package_taken else "ДОСТАВЬ КЛИЕНТУ"]
+
+func _material(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.86
+	return material
 
 func _box(label: String, pos: Vector3, size: Vector3, color: Color, collision: bool) -> StaticBody3D:
 	var body := StaticBody3D.new()
@@ -139,10 +250,7 @@ func _box(label: String, pos: Vector3, size: Vector3, color: Color, collision: b
 	mesh.size = size
 	var visual := MeshInstance3D.new()
 	visual.mesh = mesh
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 0.86
-	visual.material_override = material
+	visual.material_override = _material(color)
 	body.add_child(visual)
 	if collision:
 		var shape := CollisionShape3D.new()
@@ -162,7 +270,7 @@ func _lamp(pos: Vector3) -> void:
 	_box("Street lamp", pos + Vector3(0,3.4,0), Vector3(0.18,6.8,0.18), Color(0.18,0.2,0.23), false)
 	_box("Lamp head", pos + Vector3(0,6.8,0), Vector3(1.0,0.2,0.45), Color(1.0,0.9,0.62), false)
 
-func _marker(pos: Vector3, color: Color) -> void:
+func _marker(pos: Vector3, color: Color) -> MeshInstance3D:
 	var marker := MeshInstance3D.new()
 	var cylinder := CylinderMesh.new()
 	cylinder.top_radius = 0.1
@@ -170,9 +278,9 @@ func _marker(pos: Vector3, color: Color) -> void:
 	cylinder.height = 0.22
 	marker.mesh = cylinder
 	marker.position = pos + Vector3(0,0.18,0)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
+	var mat := _material(color)
 	mat.emission_enabled = true
 	mat.emission = color
 	marker.material_override = mat
 	add_child(marker)
+	return marker
