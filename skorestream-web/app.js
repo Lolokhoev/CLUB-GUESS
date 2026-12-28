@@ -37,10 +37,12 @@ function drawScorebug(now){
  rounded(x,y,w,h,10*s,'rgba(7,17,29,.96)');
  ctx.strokeStyle='rgba(183,204,222,.18)';ctx.lineWidth=1*s;ctx.beginPath();ctx.roundRect(x,y,w,h,10*s);ctx.stroke();
  ctx.fillStyle=accent;rounded(x,y,4*s,h,2*s,accent);
- if(savedState.orgBug&&$('orgBugToggle').checked&&getImage('orgLogo'))drawLogo('orgLogo',x+13*s,y+10*s,22*s,'S',accent);
+ const showOrg=savedState.orgBug&&$('orgBugToggle').checked&&!!getImage('orgLogo');
+ if(showOrg)drawLogo('orgLogo',x+13*s,y+8*s,24*s,'S',accent);
  if($('leagueBugToggle').checked&&savedState.leagueBug){
    const league=value('leagueName').toUpperCase().slice(0,42);
-   drawTextFit(league,x+18*s,y+19*s,w-36*s,9*s,'#91A7BB',850);
+   const leagueX=x+(showOrg?46:18)*s;
+   drawTextFit(league,leagueX,y+19*s,w-(showOrg?64:36)*s,9*s,'#91A7BB',850);
  }
  const logoY=y+34*s,logoSize=46*s,baseline=y+58*s;
  drawLogo('homeLogo',x+16*s,logoY,logoSize,homeCode,accent);
