@@ -48,9 +48,6 @@ jobs:
         run: |
           node --check skorestream-web/app.js
           node --check skorestream-web/sw.js
-          node --check skorestream-web/prepare.js
-          test -s skorestream-web/prepare.html
-          test -s skorestream-web/prepare.css
           node -e "JSON.parse(require('node:fs').readFileSync('skorestream-web/manifest.webmanifest','utf8'))"
 
       - name: Build existing browser apps
