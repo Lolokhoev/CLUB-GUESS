@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - skorestream-dev
+      - skorestream-ui-refresh
     paths:
       - "skorestream-web/**"
       - ".github/workflows/skorestream-web-check.yml"
