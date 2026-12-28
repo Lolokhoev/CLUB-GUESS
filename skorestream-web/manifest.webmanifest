@@ -9,6 +9,6 @@
   "display":"standalone",
   "orientation":"landscape",
   "background_color":"#060d18",
-  "theme_color":"#07101e",
+  "theme_color":"#0b141e",
   "icons":[{"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
 }
