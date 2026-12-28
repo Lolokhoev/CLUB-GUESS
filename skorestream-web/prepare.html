@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#081523">
+  <meta name="description" content="Подготовка футбольного матча для SKORESTREAM">
+  <title>SKORESTREAM — Подготовка матча</title>
+  <link rel="stylesheet" href="./prepare.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <a class="brand" href="./index.html" aria-label="Открыть студию">
+        <span class="brand-mark">S<span>.</span></span>
+        <span><b>SKORE<span>STREAM</span></b><small>MATCH CONTROL</small></span>
+      </a>
+      <span class="local-state" id="saveState"><i></i> ЛОКАЛЬНО</span>
+    </header>
+
+    <main>
+      <section class="intro">
+        <div class="eyebrow">BROADCAST WORKSPACE / 01</div>
+        <h1>Подготовка матча</h1>
+        <p>Заполни данные вертикально. Перед эфиром открой горизонтальную студию.</p>
+      </section>
+
+      <nav class="step-nav" aria-label="Разделы подготовки">
+        <button class="step-button active" data-step="match"><span>01</span>Матч</button>
+        <button class="step-button" data-step="teams"><span>02</span>Команды</button>
+        <button class="step-button" data-step="lineups"><span>03</span>Составы</button>
+        <button class="step-button" data-step="officials"><span>04</span>Судьи</button>
+        <button class="step-button" data-step="graphics"><span>05</span>Графика</button>
+        <button class="step-button" data-step="output"><span>06</span>Эфир</button>
+      </nav>
+
+      <section class="step-panel active" id="step-match">
+        <div class="section-head"><div><div class="eyebrow">MATCH INFORMATION</div><h2>Информация о встрече</h2></div><span class="step-count">1 / 6</span></div>
+        <div class="card">
+          <label class="field">Турнир / соревнование<input id="leagueName" maxlength="48" placeholder="Например: Зимний чемпионат Ингушетии"></label>
+          <div class="field-grid">
+            <label class="field">Дата матча<input id="matchDate" type="date"></label>
+            <label class="field">Время начала<input id="matchTime" type="time"></label>
+          </div>
+          <label class="field">Стадион / место проведения<input id="matchVenue" maxlength="80" placeholder="Название стадиона или площадки"></label>
+          <div class="team-pair">
+            <label class="field">Хозяева<input id="homeName" maxlength="20" placeholder="Команда хозяев"></label>
+            <label class="field">Гости<input id="awayName" maxlength="20" placeholder="Команда гостей"></label>
+          </div>
+        </div>
+        <div class="tip"><b>Подсказка</b><span>Названия и турнир попадут в эфирную графику. Дата и место сохраняются в данных матча.</span></div>
+        <div class="actions"><button class="button primary next-step" data-next="teams">ДАЛЕЕ: КОМАНДЫ <span>→</span></button></div>
+      </section>
+
+      <section class="step-panel" id="step-teams">
+        <div class="section-head"><div><div class="eyebrow">TEAM IDENTITY</div><h2>Команды и эмблемы</h2></div><span class="step-count">2 / 6</span></div>
+        <div class="card team-card">
+          <div class="team-card-head"><b>ХОЗЯЕВА</b><span id="homeLogoStatus">ЭМБЛЕМА НЕ ДОБАВЛЕНА</span></div>
+          <div class="logo-row"><div class="logo-preview" id="homeLogoPreview">H</div><div><label class="upload-button" for="homeLogoFile">ЗАГРУЗИТЬ ЭМБЛЕМУ</label><input class="file-input" id="homeLogoFile" type="file" accept="image/*"><small>PNG или JPG · изображение будет уменьшено для телефона</small></div></div>
+        </div>
+        <div class="card team-card">
+          <div class="team-card-head"><b>ГОСТИ</b><span id="awayLogoStatus">ЭМБЛЕМА НЕ ДОБАВЛЕНА</span></div>
+          <div class="logo-row"><div class="logo-preview blue" id="awayLogoPreview">A</div><div><label class="upload-button" for="awayLogoFile">ЗАГРУЗИТЬ ЭМБЛЕМУ</label><input class="file-input" id="awayLogoFile" type="file" accept="image/*"><small>PNG или JPG · прозрачный фон предпочтителен</small></div></div>
+        </div>
+        <div class="card">
+          <div class="eyebrow">BROADCAST BRAND</div>
+          <label class="field">Название организатора<input id="orgName" maxlength="44" placeholder="Название лиги или организатора"></label>
+          <div class="logo-row compact"><div class="logo-preview small" id="orgLogoPreview">S</div><div><label class="upload-button" for="orgLogoFile">ЛОГОТИП ОРГАНИЗАТОРА</label><input class="file-input" id="orgLogoFile" type="file" accept="image/*"><small>Необязательно</small></div></div>
+        </div>
+        <div class="actions split"><button class="button secondary prev-step" data-prev="match">← НАЗАД</button><button class="button primary next-step" data-next="lineups">ДАЛЕЕ: СОСТАВЫ →</button></div>
+      </section>
+
+      <section class="step-panel" id="step-lineups">
+        <div class="section-head"><div><div class="eyebrow">LINEUP BUILDER</div><h2>Составы и тренеры</h2></div><span class="step-count">3 / 6</span></div>
+        <div class="card">
+          <div class="team-card-head"><b id="homeSquadTitle">ХОЗЯЕВА · ОСНОВНОЙ СОСТАВ</b><span>ДО 11 ИГРОКОВ</span></div>
+          <label class="field">Стартовый состав<textarea id="homeSquad" rows="6" placeholder="1; Имя Фамилия; Вратарь&#10;4; Имя Фамилия; Защитник&#10;10; Имя Фамилия; Нападающий"></textarea></label>
+          <label class="field">Запасные<textarea id="homeSubs" rows="3" placeholder="12; Имя Фамилия; Вратарь&#10;17; Имя Фамилия; Защитник"></textarea></label>
+          <label class="field">Главный тренер<input id="homeCoach" placeholder="Имя Фамилия"></label>
+        </div>
+        <div class="card">
+          <div class="team-card-head"><b id="awaySquadTitle">ГОСТИ · ОСНОВНОЙ СОСТАВ</b><span>ДО 11 ИГРОКОВ</span></div>
+          <label class="field">Стартовый состав<textarea id="awaySquad" rows="6" placeholder="1; Имя Фамилия; Вратарь&#10;7; Имя Фамилия; Полузащитник&#10;9; Имя Фамилия; Нападающий"></textarea></label>
+          <label class="field">Запасные<textarea id="awaySubs" rows="3" placeholder="12; Имя Фамилия; Вратарь&#10;18; Имя Фамилия; Полузащитник"></textarea></label>
+          <label class="field">Главный тренер<input id="awayCoach" placeholder="Имя Фамилия"></label>
+        </div>
+        <div class="tip"><b>Формат игроков</b><span>Каждая строка: номер; имя игрока; позиция. Пример: 10; Магомедов; Нападающий.</span></div>
+        <div class="actions split"><button class="button secondary prev-step" data-prev="teams">← НАЗАД</button><button class="button primary next-step" data-next="officials">ДАЛЕЕ: СУДЬИ →</button></div>
+      </section>
+
+      <section class="step-panel" id="step-officials">
+        <div class="section-head"><div><div class="eyebrow">MATCH OFFICIALS</div><h2>Судейская бригада</h2></div><span class="step-count">4 / 6</span></div>
+        <div class="card">
+          <label class="field">Главный судья<input id="refMain" placeholder="Имя Фамилия"></label>
+          <div class="field-grid">
+            <label class="field">Помощник №1<input id="refAssistant1" placeholder="Имя Фамилия"></label>
+            <label class="field">Помощник №2<input id="refAssistant2" placeholder="Имя Фамилия"></label>
+          </div>
+          <div class="field-grid">
+            <label class="field">Четвёртый судья<input id="refFourth" placeholder="Имя Фамилия"></label>
+            <label class="field">Инспектор<input id="refInspector" placeholder="Имя Фамилия"></label>
+          </div>
+        </div>
+        <div class="actions split"><button class="button secondary prev-step" data-prev="lineups">← НАЗАД</button><button class="button primary next-step" data-next="graphics">ДАЛЕЕ: ГРАФИКА →</button></div>
+      </section>
+
+      <section class="step-panel" id="step-graphics">
+        <div class="section-head"><div><div class="eyebrow">ON-AIR LOOK</div><h2>Оформление трансляции</h2></div><span class="step-count">5 / 6</span></div>
+        <div class="card">
+          <label class="field">Стиль табло<select id="bugStyle"><option value="skore">SKORE SIGNATURE</option><option value="classic">CLASSIC TV</option><option value="minimal">MINIMAL SCOREBUG</option></select></label>
+          <label class="field">Цветовая тема<select id="skin"><option value="cyan">SKORE CYAN</option><option value="blue">ARENA BLUE</option><option value="red">MATCH RED</option></select></label>
+          <label class="toggle"><span><b>Эфирное табло</b><small>Счёт, названия команд, время и турнир</small></span><input id="bugEnabled" type="checkbox" checked></label>
+          <label class="toggle"><span><b>Логотип организатора</b><small>В эфирной графике</small></span><input id="orgBug" type="checkbox" checked></label>
+          <label class="toggle"><span><b>Название турнира</b><small>В верхней строке табло</small></span><input id="leagueBug" type="checkbox" checked></label>
+        </div>
+        <div class="tip"><b>Предпросмотр</b><span>Настройки сохранятся на этом устройстве и будут использованы в горизонтальной студии.</span></div>
+        <div class="actions split"><button class="button secondary prev-step" data-prev="officials">← НАЗАД</button><button class="button primary next-step" data-next="output">ДАЛЕЕ: ЭФИР →</button></div>
+      </section>
+
+      <section class="step-panel" id="step-output">
+        <div class="section-head"><div><div class="eyebrow">BROADCAST OUTPUT</div><h2>Готовность к эфиру</h2></div><span class="step-count">6 / 6</span></div>
+        <div class="card summary-card">
+          <div class="eyebrow">MATCH SUMMARY</div>
+          <h3 id="summaryMatch">ХОЗЯЕВА — ГОСТИ</h3>
+          <p id="summaryLeague">Турнир не указан</p>
+          <div class="summary-meta"><span id="summaryDate">Дата не указана</span><span id="summaryVenue">Место не указано</span></div>
+        </div>
+        <div class="card">
+          <div class="connection-head"><span class="connection-icon">↗</span><div><b>VK ВИДЕО · RTMP</b><small>Подключение через Android-медиадвижок</small></div><span class="status-pending">В РАЗРАБОТКЕ</span></div>
+          <p class="helper-text">Браузерная студия уже готовит графику и локальную запись, но сама по себе не отправляет RTMP. В Android-версии будет прямое подключение к серверу VK по адресу и ключу потока. Ключ не будет записываться в публичный GitHub.</p>
+        </div>
+        <div class="card">
+          <div class="eyebrow">LOCAL DATA</div>
+          <h3>Данные матча</h3>
+          <p class="helper-text">Данные и эмблемы сохраняются в памяти браузера на этом телефоне. Они не отправляются на сервер и не синхронизируются между устройствами.</p>
+          <div class="data-actions"><button class="button secondary" id="exportData">ЭКСПОРТ ДАННЫХ</button><label class="button secondary import-label" for="importData">ИМПОРТ JSON</label><input class="file-input" id="importData" type="file" accept="application/json"></div>
+        </div>
+        <div class="actions vertical">
+          <button class="button primary large" id="openStudio">ОТКРЫТЬ ГОРИЗОНТАЛЬНУЮ СТУДИЮ <span>↗</span></button>
+          <button class="button secondary" id="saveData">СОХРАНИТЬ ДАННЫЕ МАТЧА</button>
+          <button class="button text" id="resetData">СБРОСИТЬ ДАННЫЕ ФОРМЫ</button>
+        </div>
+      </section>
+    </main>
+    <footer><span>SKORESTREAM</span><span>PREPARATION MODE · PORTRAIT</span></footer>
+  </div>
+  <script src="./prepare.js" defer></script>
+</body>
+</html>
