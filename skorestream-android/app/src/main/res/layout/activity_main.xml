@@ -144,6 +144,146 @@
                 android:textColor="#B5C9DA"
                 android:textSize="10sp" />
 
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="ЭФИРНАЯ ГРАФИКА"
+                android:textColor="#93A9BE"
+                android:textSize="9sp"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/leagueInput"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/field_bg"
+                android:hint="Название турнира"
+                android:paddingHorizontal="10dp"
+                android:singleLine="true"
+                android:textColor="#F4F8FF"
+                android:textColorHint="#60798F"
+                android:textSize="10sp" />
+
+            <EditText
+                android:id="@+id/homeTeamInput"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/field_bg"
+                android:hint="Команда хозяев"
+                android:text="Хозяева"
+                android:paddingHorizontal="10dp"
+                android:singleLine="true"
+                android:textColor="#F4F8FF"
+                android:textColorHint="#60798F"
+                android:textSize="10sp" />
+
+            <EditText
+                android:id="@+id/awayTeamInput"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/field_bg"
+                android:hint="Команда гостей"
+                android:text="Гости"
+                android:paddingHorizontal="10dp"
+                android:singleLine="true"
+                android:textColor="#F4F8FF"
+                android:textColorHint="#60798F"
+                android:textSize="10sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:layout_marginTop="7dp"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/homeScoreDown"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/button_secondary"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    android:text="−"
+                    android:textColor="#DCEAF5"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/homeScoreValue"
+                    android:layout_width="34dp"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="0"
+                    android:textColor="#FFFFFF"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/homeScoreUp"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/button_secondary"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    android:text="+"
+                    android:textColor="#4CE0CA"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:layout_width="20dp"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text=":"
+                    android:textColor="#8BA3B9"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/awayScoreDown"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/button_secondary"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    android:text="−"
+                    android:textColor="#DCEAF5"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/awayScoreValue"
+                    android:layout_width="34dp"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="0"
+                    android:textColor="#FFFFFF"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/awayScoreUp"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/button_secondary"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    android:text="+"
+                    android:textColor="#4CE0CA"
+                    android:textSize="15sp" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5dp"
+                android:text="СЧЁТ · ПОПАДАЕТ В ВИДЕОПОТОК"
+                android:textColor="#6F879D"
+                android:textSize="8sp"
+                android:gravity="center" />
+
             <Button
                 android:id="@+id/streamButton"
                 android:layout_width="match_parent"
