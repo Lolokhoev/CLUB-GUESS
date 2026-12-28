@@ -3,6 +3,7 @@ signal move_changed(value: Vector2)
 signal look_changed(delta: Vector2)
 signal interact_pressed
 signal sprint_changed(value: bool)
+signal jump_pressed
 var joystick_vector := Vector2.ZERO
 var joystick_touch := -1
 var look_touch := -1
@@ -64,7 +65,7 @@ func _on_gui_input(event: InputEvent) -> void:
 				sprinting = true
 				sprint_changed.emit(true)
 			elif jump_rect.has_point(p):
-				look_changed.emit(Vector2.ZERO)
+				jump_pressed.emit()
 			else:
 				look_touch = event.index
 		else:
