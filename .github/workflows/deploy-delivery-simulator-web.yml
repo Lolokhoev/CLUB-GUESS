@@ -19,34 +19,38 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-24.04
-    container:
-      image: barichello/godot-ci:4.3
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout project
         uses: actions/checkout@v4
 
-      - name: Configure Godot export templates
+      - name: Download Godot 4.3
         run: |
-          mkdir -p "$HOME/.local/share/godot/export_templates"
-          if [ -d /root/.local/share/godot/export_templates/4.3.stable ] && [ ! -d "$HOME/.local/share/godot/export_templates/4.3.stable" ]; then
-            cp -a /root/.local/share/godot/export_templates/4.3.stable "$HOME/.local/share/godot/export_templates/4.3.stable"
-          fi
-          test -d "$HOME/.local/share/godot/export_templates/4.3.stable"
+          wget -q --timeout=120 --tries=3 https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          unzip -q Godot_v4.3-stable_linux.x86_64.zip
+          chmod +x Godot_v4.3-stable_linux.x86_64
+
+      - name: Install Godot Web export templates
+        run: |
+          wget -q --timeout=120 --tries=3 https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
+          mkdir -p /tmp/godot-templates
+          unzip -q Godot_v4.3-stable_export_templates.tpz -d /tmp/godot-templates
+          cp -a /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
 
       - name: Import project resources
-        run: godot --headless --editor --path delivery-simulator --quit
+        run: ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path delivery-simulator --quit
 
       - name: Check GDScript parse
-        run: godot --headless --path delivery-simulator --check-only --script res://scripts/main.gd
+        run: ./Godot_v4.3-stable_linux.x86_64 --headless --path delivery-simulator --check-only --script res://scripts/main.gd
 
       - name: Run game headlessly
-        run: timeout 20s godot --headless --path delivery-simulator --quit-after 5
+        run: timeout 20s ./Godot_v4.3-stable_linux.x86_64 --headless --path delivery-simulator --quit-after 5
 
       - name: Export browser game
         run: |
           mkdir -p "$GITHUB_WORKSPACE/dist/delivery-simulator"
-          godot --headless --path delivery-simulator --export-release "Web" "$GITHUB_WORKSPACE/dist/delivery-simulator/index.html"
+          ./Godot_v4.3-stable_linux.x86_64 --headless --path delivery-simulator --export-release "Web" "$GITHUB_WORKSPACE/dist/delivery-simulator/index.html"
           test -s "$GITHUB_WORKSPACE/dist/delivery-simulator/index.html"
           touch "$GITHUB_WORKSPACE/dist/.nojekyll"
           cat > "$GITHUB_WORKSPACE/dist/index.html" <<'EOF'
