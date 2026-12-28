@@ -345,6 +345,7 @@ class MainActivity : Activity(), ConnectChecker, SurfaceHolder.Callback {
         if (retrying) {
             updateStatus("СВЯЗЬ ПОТЕРЯНА · ПОВТОР ПОДКЛЮЧЕНИЯ", "#FFCF61")
         } else {
+            try { stream.stopStream() } catch (_: Exception) { }
             updateStatus("ОШИБКА RTMP · ПРОВЕРЬ АДРЕС И КЛЮЧ", "#FF8795")
             runOnUiThread { streamButton.text = "НАЧАТЬ ЭФИР" }
         }
@@ -359,6 +360,7 @@ class MainActivity : Activity(), ConnectChecker, SurfaceHolder.Callback {
     }
 
     override fun onAuthError() {
+        try { stream.stopStream() } catch (_: Exception) { }
         updateStatus("ОШИБКА АВТОРИЗАЦИИ RTMP", "#FF8795")
         runOnUiThread { streamButton.text = "НАЧАТЬ ЭФИР" }
     }
