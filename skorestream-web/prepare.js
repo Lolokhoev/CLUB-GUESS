@@ -63,7 +63,7 @@
     previewImage('orgLogoPreview', state.orgLogo, 'S');
     if (state.homeLogo) $('homeLogoStatus').textContent = 'ЭМБЛЕМА ДОБАВЛЕНА';
     if (state.awayLogo) $('awayLogoStatus').textContent = 'ЭМБЛЕМА ДОБАВЛЕНА';
-    if (state.orgLogo) $('orgLogoStatus')?.textContent = 'ЛОГОТИП ДОБАВЛЕН';
+    if (state.orgLogo && $('orgLogoStatus')) $('orgLogoStatus').textContent = 'ЛОГОТИП ДОБАВЛЕН';
     updateSummary();
   }
 
@@ -225,8 +225,9 @@
     localStorage.removeItem(EXTRA_KEY);
     state = {};
     extra = {};
-    document.querySelectorAll('input:not([type=file]), textarea').forEach(input => {
+    document.querySelectorAll('input:not([type=file]), textarea, select').forEach(input => {
       if (input.type === 'checkbox') input.checked = true;
+      else if (input.tagName === 'SELECT') input.selectedIndex = 0;
       else input.value = '';
     });
     ['homeLogoPreview','awayLogoPreview','orgLogoPreview'].forEach((id, index) => {
