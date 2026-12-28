@@ -416,3 +416,118 @@ html,body{background:#080e15;color:var(--text)}
   .team-code-field{display:none}
   .score-number{font-size:32px}
 }
+
+
+/* Mobile workflow: portrait for match setup, landscape for the live picture. */
+@media(orientation:portrait) and (max-width:900px){
+  html,body{
+    height:auto;
+    min-height:100%;
+    overflow-x:hidden;
+    overflow-y:auto;
+  }
+  .rotate-guard{display:none!important}
+  .app-shell{
+    height:auto;
+    min-height:100dvh;
+    overflow:visible;
+  }
+  .topbar{
+    position:sticky;
+    top:0;
+    z-index:20;
+    height:58px;
+    padding:0 12px;
+  }
+  .brand-lockup{min-width:0;gap:8px}
+  .brand-symbol{width:31px;height:31px;font-size:19px}
+  .brand-name{font-size:13px}
+  .brand-caption{font-size:6px}
+  .top-status{display:none}
+  .top-actions{min-width:0;gap:5px}
+  .version-tag{font-size:6px}
+  .icon-button{width:30px;height:30px}
+  .studio-layout{
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    min-height:0;
+    padding:9px;
+    overflow:visible;
+  }
+  .control-column{
+    order:1;
+    min-height:520px;
+    max-height:none;
+    overflow:visible;
+    border-radius:9px;
+  }
+  .tabs{
+    position:sticky;
+    top:58px;
+    z-index:10;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:4px;
+    padding:7px;
+    border-radius:9px 9px 0 0;
+  }
+  .tab{height:31px;font-size:7px}
+  .tab-content{
+    flex:none;
+    min-height:0;
+    max-height:none;
+    overflow:visible;
+    padding:9px;
+  }
+  .tab-panel{gap:9px}
+  .panel-card{padding:11px}
+  .field-label{font-size:8px}
+  .field-label input,.field-label select,.field-label textarea{font-size:12px;padding:11px}
+  .two-fields{gap:8px}
+  .score-control{gap:6px}
+  .team-box{padding:7px 5px}
+  .team-box input{font-size:10px}
+  .team-code-field span{font-size:6px}
+  .score-number{font-size:34px}
+  .clock-row strong{font-size:25px}
+  .stage-column{
+    order:2;
+    min-height:0;
+    gap:8px;
+    padding:2px 1px 5px;
+  }
+  .stage-header{height:auto;min-height:38px}
+  .stage-header:after{
+    content:"ПОВЕРНИТЕ ТЕЛЕФОН ДЛЯ ПОЛНОГО ЭФИРНОГО КАДРА 16:9";
+    display:block;
+    max-width:110px;
+    color:#8295a6;
+    font-size:6px;
+    line-height:1.4;
+    text-align:right;
+    letter-spacing:.08em;
+  }
+  .stage-metrics{display:none}
+  .program-frame{
+    width:100%;
+    height:auto;
+    max-height:none;
+    min-height:0;
+    flex:none;
+    aspect-ratio:16/9;
+    margin:0;
+  }
+  .stage-toolbar{flex-wrap:wrap;justify-content:flex-start}
+  .toolbar-group{flex-wrap:wrap}
+  .stage-toolbar .action-button{height:32px;font-size:7px;padding:0 9px}
+  .stage-footer{font-size:6px;flex-wrap:wrap;gap:6px}
+  .bottom-bar{
+    position:relative;
+    height:auto;
+    min-height:24px;
+    padding:7px 10px;
+    flex-wrap:wrap;
+    gap:6px;
+    font-size:6px;
+  }
+}
