@@ -1,4 +1,4 @@
-const CACHE='skorestream-league-suite-v10';
+const CACHE='skorestream-league-suite-v11';
 const FILES=['./','./index.html','./styles.css','./app.js','./manifest.webmanifest','./icon.svg','./prepare.html','./prepare.css','./prepare.js'];
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)).then(()=>self.skipWaiting()));
