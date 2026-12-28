@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#07101e"><meta name="description" content="SKORESTREAM — профессиональная студия футбольных трансляций">
+<meta name="theme-color" content="#0b141e"><meta name="description" content="SKORESTREAM — профессиональная студия футбольных трансляций">
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="stylesheet" href="./styles.css">
-<title>SKORESTREAM — League Broadcast Suite</title></head><body>
+<title>SKORESTREAM — Broadcast Control Room</title></head><body>
 <div class="rotate-guard"><div class="rotate-icon">↻</div><b>ПОВЕРНИТЕ ТЕЛЕФОН</b><span>Студия рассчитана на горизонтальный экран 16:9</span></div>
 <div class="intro-screen" id="introScreen">
  <div class="intro-grid"></div><div class="intro-orbit one"></div><div class="intro-orbit two"></div><div class="intro-sweep"></div>
@@ -14,7 +14,7 @@
 <header class="topbar">
  <div class="brand-lockup"><div class="brand-symbol">S<span>.</span></div><div><div class="brand-name">SKORE<span>STREAM</span></div><div class="brand-caption">LEAGUE BROADCAST SUITE</div></div></div>
  <div class="top-status"><i id="statusLed"></i><span id="statusText">СТУДИЯ ГОТОВА</span><em></em><small>PROGRAM</small><b id="programName">LIVE</b></div>
- <div class="top-actions"><a class="icon-button" href="./prepare.html" style="text-decoration:none;display:grid;place-items:center" title="Подготовка матча" aria-label="Подготовка матча">☷</a><span class="version-tag">V0.6.0</span><button class="icon-button" id="introAgain" title="Открыть заставку">✦</button><button class="icon-button" id="fullscreenBtn" title="Полный экран">⛶</button><button class="icon-button" id="installBtn" hidden title="Установить">↓</button></div>
+ <div class="top-actions"><span class="version-tag">V0.7.0</span><button class="icon-button" id="introAgain" title="Открыть заставку">✦</button><button class="icon-button" id="fullscreenBtn" title="Полный экран">⛶</button><button class="icon-button" id="installBtn" hidden title="Установить">↓</button></div>
 </header>
 <main class="studio-layout">
 <section class="stage-column">
@@ -27,8 +27,8 @@
  <div class="stage-footer"><span id="cameraInfo">Источник: не подключён</span><span id="recordInfo">Запись выключена</span><span>PROGRAM OUT · LOCAL</span></div>
 </section>
 <aside class="control-column">
- <nav class="tabs" aria-label="Разделы пульта">
-  <button class="tab" data-tab="director">РЕЖИССУРА</button><button class="tab active" data-tab="match">МАТЧ</button><button class="tab" data-tab="teams">КОМАНДЫ</button><button class="tab" data-tab="graphics">ГРАФИКА</button><button class="tab" data-tab="stats">СТАТИСТИКА</button><button class="tab" data-tab="ads">РЕКЛАМА</button><button class="tab" data-tab="replay">ПОВТОРЫ</button><button class="tab" data-tab="settings">НАСТРОЙКИ</button>
+ <nav class="tabs" aria-label="Разделы студии">
+  <button class="tab" data-tab="director">ЭФИР</button><button class="tab active" data-tab="match">МАТЧ</button><button class="tab" data-tab="teams">КОМАНДЫ</button><button class="tab" data-tab="graphics">ГРАФИКА</button><button class="tab" data-tab="stats">СТАТИСТИКА</button><button class="tab" data-tab="ads">ПАРТНЁРЫ</button><button class="tab" data-tab="replay">ПОВТОРЫ</button><button class="tab" data-tab="settings">НАСТРОЙКИ</button>
  </nav>
  <div class="tab-content">
   <section class="tab-panel" id="tab-director">
@@ -48,15 +48,22 @@
    <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">OUTPUT STATE</span><h2>СОСТОЯНИЕ ПРОГРАММЫ</h2></div></div><div class="system-row"><span>Сцена в эфире</span><b id="programSceneState">LIVE</b></div><div class="system-row"><span>Следующая сцена</span><b id="previewSceneState">LIVE</b></div><div class="system-row"><span>Камера</span><b id="directorCameraState">ОЖИДАНИЕ</b></div><div class="system-row"><span>Запись</span><b id="directorRecordState">ВЫКЛ.</b></div></div>
   </section>
   <section class="tab-panel active" id="tab-match">
-   <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">MATCH CONTROL</span><h2>ПУЛЬТ МАТЧА</h2></div><span id="onAirBadge" class="on-air-badge">STANDBY</span></div>
+   <div class="panel-card match-info-card"><div class="card-heading"><div><span class="eyebrow">MATCH SETUP</span><h2>ПАРАМЕТРЫ МАТЧА</h2></div><span id="onAirBadge" class="on-air-badge">STANDBY</span></div>
     <label class="field-label">ТУРНИР / ЛИГА<input id="leagueName" value="ЗИМНИЙ ЧЕМПИОНАТ ИНГУШЕТИИ" maxlength="48"></label>
-    <div class="score-control">
-     <div class="team-box"><div class="team-side">HOME</div><input id="homeName" value="ХАМХИ" maxlength="20"><div id="homeScore" class="score-number">00</div><div class="score-tools"><button id="homeMinus">−</button><button id="homePlus">+</button></div></div>
-     <div class="score-separator">VS</div>
-     <div class="team-box away"><div class="team-side">AWAY</div><input id="awayName" value="БАРТ" maxlength="20"><div id="awayScore" class="score-number">00</div><div class="score-tools"><button id="awayMinus">−</button><button id="awayPlus">+</button></div></div>
+    <div class="two-fields match-meta-fields">
+     <label class="field-label">ДАТА<input id="matchDate" type="date"></label>
+     <label class="field-label">НАЧАЛО МАТЧА<input id="matchTime" type="time"></label>
     </div>
-    <div class="clock-row"><div><small>MATCH CLOCK</small><strong id="matchClock">00:00</strong></div><div class="clock-buttons"><button id="clockStart" class="small-action active">СТАРТ</button><button id="clockReset" class="small-action">СБРОС</button></div></div>
-    <div class="period-row"><button data-period="1" class="period-button active">1 ТАЙМ</button><button data-period="2" class="period-button">2 ТАЙМ</button><button data-period="ET" class="period-button">ДОП. ВРЕМЯ</button></div>
+    <label class="field-label">СТАДИОН / ПЛОЩАДКА<input id="matchVenue" maxlength="80" placeholder="Место проведения"></label>
+   </div>
+   <div class="panel-card match-score-card"><div class="card-heading"><div><span class="eyebrow">LIVE SCOREBOARD</span><h2>СЧЁТ И ВРЕМЯ</h2></div><span class="micro-tag">16:9 PROGRAM</span></div>
+    <div class="score-control">
+     <div class="team-box"><div class="team-side">ХОЗЯЕВА · HOME</div><input id="homeName" value="ХАМХИ" maxlength="20" aria-label="Название команды хозяев"><label class="team-code-field"><span>КОД · 3 БУКВЫ</span><input id="homeCode" maxlength="3" placeholder="ХАМ" aria-label="Код команды хозяев"></label><div id="homeScore" class="score-number">00</div><div class="score-tools"><button id="homeMinus" aria-label="Уменьшить счёт хозяев">−</button><button id="homePlus" aria-label="Увеличить счёт хозяев">+</button></div></div>
+     <div class="score-separator">VS</div>
+     <div class="team-box away"><div class="team-side">ГОСТИ · AWAY</div><input id="awayName" value="БАРТ" maxlength="20" aria-label="Название команды гостей"><label class="team-code-field"><span>КОД · 3 БУКВЫ</span><input id="awayCode" maxlength="3" placeholder="БАР" aria-label="Код команды гостей"></label><div id="awayScore" class="score-number">00</div><div class="score-tools"><button id="awayMinus" aria-label="Уменьшить счёт гостей">−</button><button id="awayPlus" aria-label="Увеличить счёт гостей">+</button></div></div>
+    </div>
+    <div class="clock-row"><div><small>ИГРОВОЕ ВРЕМЯ</small><strong id="matchClock">00:00</strong></div><div class="clock-buttons"><button id="clockStart" class="small-action active">СТАРТ</button><button id="clockReset" class="small-action">СБРОС</button></div></div>
+    <div class="period-row"><button data-period="1" class="period-button active">1 ТАЙМ</button><button data-period="2" class="period-button">2 ТАЙМ</button><button data-period="ET">ДОП. ВРЕМЯ</button></div>
    </div>
    <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">LIVE EVENTS</span><h2>СОБЫТИЯ</h2></div><button id="graphicsToggle" class="text-button">ГРАФИКА: ON</button></div>
     <div class="two-fields"><label class="field-label">КОМАНДА СОБЫТИЯ<select id="eventTeam"><option value="home">Хозяева</option><option value="away">Гости</option></select></label><label class="field-label">ИГРОК / АВТОР СОБЫТИЯ<input id="eventPlayer" placeholder="№ и имя игрока"></label></div><label class="field-label">ИГРОК, КОТОРЫЙ ПОКИДАЕТ ПОЛЕ<input id="eventPlayerOut" placeholder="Только для замены"></label>
