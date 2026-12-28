@@ -1,5 +1,7 @@
 # SKORESTREAM Android
 
+Development status: initial native RTMP activity added; automated Android build verification is pending.
+
 Standalone Android streaming module for SKORESTREAM. This folder does not change the existing web studio or other apps in the repository.
 
 ## Current foundation
