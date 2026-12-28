@@ -41,6 +41,9 @@ jobs:
       - name: Import project resources
         run: ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path delivery-simulator --quit
 
+      - name: Check GDScript parse
+        run: ./Godot_v4.3-stable_linux.x86_64 --headless --path delivery-simulator --check-only --script res://scripts/main.gd
+
       - name: Export browser game
         run: |
           mkdir -p dist/delivery-simulator
