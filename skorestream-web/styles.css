@@ -373,12 +373,19 @@ html,body{background:#080e15;color:var(--text)}
 }
 
 /* The source video must remain a live media element while canvas draws its frames. */
+.program-frame canvas{z-index:2}
 .program-frame video#cameraVideo{
   display:block!important;
-  width:2px!important;
-  height:2px!important;
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  object-fit:cover!important;
   opacity:.001!important;
+  z-index:1!important;
+  pointer-events:none!important;
 }
+.program-frame video#replayVideo{display:none!important}
 
 /* Portrait crests retain their original aspect ratio. */
 .identity-box .logo-preview{
