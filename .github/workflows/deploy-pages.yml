@@ -2,7 +2,7 @@ name: PARKSHIFT + SEVER Web Preview
 
 on:
   push:
-    branches: [main, skorestream-dev]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
