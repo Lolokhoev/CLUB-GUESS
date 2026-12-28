@@ -51,6 +51,7 @@ class MainActivity : Activity(), ConnectChecker, SurfaceHolder.Callback {
 
     private var surfaceReady = false
     private var previewStarted = false
+    private var encoderPrepared = false
     private var userRequestedStop = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -147,6 +148,7 @@ class MainActivity : Activity(), ConnectChecker, SurfaceHolder.Callback {
     private fun startCameraPreviewIfReady() {
         if (!surfaceReady || !hasMediaPermissions() || previewStarted) return
         try {
+            if (!prepareEncoders()) return
             stream.startPreview(surfaceView)
             previewStarted = true
             updateStatus("КАМЕРА ГОТОВА · STANDBY", "#4CE0CA")
@@ -154,6 +156,35 @@ class MainActivity : Activity(), ConnectChecker, SurfaceHolder.Callback {
             updateStatus("НЕ УДАЛОСЬ ОТКРЫТЬ КАМЕРУ", "#FF8795")
             toast("Ошибка камеры: " + (error.localizedMessage ?: "неизвестная ошибка"))
         }
+    }
+
+    private fun prepareEncoders(): Boolean {
+        if (encoderPrepared) return true
+        val prepared = try {
+            val videoReady = stream.prepareVideo(
+                VIDEO_WIDTH,
+                VIDEO_HEIGHT,
+                VIDEO_BITRATE,
+                rotation = 0
+            )
+            val audioReady = stream.prepareAudio(
+                AUDIO_SAMPLE_RATE,
+                true,
+                AUDIO_BITRATE
+            )
+            videoReady && audioReady
+        } catch (error: Exception) {
+            updateStatus("ОШИБКА ПОДГОТОВКИ КОДЕКА", "#FF8795")
+            toast("Подготовка видео/аудио не удалась: " + (error.localizedMessage ?: "ошибка кодека"))
+            false
+        }
+        if (!prepared) {
+            updateStatus("УСТРОЙСТВО НЕ ПОДГОТОВИЛО КОДИРОВАНИЕ", "#FF8795")
+            toast("Не удалось подготовить 720p/30 FPS на этом устройстве.")
+            return false
+        }
+        encoderPrepared = true
+        return true
     }
 
     private fun startStreamByUser() {
@@ -180,28 +211,9 @@ class MainActivity : Activity(), ConnectChecker, SurfaceHolder.Callback {
         }
 
         userRequestedStop = false
-        val prepared = try {
-            val videoReady = stream.prepareVideo(
-                VIDEO_WIDTH,
-                VIDEO_HEIGHT,
-                VIDEO_BITRATE,
-                rotation = 0
-            )
-            val audioReady = stream.prepareAudio(
-                AUDIO_SAMPLE_RATE,
-                true,
-                AUDIO_BITRATE
-            )
-            videoReady && audioReady
-        } catch (error: Exception) {
-            updateStatus("ОШИБКА ПОДГОТОВКИ КОДЕКА", "#FF8795")
-            toast("Подготовка видео/аудио не удалась: " + (error.localizedMessage ?: "ошибка кодека"))
-            false
-        }
-
-        if (!prepared) {
-            updateStatus("УСТРОЙСТВО НЕ ПОДГОТОВИЛО КОДИРОВАНИЕ", "#FF8795")
-            toast("Не удалось подготовить 720p/30 FPS. Попробуй перезапустить приложение.")
+        if (!encoderPrepared) {
+            updateStatus("КОДЕК НЕ ГОТОВ", "#FF8795")
+            toast("Сначала дождись готовности камеры.")
             return
         }
 
