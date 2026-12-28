@@ -6,6 +6,7 @@ const LOOK_SENSITIVITY := 0.0025
 var move_vector := Vector2.ZERO
 var touch_look := Vector2.ZERO
 var sprinting := false
+var jump_requested := false
 var gravity := 18.0
 var camera_pivot: Node3D
 var camera: Camera3D
@@ -36,11 +37,16 @@ func add_touch_look(delta: Vector2) -> void:
 func set_sprinting(value: bool) -> void:
 	sprinting = value
 
+func request_jump() -> void:
+	jump_requested = true
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_rotate_view(event.relative)
 	if event is InputEventMouseButton and event.pressed:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if event is InputEventKey and event.pressed and event.keycode == KEY_E:
+		get_tree().call_group("delivery_game", "try_interact")
 	if event is InputEventKey and event.keycode == KEY_ESCAPE:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -63,8 +69,9 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.x = move_toward(velocity.x,0,22.0*delta)
 		velocity.z = move_toward(velocity.z,0,22.0*delta)
-	if Input.is_action_just_pressed("ui_accept") and is_on_floor():
+	if (Input.is_action_just_pressed("ui_accept") or jump_requested) and is_on_floor():
 		velocity.y = JUMP_VELOCITY
+	jump_requested = false
 	move_and_slide()
 	if touch_look.length() > 0.01:
 		_rotate_view(touch_look)
