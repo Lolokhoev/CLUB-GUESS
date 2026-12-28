@@ -4,6 +4,10 @@ import android.Manifest
 import android.app.Activity
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.LayoutInflater
+import android.view.View
 import android.text.method.HideReturnsTransformationMethod
 import android.text.method.PasswordTransformationMethod
 import android.view.SurfaceHolder
@@ -17,6 +21,7 @@ import android.widget.Toast
 import com.pedro.common.ConnectChecker
 import com.pedro.common.StreamingStatsReport
 import com.pedro.encoder.input.sources.video.Camera2Source
+import com.pedro.encoder.input.gl.render.filters.ViewFilterRender
 import com.pedro.library.generic.GenericStream
 import android.util.Base64
 import android.security.keystore.KeyGenParameterSpec
@@ -48,6 +53,14 @@ class MainActivity : Activity(), ConnectChecker, SurfaceHolder.Callback {
     private lateinit var streamButton: Button
     private lateinit var statusText: TextView
     private lateinit var bitrateText: TextView
+    private lateinit var leagueInput: EditText
+    private lateinit var homeTeamInput: EditText
+    private lateinit var awayTeamInput: EditText
+    private lateinit var homeScoreValue: TextView
+    private lateinit var awayScoreValue: TextView
+    private var scorebugView: View? = null
+    private var homeScore = 0
+    private var awayScore = 0
 
     private var surfaceReady = false
     private var previewStarted = false
@@ -66,6 +79,11 @@ class MainActivity : Activity(), ConnectChecker, SurfaceHolder.Callback {
         streamButton = findViewById(R.id.streamButton)
         statusText = findViewById(R.id.statusText)
         bitrateText = findViewById(R.id.bitrateText)
+        leagueInput = findViewById(R.id.leagueInput)
+        homeTeamInput = findViewById(R.id.homeTeamInput)
+        awayTeamInput = findViewById(R.id.awayTeamInput)
+        homeScoreValue = findViewById(R.id.homeScoreValue)
+        awayScoreValue = findViewById(R.id.awayScoreValue)
 
         stream = GenericStream(this, this)
         surfaceView.holder.addCallback(this)
@@ -87,6 +105,32 @@ class MainActivity : Activity(), ConnectChecker, SurfaceHolder.Callback {
         findViewById<Button>(R.id.switchCameraButton).setOnClickListener {
             switchCamera()
         }
+        findViewById<Button>(R.id.homeScoreDown).setOnClickListener {
+            homeScore = (homeScore - 1).coerceAtLeast(0)
+            updateScorebug()
+        }
+        findViewById<Button>(R.id.homeScoreUp).setOnClickListener {
+            homeScore += 1
+            updateScorebug()
+        }
+        findViewById<Button>(R.id.awayScoreDown).setOnClickListener {
+            awayScore = (awayScore - 1).coerceAtLeast(0)
+            updateScorebug()
+        }
+        findViewById<Button>(R.id.awayScoreUp).setOnClickListener {
+            awayScore += 1
+            updateScorebug()
+        }
+        listOf(leagueInput, homeTeamInput, awayTeamInput).forEach { input ->
+            input.addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                    updateScorebug()
+                }
+                override fun afterTextChanged(s: Editable?) = Unit
+            })
+        }
+        updateScorebug()
 
         updateStatus("ОЖИДАНИЕ КАМЕРЫ", "#A8C2D8")
         ensureMediaPermissions()
@@ -184,7 +228,42 @@ class MainActivity : Activity(), ConnectChecker, SurfaceHolder.Callback {
             return false
         }
         encoderPrepared = true
+        attachScorebugOverlay()
         return true
+    }
+
+    private fun attachScorebugOverlay() {
+        try {
+            val overlay = LayoutInflater.from(this).inflate(R.layout.overlay_scorebug, null, false)
+            overlay.measure(
+                View.MeasureSpec.makeMeasureSpec(VIDEO_WIDTH, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(VIDEO_HEIGHT, View.MeasureSpec.EXACTLY)
+            )
+            overlay.layout(0, 0, VIDEO_WIDTH, VIDEO_HEIGHT)
+            val filter = ViewFilterRender().apply {
+                view = overlay
+            }
+            stream.getGlInterface().setFilter(filter)
+            scorebugView = overlay
+            updateScorebug()
+        } catch (_: Exception) {
+            // The camera stream can still run if the optional score overlay cannot be attached.
+            toast("Графику счёта не удалось добавить в видеопоток.")
+        }
+    }
+
+    private fun updateScorebug() {
+        homeScoreValue.text = homeScore.toString()
+        awayScoreValue.text = awayScore.toString()
+        val overlay = scorebugView ?: return
+        overlay.findViewById<TextView>(R.id.overlayLeagueText).text =
+            leagueInput.text.toString().trim().ifBlank { "MATCH LIVE" }.uppercase()
+        overlay.findViewById<TextView>(R.id.overlayHomeText).text =
+            homeTeamInput.text.toString().trim().ifBlank { "ХОЗЯЕВА" }.uppercase()
+        overlay.findViewById<TextView>(R.id.overlayAwayText).text =
+            awayTeamInput.text.toString().trim().ifBlank { "ГОСТИ" }.uppercase()
+        overlay.findViewById<TextView>(R.id.overlayScoreText).text = "$homeScore : $awayScore"
+        overlay.invalidate()
     }
 
     private fun startStreamByUser() {
