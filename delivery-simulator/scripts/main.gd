@@ -165,6 +165,7 @@ func _build_player() -> void:
 	player = PlayerScript.new()
 	player.position = Vector3(0, 0.15, 17)
 	add_child(player)
+	player.set_bicycle(bike_node)
 
 func _build_hud() -> void:
 	hud = HudScript.new()
@@ -201,9 +202,13 @@ func try_interact() -> void:
 	_interact()
 
 func _interact() -> void:
-	if player.global_position.distance_to(bike_position) < 3.2:
-		player.set_riding_bike(not player.riding_bike)
-		message_label.text = "Сел на велосипед" if player.riding_bike else "Слез с велосипеда"
+	if player.riding_bike:
+		player.set_riding_bike(false)
+		message_label.text = "Слез с велосипеда"
+		return
+	if bike_node and player.global_position.distance_to(bike_node.global_position) < 3.2:
+		player.set_riding_bike(true)
+		message_label.text = "Сел на велосипед"
 		return
 	if not package_taken and player.global_position.distance_to(Vector3(-4.5,0,5.2)) < 4.0:
 		package_taken = true
