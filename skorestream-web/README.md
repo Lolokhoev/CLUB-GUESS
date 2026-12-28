@@ -1,6 +1,6 @@
 # SKORESTREAM — League Broadcast Suite
 
-Professional 16:9 football broadcast control room for Android Chrome and installable PWA.
+Unified football broadcast control room: portrait match setup and landscape 16:9 live production in one installable PWA.
 
 ## Version 0.7.0 — Unified broadcast control room
 - Unified landscape control room: match setup, team data, graphics and live operations stay in one set of tabs
@@ -23,7 +23,7 @@ Professional 16:9 football broadcast control room for Android Chrome and install
 - Recording of composited program canvas with microphone audio
 - Match moment markers, replay queue and slow-motion playback from 0.25× to 2× (playback is most reliable after recording stops)
 - Local persistence of match metadata, logos and sponsor assets
-- PWA manifest, landscape preference and offline application shell
+- PWA manifest, responsive portrait/landscape layouts and offline application shell
 
 ## Browser
 https://lolokhoev.github.io/CLUB-GUESS/skorestream/
