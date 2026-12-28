@@ -112,13 +112,13 @@ function drawRosterPanel(side,x,y,w,h,now){
    }
  }
  if(!subs.length)drawText('ЗАПАСНЫЕ НЕ УКАЗАНЫ',x+18*s,y+376*s,8*s,'#8297AA',750);
- rounded(x+14*s,y+481*s,w-28*s,27*s,5*s,'rgba(255,255,255,.045)');
- drawText('ТРЕНЕР',x+25*s,y+494.5*s,8*s,accent,950);
- drawTextFit(coach||'НЕ УКАЗАН',x+85*s,y+494.5*s,w-112*s,10*s,coach?'#E8F0F6':'#8297AA',850);
- rounded(x+14*s,y+515*s,w-28*s,39*s,6*s,'rgba(255,255,255,.055)');
- drawLogo(logo,x+21*s,y+518*s,32*s,code,accent);
- drawText(code,x+66*s,y+535*s,16*s,'#FFFFFF',950);
- drawTextFit(name.toUpperCase(),x+112*s,y+535*s,w-135*s,10*s,'#B7C7D5',850);
+ rounded(x+14*s,y+466*s,w-28*s,24*s,5*s,'rgba(255,255,255,.045)');
+ drawText('ТРЕНЕР',x+25*s,y+478*s,8*s,accent,950);
+ drawTextFit(coach||'НЕ УКАЗАН',x+85*s,y+478*s,w-112*s,10*s,coach?'#E8F0F6':'#8297AA',850);
+ rounded(x+14*s,y+496*s,w-28*s,35*s,6*s,'rgba(255,255,255,.055)');
+ drawLogo(logo,x+21*s,y+498*s,30*s,code,accent);
+ drawText(code,x+64*s,y+513.5*s,15*s,'#FFFFFF',950);
+ drawTextFit(name.toUpperCase(),x+108*s,y+513.5*s,w-131*s,10*s,'#B7C7D5',850);
  ctx.restore();
 }
 function drawTeamLineups(now){const s=W/1280;drawBackdrop(now);drawText('SKORESTREAM · MATCH PRESENTATION',W/2,H*.035,8*s,'#839db5',900,'center');drawText('СОСТАВЫ КОМАНД',W/2,H*.085,29*s,'#f6f9fd',1000,'center');drawText(value('leagueName').toUpperCase(),W/2,H*.132,9*s,getAccent(),850,'center');ctx.strokeStyle='#ffffff28';ctx.lineWidth=1*s;ctx.beginPath();ctx.moveTo(W*.24,H*.158);ctx.lineTo(W*.76,H*.158);ctx.stroke();const margin=42*s,gap=20*s,panelW=(W-2*margin-gap)/2,panelY=H*.18,panelH=H*.745;drawRosterPanel('home',margin,panelY,panelW,panelH,now);drawRosterPanel('away',margin+panelW+gap,panelY,panelW,panelH,now);drawText('OFFICIAL MATCH LINE-UPS',W/2,H*.965,7*s,'#668098',800,'center')}
