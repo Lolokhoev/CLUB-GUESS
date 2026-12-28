@@ -1,0 +1,50 @@
+name: SKORESTREAM Android APK
+
+on:
+  push:
+    branches:
+      - skorestream-dev
+    paths:
+      - "skorestream-android/**"
+      - ".github/workflows/skorestream-android.yml"
+  pull_request:
+    paths:
+      - "skorestream-android/**"
+      - ".github/workflows/skorestream-android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Android debug APK
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: skorestream-android
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+
+      - name: Build debug APK
+        run: gradle :app:assembleDebug --stacktrace
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: skorestream-android-debug
+          path: skorestream-android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
