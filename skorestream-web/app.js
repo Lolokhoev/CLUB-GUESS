@@ -257,8 +257,8 @@ persistedFields.forEach(id=>$(id)?.addEventListener('change',()=>{savedState[id]
 ['matchDate','matchTime','matchVenue'].forEach(id=>$(id)?.addEventListener('change',savePreparationMeta));
 ['bugStyle','skin'].forEach(id=>$(id).addEventListener('change',()=>{savedState[id]=value(id);persist()}));
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
-async function enterStudio(){ $('introScreen').classList.add('dismissed');try{if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();if(screen.orientation?.lock)await screen.orientation.lock('landscape')}catch(e){log('Поверни телефон вручную в горизонтальное положение')}}
-$('enterStudio').onclick=enterStudio;$('fullscreenBtn').onclick=async()=>{try{if(!document.fullscreenElement){await document.documentElement.requestFullscreen();if(screen.orientation?.lock)await screen.orientation.lock('landscape')}else await document.exitFullscreen()}catch(e){log('Полноэкранный режим недоступен')}};
+async function enterStudio(){ $('introScreen').classList.add('dismissed');try{if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen()}catch(e){log('Полноэкранный режим недоступен')}}
+$('enterStudio').onclick=enterStudio;$('fullscreenBtn').onclick=async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen()}catch(e){log('Полноэкранный режим недоступен')}};
 $('introAgain').onclick=()=>$('introScreen').classList.remove('dismissed');$('showIntroBtn').onclick=$('showIntroBtnAlt').onclick=()=>transitionTo('lineups','СОСТАВЫ КОМАНД · '+value('leagueName'));
 $('clearLog').onclick=()=>$('eventLog').replaceChildren();
 $('resetSession').onclick=()=>{if(!confirm('Сбросить счёт, таймер и отмеченные моменты?'))return;scoreHome=0;scoreAway=0;clockSeconds=0;clockFrame=0;clockRunning=false;moments=[];matchEvents=[];savedState.matchEvents=[];updateScore();updateClock();updateMomentList();renderMatchEvents();$('clockStart').textContent='СТАРТ';log('Матчевая сессия сброшена')};
