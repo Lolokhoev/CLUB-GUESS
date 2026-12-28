@@ -427,6 +427,7 @@ html,body{background:#080e15;color:var(--text)}
     overflow-y:auto;
   }
   .rotate-guard{display:none!important}
+  .app-shell,.intro-screen{filter:none!important}
   .app-shell{
     height:auto;
     min-height:100dvh;
