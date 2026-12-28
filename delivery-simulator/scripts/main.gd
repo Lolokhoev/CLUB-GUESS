@@ -12,6 +12,7 @@ var money_label: Label
 var task_label: Label
 
 func _ready() -> void:
+	add_to_group("delivery_game")
 	_build_environment()
 	_build_town()
 	_build_delivery_points()
@@ -83,6 +84,7 @@ func _build_hud() -> void:
 	hud.look_changed.connect(player.add_touch_look)
 	hud.interact_pressed.connect(_interact)
 	hud.sprint_changed.connect(player.set_sprinting)
+	hud.jump_pressed.connect(player.request_jump)
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	var panel := PanelContainer.new()
@@ -105,6 +107,9 @@ func _build_hud() -> void:
 	message_label.offset_left = -250
 	message_label.offset_right = 250
 	layer.add_child(message_label)
+
+func try_interact() -> void:
+	_interact()
 
 func _interact() -> void:
 	if not package_taken and player.global_position.distance_to(Vector3(-4.5,0,5.2)) < 4.0:
