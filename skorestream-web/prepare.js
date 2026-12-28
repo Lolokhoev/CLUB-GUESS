@@ -209,8 +209,10 @@
       }
       state = bundle.state;
       extra = bundle.extra && typeof bundle.extra === 'object' ? bundle.extra : {};
-      if (!save(true)) return;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(EXTRA_KEY, JSON.stringify(extra));
       restore();
+      setStatus('ИМПОРТИРОВАНО');
       alert('Данные матча импортированы.');
     } catch (error) {
       alert(error.message || 'Не удалось импортировать файл.');
