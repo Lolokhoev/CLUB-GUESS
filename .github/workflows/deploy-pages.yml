@@ -18,8 +18,14 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout main site
         uses: actions/checkout@v4
+
+      - name: Checkout Delivery Simulator source
+        uses: actions/checkout@v4
+        with:
+          ref: feature/delivery-simulator
+          path: delivery-simulator-src
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -44,7 +50,7 @@ jobs:
           node --check skorestream-web/sw.js
           node -e "JSON.parse(require('node:fs').readFileSync('skorestream-web/manifest.webmanifest','utf8'))"
 
-      - name: Build browser game
+      - name: Build existing browser apps
         run: |
           npm run build
           mkdir -p dist/finder
@@ -57,6 +63,30 @@ jobs:
           node --check finder/app.js
           node --check finder/data.js
           node --check finder/sw.js
+
+      - name: Download Godot 4.3
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          unzip -q Godot_v4.3-stable_linux.x86_64.zip
+          chmod +x Godot_v4.3-stable_linux.x86_64
+
+      - name: Install Godot Web export templates
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
+          mkdir -p /tmp/godot-export-templates
+          unzip -q Godot_v4.3-stable_export_templates.tpz -d /tmp/godot-export-templates
+          cp -R /tmp/godot-export-templates/templates/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
+
+      - name: Export Delivery Simulator for browsers
+        run: |
+          GODOT="$GITHUB_WORKSPACE/Godot_v4.3-stable_linux.x86_64"
+          PROJECT="$GITHUB_WORKSPACE/delivery-simulator-src/delivery-simulator"
+          "$GODOT" --headless --editor --path "$PROJECT" --quit
+          mkdir -p "$GITHUB_WORKSPACE/dist/delivery-simulator"
+          "$GODOT" --headless --path "$PROJECT" --export-release "Web" "$GITHUB_WORKSPACE/dist/delivery-simulator/index.html"
+          test -s "$GITHUB_WORKSPACE/dist/delivery-simulator/index.html"
+          find "$GITHUB_WORKSPACE/dist/delivery-simulator" -maxdepth 1 -type f -printf '%f %k KB\\n'
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
@@ -76,6 +106,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Deploy PARKSHIFT preview
+      - name: Deploy site and games
         id: deployment
         uses: actions/deploy-pages@v4
