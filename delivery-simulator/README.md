@@ -4,11 +4,11 @@ A standalone Godot 4 first-person delivery simulator prototype for Android phone
 
 ## Play in a browser
 
-After the **Build and publish Delivery Simulator Web** workflow succeeds, open:
+After the **Publish Delivery Simulator Pages** workflow succeeds, open:
 
 https://lolokhoev.github.io/CLUB-GUESS/delivery-simulator/
 
-The browser build is published from the `feature/delivery-simulator` branch through GitHub Pages. On a phone, use landscape orientation.
+The publisher workflow on `main` checks out the game from `feature/delivery-simulator` and deploys it through GitHub Pages. On a phone, use landscape orientation.
 
 ## Current gameplay
 - Small procedural town, road, sidewalks, low-poly houses, trees and street lamps.
