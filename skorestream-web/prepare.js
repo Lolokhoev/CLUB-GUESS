@@ -1,4 +1,7 @@
 'use strict';
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
 (() => {
   const STORAGE_KEY = 'skorestream-league-broadcast-v4';
   const EXTRA_KEY = 'skorestream-match-preparation-v1';
