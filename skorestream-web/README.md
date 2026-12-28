@@ -2,7 +2,8 @@
 
 Professional 16:9 football broadcast control room for Android Chrome and installable PWA.
 
-## Version 0.6.0 + portrait preparation workspace
+## Version 0.7.0 — Unified broadcast control room
+- Unified landscape control room: match setup, team data, graphics and live operations stay in one set of tabs
 - Landscape 16:9 production monitor and broadcast control room
 - Cinematic SKORE opening and animated transition stingers
 - Top-left scorebug: team emblems, names, score, league and match time
@@ -31,13 +32,12 @@ https://lolokhoev.github.io/CLUB-GUESS/skorestream/
 Open `prepare.html` from the browser app or tap the preparation icon in the studio header. Enter the competition, date, venue, teams, crests, squads, coaches, officials and graphics preferences. The page shares the existing local match data with the live studio and supports JSON export/import. Data stays in this browser on this device.
 
 ## How to prepare a match
-1. Open **Команды** and set team names, upload emblems and organization logo.
-2. Enter each team's starting XI, substitutes and coach separately. Player format: `number; player name; position`.
-3. Use **Предматчевая заставка · Составы команд** to show both teams side by side.
-4. Fill in the referee team.
-5. Open **Графика** and choose the matchday, team intro, officials or halftime scenes.
-6. Add partner creatives under **Реклама**, select the sponsor and play a full-screen break or an on-air banner.
-7. Start the camera and local recording. The scorebug and graphic scenes are composited into the program canvas.
+1. Open **Матч** and fill in the competition, kickoff time, venue, team names and three-letter codes.
+2. Open **Команды** and upload each crest, then enter the starting XI, substitutes and coaches. Player format: `number; player name; position`.
+3. Add the referee team.
+4. Open **Эфир** to select a preview scene and use Take to Program.
+5. Use **Графика**, **Статистика**, **Партнёры** and **Повторы** during the match.
+6. Start the camera and local recording. The scorebug and graphic scenes are composited into the program canvas.
 
 ## Limitations
 - The browser version can select one video input at a time; it does not mix several physical cameras simultaneously.
