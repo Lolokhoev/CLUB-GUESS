@@ -79,7 +79,7 @@ func _build_town() -> void:
 	var index := 0
 	for z in range(-62, 63, 16):
 		for side in [-1, 1]:
-			var x := side * randf_range(15.0, 23.0)
+			var x: float = float(side) * randf_range(15.0, 23.0)
 			var width := randf_range(9.0, 13.0)
 			var depth := randf_range(9.0, 13.0)
 			var height := randf_range(5.5, 8.5)
@@ -136,7 +136,6 @@ func _build_bicycle() -> void:
 	_add_rod(bike_node, seat_post, head, 0.075, frame_material)
 	_add_rod(bike_node, head, crank, 0.075, frame_material)
 	_add_rod(bike_node, head, front, 0.075, frame_material)
-	_add_rod(bike_node, head + Vector3(0,0.30,0), head + Vector3(0,0.30,0), 0.05, metal_material)
 	_add_bike_box(Vector3(0,1.15,0.34), Vector3(0.46,0.10,0.22), Color(0.08,0.09,0.11))
 	_add_bike_box(Vector3(0,1.28,-0.56), Vector3(0.58,0.07,0.10), metal_material.albedo_color)
 	_add_bike_box(Vector3(0,0.52,0), Vector3(0.52,0.09,0.09), Color(0.12,0.12,0.13))
