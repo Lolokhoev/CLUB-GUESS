@@ -1,0 +1,82 @@
+name: Build and publish Delivery Simulator Web
+
+on:
+  push:
+    branches: [feature/delivery-simulator]
+    paths:
+      - "delivery-simulator/**"
+      - ".github/workflows/deploy-delivery-simulator-web.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: delivery-simulator-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Download Godot 4.3
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          unzip -q Godot_v4.3-stable_linux.x86_64.zip
+          chmod +x Godot_v4.3-stable_linux.x86_64
+
+      - name: Install Godot Web export templates
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
+          mkdir -p /tmp/godot-templates
+          unzip -q Godot_v4.3-stable_export_templates.tpz -d /tmp/godot-templates
+          cp -a /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
+
+      - name: Import project resources
+        run: ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path delivery-simulator --quit
+
+      - name: Export browser game
+        run: |
+          mkdir -p dist/delivery-simulator
+          ./Godot_v4.3-stable_linux.x86_64 --headless --path delivery-simulator --export-release "Web" dist/delivery-simulator/index.html
+          test -s dist/delivery-simulator/index.html
+          touch dist/.nojekyll
+          cat > dist/index.html <<'EOF'
+          <!doctype html>
+          <html lang="ru">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+            <meta http-equiv="refresh" content="0; url=./delivery-simulator/">
+            <title>Delivery Simulator</title>
+          </head>
+          <body><p><a href="./delivery-simulator/">Открыть Delivery Simulator</a></p></body>
+          </html>
+          EOF
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Upload web build
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
