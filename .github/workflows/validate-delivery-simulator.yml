@@ -1,0 +1,22 @@
+name: Validate Delivery Simulator
+on:
+  push:
+    branches: [feature/delivery-simulator]
+    paths:
+      - "delivery-simulator/**"
+      - ".github/workflows/validate-delivery-simulator.yml"
+  workflow_dispatch:
+jobs:
+  godot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download Godot 4.3
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          unzip -q Godot_v4.3-stable_linux.x86_64.zip
+          chmod +x Godot_v4.3-stable_linux.x86_64
+      - name: Import project resources
+        run: ./Godot_v4.3-stable_linux.x86_64 --headless --editor --path delivery-simulator --quit
+      - name: Run game headlessly
+        run: timeout 20s ./Godot_v4.3-stable_linux.x86_64 --headless --path delivery-simulator --quit-after 5
