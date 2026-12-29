@@ -408,6 +408,7 @@ function drawScenePreview(target,selected,now){
  finally{canvas=previous.canvas;ctx=previous.ctx;W=previous.W;H=previous.H;scene=previous.scene;stinger=previous.stinger}
 }
 function renderDirectorPreview(now){drawScenePreview($('previewCanvas'),previewScene,now)}
+function renderGraphicsPreview(now){drawScenePreview($('graphicsPreviewCanvas'),graphicsPreviewScene,now)}
 function render(now){ctx.fillStyle='#02060b';ctx.fillRect(0,0,W,H);
  if(scene==='stinger'&&stinger)drawBrandStinger(now);
  else if(scene==='live'){if(stream&&cameraVideo.readyState>=2)drawCover(cameraVideo);else{drawBackdrop(now);drawText('SKORESTREAM',W/2,H/2-20,48,'#d7e9f8',950,'center');drawText('PROGRAM OUTPUT / NO CAMERA SOURCE',W/2,H/2+32,12,getAccent(),850,'center')}drawLiveOverlay(now)}
@@ -536,6 +537,19 @@ $('lowerThirdBtn').onclick=()=>{const v=value('lowerThirdText');if(v){setEvent(v
 $('customBannerBtn').onclick=()=>{const title=value('customBannerTitle'),sub=value('customBannerSub');if(title){setEvent(title,sub,getAccent());log('Эфирная плашка: '+title)}};
 $('bugToggle').onchange=e=>{savedState.bugEnabled=e.target.checked;persist()};
 $('scenePregame').onclick=()=>showScene('pregame','MATCH DAY');$('sceneHomeIntro').onclick=()=>showScene('homeLineup','HOME LINEUP');$('sceneAwayIntro').onclick=()=>showScene('awayLineup','AWAY LINEUP');$('sceneOfficials').onclick=()=>showScene('officials','MATCH OFFICIALS');$('sceneHalftime').onclick=()=>showScene('halftime','HALF TIME');$('sceneFulltime').onclick=()=>showScene('fulltime','FULL TIME');$('sceneAd').onclick=()=>showScene('ad','SPONSOR PRESENTATION');
+const graphicSceneLabels={pregame:'MATCHDAY · ПРЕДМАТЧЕВАЯ ЗАСТАВКА',homeLineup:'HOME XI · СОСТАВ ХОЗЯЕВ',awayLineup:'AWAY XI · СОСТАВ ГОСТЕЙ',halftime:'HALF-TIME · ПЕРЕРЫВ',fulltime:'FULL-TIME · ИТОГ МАТЧА',officials:'OFFICIALS · СУДЕЙСКАЯ БРИГАДА',playerProfile:'PLAYER · КАРТОЧКА ИГРОКА',seasonStats:'SEASON · СТАТИСТИКА СЕЗОНА'};
+function chooseGraphicPreset(next){
+ graphicsPreviewScene=next;
+ document.querySelectorAll('[data-graphic-scene]').forEach(button=>button.classList.toggle('active',button.dataset.graphicScene===next));
+ $('graphicsPreviewTitle').textContent=graphicSceneLabels[next]||next.toUpperCase();
+ if(['pregame','homeLineup','awayLineup','halftime','fulltime'].includes(next))$('graphicExportScene').value=next;
+}
+document.querySelectorAll('[data-graphic-scene]').forEach(button=>button.addEventListener('click',()=>chooseGraphicPreset(button.dataset.graphicScene)));
+$('graphicsTakeBtn').onclick=()=>showScene(graphicsPreviewScene,graphicSceneLabels[graphicsPreviewScene]||graphicsPreviewScene.toUpperCase());
+$('graphicsDirectorBtn').onclick=()=>{setPreview(graphicsPreviewScene);setTab('director')};
+$('exportGraphicBtn').onclick=exportGraphicPoster;
+$('graphicExportScene').addEventListener('change',()=>chooseGraphicPreset(value('graphicExportScene')));
+chooseGraphicPreset('pregame');
 $('sceneLive').onclick=()=>{stopAd(false);transitionTo('live','BACK TO LIVE')};$('sceneClean').onclick=()=>{cleanOutput=!cleanOutput;log(cleanOutput?'Чистый кадр':'Графика возвращена')};
 $('showAllLineups').onclick=()=>showScene('lineups','СОСТАВЫ КОМАНД');
 $('showPlayerProfile').onclick=()=>showScene('playerProfile','PLAYER PROFILE');
@@ -778,11 +792,13 @@ $('downloadBtn').onclick=$('downloadBtnAlt').onclick=downloadRecording;
 async function handleImageUpload(inputId,key,previewId,statusId){$(inputId).addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{const data=await parsePngLogo(file,900,900);savedState[key]=data;imageCache[key]=null;persist();refreshBrandPreviews();log('PNG-эмблема обновлена: '+key)}catch(err){alert(err.message)}finally{e.target.value=''}})}
 handleImageUpload('homeLogoFile','homeLogo','homeLogoPreview','homeLogoStatus');handleImageUpload('awayLogoFile','awayLogo','awayLogoPreview','awayLogoStatus');
 $('adFile').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{adImageTemp=await parseImageFile(file,1400,900);$('adPreview').replaceChildren();const img=document.createElement('img');img.src=adImageTemp;$('adPreview').append(img)}catch(err){alert(err.message)}});
-const persistedFields=['leagueName','homeName','awayName','homeCode','awayCode','homeSquad','awaySquad','homeSubs','awaySubs','homeCoach','awayCoach','playerName','playerNumber','playerPosition','playerTeam','standingsData','seasonName','addedMinutes','penaltyMode','penaltyRound','homePossession','homeShots','awayShots','homeShotsTarget','awayShotsTarget','homeCorners','awayCorners','homeFouls','awayFouls','homeYellow','awayYellow','homeRed','awayRed','refMain','refAssistant1','refAssistant2','refFourth','refInspector'];
-function restoreFields(){persistedFields.forEach(id=>{const key=id;if($(id)&&savedState[key]!==undefined&&savedState[key]!=='')$(id).value=savedState[key]});const meta=getPreparationMeta();['matchDate','matchTime','matchVenue'].forEach(id=>{if($(id))$(id).value=meta[id]||''});penaltyHome=Number(savedState.penaltyHome)||0;penaltyAway=Number(savedState.penaltyAway)||0;penaltyRound=Number(savedState.penaltyRound)||1;if($('homeCode')&&!value('homeCode'))$('homeCode').placeholder=getTeamCode('home');if($('awayCode')&&!value('awayCode'))$('awayCode').placeholder=getTeamCode('away');$('bugToggle').checked=savedState.bugEnabled!==false;refreshBrandPreviews();updatePlayerPortraitPreview();renderAdList();updatePlayerStatsUI()}
+const persistedFields=['leagueName','homeName','awayName','homeCode','awayCode','homeSquad','awaySquad','homeSubs','awaySubs','homeCoach','awayCoach','homeFormation','awayFormation','playerName','playerNumber','playerPosition','playerTeam','standingsData','seasonName','addedMinutes','penaltyMode','penaltyRound','homePossession','homeShots','awayShots','homeShotsTarget','awayShotsTarget','homeCorners','awayCorners','homeFouls','awayFouls','homeYellow','awayYellow','homeRed','awayRed','refMain','refAssistant1','refAssistant2','refFourth','refInspector'];
+function restoreFields(){persistedFields.forEach(id=>{const key=id;if($(id)&&savedState[key]!==undefined&&savedState[key]!=='')$(id).value=savedState[key]});const meta=getPreparationMeta();['matchDate','matchTime','matchVenue'].forEach(id=>{if($(id))$(id).value=meta[id]||''});penaltyHome=Number(savedState.penaltyHome)||0;penaltyAway=Number(savedState.penaltyAway)||0;penaltyRound=Number(savedState.penaltyRound)||1;if($('homeCode')&&!value('homeCode'))$('homeCode').placeholder=getTeamCode('home');if($('awayCode')&&!value('awayCode'))$('awayCode').placeholder=getTeamCode('away');$('bugToggle').checked=savedState.bugEnabled!==false;renderFormationEditor();refreshBrandPreviews();updatePlayerPortraitPreview();renderAdList();updatePlayerStatsUI()}
 persistedFields.forEach(id=>$(id)?.addEventListener('change',()=>{savedState[id]=value(id);persist();refreshBrandPreviews();updatePlayerStatsUI()}));
 ['homeName','awayName','homeCode','awayCode'].forEach(id=>$(id)?.addEventListener('input',()=>{const side=id.startsWith('home')?'home':'away',code=$(side+'Code');if(code&&!value(side+'Code'))code.placeholder=getTeamCode(side);updateScore()}));
 ['matchDate','matchTime','matchVenue'].forEach(id=>$(id)?.addEventListener('change',savePreparationMeta));
+['homeFormation','awayFormation'].forEach(id=>$(id)?.addEventListener('change',()=>{const side=id.startsWith('home')?'home':'away';resetFormation(side)}));
+['homeSquad','awaySquad'].forEach(id=>$(id)?.addEventListener('input',()=>renderFormationMini(id.startsWith('home')?'home':'away')));
 
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
 async function enterStudio(){ $('introScreen').classList.add('dismissed');try{if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen()}catch(e){log('Полноэкранный режим недоступен')}}
