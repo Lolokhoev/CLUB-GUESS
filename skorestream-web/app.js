@@ -365,7 +365,7 @@ function drawExportGraphic(kind,now){
  if(kind==='homeLineup'||kind==='awayLineup')drawExportLineup(kind==='homeLineup'?'home':'away',now);
  else drawExportMatchday(kind,now);
 }
-async function exportGraphicPoster(){
+function exportGraphicPoster(){
  const format=value('graphicExportFormat')||'landscape';
  const dimensions=format==='post'?[1440,1800]:format==='story'?[1080,1920]:[1920,1080];
  const [width,height]=dimensions,temp=document.createElement('canvas');
@@ -374,12 +374,12 @@ async function exportGraphicPoster(){
  try{
    canvas=temp;ctx=temp.getContext('2d',{alpha:false});W=width;H=height;
    drawExportGraphic(value('graphicExportScene')||'pregame',performance.now());
-   const blob=await new Promise(resolve=>temp.toBlob(resolve,'image/png'));
-   if(!blob)throw new Error('Не удалось подготовить PNG-файл');
-   const url=URL.createObjectURL(blob),a=document.createElement('a');
+   const dataUrl=temp.toDataURL('image/png');
+   canvas=previous.canvas;ctx=previous.ctx;W=previous.W;H=previous.H;
+   const a=document.createElement('a');
    const slug=(value('homeName')+'-'+value('awayName')).replace(/[^a-zA-Z0-9а-яА-Я-]+/g,'-').replace(/^-|-$/g,'')||'match';
-   a.href=url;a.download='SKORESTREAM-'+value('graphicExportScene')+'-'+format+'-'+slug+'.png';
-   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
+   a.href=dataUrl;a.download='SKORESTREAM-'+value('graphicExportScene')+'-'+format+'-'+slug+'.png';
+   document.body.append(a);a.click();a.remove();
    log('Постер сохранён · '+width+'×'+height);
  }catch(error){alert('Не удалось сохранить постер: '+error.message)}
  finally{canvas=previous.canvas;ctx=previous.ctx;W=previous.W;H=previous.H}
