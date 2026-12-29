@@ -971,7 +971,7 @@ drawReplayPip=function(now){
 drawScorebug=function(now){
  if(!graphicsEnabled||cleanOutput||!$('bugToggle')?.checked)return;
  const s=W/1280,x=24*s,y=22*s,w=306*s,leftW=198*s,rowH=34*s,clockW=w-leftW,added=addedTimeLabel();
- const period=activePeriod==='ET'?'ДВ':activePeriod==='2'?'ВТОРОЙ ТАЙМ':'ПЕРВЫЙ ТАЙМ';
+ const period=activePeriod==='ET'?'ДОП. ВРЕМЯ':activePeriod==='2'?'ВТОРОЙ ТАЙМ':'ПЕРВЫЙ ТАЙМ';
  ctx.save();ctx.shadowColor='rgba(0,0,0,.38)';ctx.shadowBlur=18*s;ctx.shadowOffsetY=5*s;
  rounded(x,y,w,76*s,8*s,'#07150D');ctx.shadowBlur=0;ctx.shadowOffsetY=0;
  rounded(x,y,leftW,76*s,8*s,'#0B5F34');
