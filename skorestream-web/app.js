@@ -931,7 +931,7 @@ drawScorebug=function(now){
  rounded(x+leftW+3*s,y+3*s,clockW-6*s,70*s,6*s,'#F5FAF6');
  drawText(broadcastClockText(),x+leftW+clockW/2,y+34*s,22*s,'#0B5F34',1000,'center');
  drawText(period,x+leftW+clockW/2,y+52*s,7*s,'#426D51',900,'center');
- if(added)drawText('+'+added,x+leftW+clockW/2,y+65*s,8*s,'#0B5F34',950,'center');
+ if(added)drawText(added,x+leftW+clockW/2,y+65*s,8*s,'#0B5F34',950,'center');
  if(value('penaltyMode')==='on'){rounded(x+w+8*s,y+5*s,74*s,27*s,5*s,'#F5FAF6');drawText('PEN '+penaltyHome+':'+penaltyAway,x+w+45*s,y+18*s,8*s,'#0B5F34',950,'center')}
  ctx.restore();
 };
