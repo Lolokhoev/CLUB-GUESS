@@ -64,7 +64,7 @@
   <h1>Новый<br>Редант</h1>
   <p>Первая игровая сборка: реальная схема улиц и зданий из OpenStreetMap, свободное перемещение и управление для телефона.</p>
   <button id="startBtn">ВОЙТИ В ИГРУ</button>
-  <div id="mapNote">Карта загружается из OpenStreetMap. Для первого запуска нужен интернет.</div>
+  <div id="mapNote">Карта загружается из OpenStreetMap. Данные: © OpenStreetMap contributors, ODbL 1.0. Нужен интернет.</div>
  </div>
 </div>
 <div id="rotate"><div class="panel"><div class="rotate-icon">↻</div><b>Поверни телефон горизонтально</b><p>Игра рассчитана на альбомную ориентацию. После поворота управление появится автоматически.</p></div></div>
@@ -183,7 +183,7 @@ async function loadOSM(){
 function cameraUpdate(){
  const distance=7.8,side=Math.sin(playerState.yaw)*distance,back=Math.cos(playerState.yaw)*distance;
  const target=new THREE.Vector3(playerState.x,playerState.y+1.55,playerState.z);
- camera.position.set(playerState.x-side,playerState.y+4.4,playerState.z+back);
+ camera.position.set(playerState.x-side,playerState.y+2.9+playerState.pitch*3.1,playerState.z+back);
  camera.lookAt(target);
 }
 let last=performance.now();
