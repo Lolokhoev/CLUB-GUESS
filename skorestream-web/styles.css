@@ -807,3 +807,22 @@ body{background:radial-gradient(ellipse at 48% -15%,#163C29 0,transparent 46%),#
 .broadcast-live .topbar{border-color:#3B6547}
 .broadcast-live .stage-column .stage-header h1{color:#7BE0A5}
 .broadcast-live .control-column{border-color:#438159}
+
+
+/* The orientation guard appears only when the user enters live mode
+   but the browser cannot lock orientation automatically. */
+@media(orientation:portrait) and (max-width:900px){
+ .rotate-guard{display:none!important}
+ body.broadcast-live .rotate-guard{
+   display:flex!important;
+   z-index:200;
+   background:radial-gradient(ellipse at 50% 35%,#16412A 0,#091A10 62%,#06110A 100%);
+   color:#F3FAF4;
+ }
+ body.broadcast-live .rotate-guard .rotate-icon{color:#69E3A0;font-size:60px}
+ body.broadcast-live .rotate-guard b{font-size:15px;letter-spacing:.16em}
+ body.broadcast-live .rotate-guard span{color:#B4CAB9;font-size:11px;line-height:1.55}
+ body.broadcast-live .app-shell{visibility:hidden!important}
+}
+.live-quick-toggle{border-color:#3D815A!important;color:#79E0A2!important;background:#143725!important}
+.live-quick-toggle.active{background:#1E6741!important;color:#F4FFF7!important;box-shadow:0 0 15px rgba(49,202,125,.18)}
