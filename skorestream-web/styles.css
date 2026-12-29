@@ -845,3 +845,94 @@ body{background:radial-gradient(ellipse at 48% -15%,#163C29 0,transparent 46%),#
 .intro-content p{color:#B4CDBB}
 .intro-content>small{color:#86A38F}
 .intro-sweep{background:linear-gradient(90deg,transparent,rgba(71,209,132,.08),rgba(236,250,240,.14),transparent)}
+
+
+/* 0.9 clean matchday workflow: one clear responsibility per tab. */
+.team-identity-card{
+ display:flex;
+ flex-direction:column;
+ gap:8px;
+ align-items:stretch;
+ padding:12px;
+}
+.team-identity-card .field-label{
+ margin:0;
+ font-size:8px;
+}
+.team-identity-card .field-label input{
+ min-height:38px;
+ font-size:13px;
+ font-weight:800;
+ letter-spacing:.03em;
+}
+.team-identity-card .logo-preview{
+ width:78px;
+ height:78px;
+ margin:3px auto 0;
+ background:#FFFFFF!important;
+ border:1px solid #E8EFE9;
+ box-shadow:0 6px 15px rgba(0,0,0,.18);
+}
+.team-identity-card .upload-button{
+ width:100%;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ min-height:36px;
+ font-size:8px;
+ letter-spacing:.06em;
+}
+.team-side{
+ color:#A8BCAE;
+ font-size:8px;
+ font-weight:850;
+ letter-spacing:.12em;
+}
+.team-side span{
+ color:#7CE5A6;
+ font-size:12px;
+ font-weight:1000;
+ letter-spacing:.08em;
+}
+.clock-readout{
+ min-width:0;
+}
+.clock-readout strong{
+ font-size:27px;
+ letter-spacing:.02em;
+}
+.clock-readout em:not(:empty){
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ min-width:30px;
+ height:22px;
+ padding:0 7px;
+ border-radius:5px;
+ background:#1A6B3B;
+ color:#FFFFFF;
+ font-size:11px;
+ font-weight:950;
+ font-style:normal;
+ font-variant-numeric:tabular-nums;
+}
+.team-identity-card .identity-head span{
+ color:#79DFA4;
+ font-size:7px;
+ font-weight:850;
+ letter-spacing:.08em;
+}
+#tab-graphics .panel-card .card-heading h2{letter-spacing:.015em}
+#tab-graphics .helper{max-width:620px}
+#tab-director .preview-monitor{margin-bottom:10px}
+#tab-director #takeProgram{min-height:42px;font-size:10px;letter-spacing:.08em}
+#tab-match .match-score-card .card-heading .micro-tag{font-size:7px}
+@media(max-width:600px){
+ .team-identity-card{padding:9px;gap:7px}
+ .team-identity-card .logo-preview{width:64px;height:64px}
+ .team-identity-card .field-label input{min-height:35px;font-size:12px}
+ .score-control{grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr)}
+ .team-side{font-size:7px}
+ .score-number{font-size:33px}
+ .clock-readout strong{font-size:25px}
+}

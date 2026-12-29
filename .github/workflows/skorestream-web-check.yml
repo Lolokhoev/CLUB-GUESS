@@ -6,6 +6,7 @@ on:
       - skorestream-dev
       - skorestream-ui-refresh
       - skorestream-matchday-pro-v08
+      - skorestream-clean-scorebug-v09
     paths:
       - "skorestream-web/**"
       - ".github/workflows/skorestream-web-check.yml"
@@ -57,4 +58,4 @@ jobs:
           test -s skorestream-web/app.js
           test -s skorestream-web/sw.js
           grep -q "liveModeHeaderBtn" skorestream-web/index.html
-          grep -q "skorestream-league-suite-v14" skorestream-web/sw.js
+          grep -q "skorestream-matchday-studio-v15" skorestream-web/sw.js
