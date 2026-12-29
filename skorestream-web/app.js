@@ -359,8 +359,8 @@ function renderMatchPlayerStats(){
  const box=$('matchPlayerStats');if(!box)return;
  const players={};
  const add=(side,name,team)=>{const clean=String(name||'').trim();if(!clean)return;const key=seasonPlayerKey(side,clean);if(!players[key])players[key]={name:clean,team:team||value(side==='away'?'awayName':'homeName'),goals:0,assists:0,yellow:0,red:0};};
- parseSquad('homeSquad').forEach(p=>add('home',p.name,value('homeName')));
- parseSquad('awaySquad').forEach(p=>add('away',p.name,value('awayName')));
+ parseSquad('homeSquad').concat(parseSquad('homeSubs')).forEach(p=>add('home',p.name,value('homeName')));
+ parseSquad('awaySquad').concat(parseSquad('awaySubs')).forEach(p=>add('away',p.name,value('awayName')));
  matchEvents.forEach(e=>{
    const side=e.side|| (e.team===(value('awayName'))?'away':'home');
    if(e.player)add(side,e.player,e.team);
@@ -372,7 +372,7 @@ function renderMatchPlayerStats(){
    if(p&&e.type==='ЖЁЛТАЯ КАРТОЧКА')p.yellow++;
    if(p&&e.type==='КРАСНАЯ КАРТОЧКА')p.red++;
  });
- const rows=Object.values(players).filter(p=>p.goals||p.assists||p.yellow||p.red);
+ const rows=Object.values(players);
  box.replaceChildren();
  const count=$('matchPlayerCount');if(count)count.textContent=String(rows.length)+' PLAYERS';
  if(!rows.length){const empty=document.createElement('div');empty.className='empty-note';empty.textContent='Игроки и показатели появятся после регистрации событий.';box.append(empty);return}
