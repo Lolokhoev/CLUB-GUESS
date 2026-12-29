@@ -269,7 +269,7 @@ function recordMatchEvent(type,color){
  const event={id:String(Date.now()+Math.random()),period:activePeriod,clock:clockText(),minute:matchMinuteLabel(),type,side,team,player,assist: type==='ГОЛ'?assist:'',out};
  matchEvents.push(event);if(matchEvents.length>200)matchEvents.shift();
  savedState.matchEvents=matchEvents;
- if(type==='ГОЛ'||type==='ПЕНАЛЬТИ · ГОЛ')addSeasonPlayerStat(side,player,'goals');
+ if(type==='ГОЛ')addSeasonPlayerStat(side,player,'goals');
  if(type==='ГОЛ'&&assist)addSeasonPlayerStat(side,assist,'assists');
  if(type==='ЖЁЛТАЯ КАРТОЧКА')addSeasonPlayerStat(side,player,'yellow');
  if(type==='КРАСНАЯ КАРТОЧКА')addSeasonPlayerStat(side,player,'red');
@@ -358,7 +358,7 @@ function renderSeasonStats(){
 function renderMatchPlayerStats(){
  const box=$('matchPlayerStats');if(!box)return;
  const players={};
- const add=(side,name,team)=>{const clean=String(name||'').trim();if(!clean)return;const key=seasonPlayerKey(side,clean);if(!players[key])players[key]={name:clean,team:team||value(side==='away'?'awayName':'homeName'),goals:0,assists:0,yellow:0,red:0};};
+ const add=(side,name,team)=>{const clean=String(name||'').trim();if(!clean)return;const key=seasonPlayerKey(side,clean);if(!players[key])players[key]={name:clean,team:team||value(side==='away'?'awayName':'homeName'),goals:0,assists:0,yellow:0,red:0,penalties:0};};
  parseSquad('homeSquad').concat(parseSquad('homeSubs')).forEach(p=>add('home',p.name,value('homeName')));
  parseSquad('awaySquad').concat(parseSquad('awaySubs')).forEach(p=>add('away',p.name,value('awayName')));
  matchEvents.forEach(e=>{
@@ -366,7 +366,8 @@ function renderMatchPlayerStats(){
    if(e.player)add(side,e.player,e.team);
    if(e.assist)add(side,e.assist,e.team);
    const p=e.player?players[seasonPlayerKey(side,e.player)]:null;
-   if(p&&(e.type==='ГОЛ'||e.type==='ПЕНАЛЬТИ · ГОЛ'))p.goals++;
+   if(p&&e.type==='ГОЛ')p.goals++;
+   if(p&&e.type==='ПЕНАЛЬТИ · ГОЛ')p.penalties=(p.penalties||0)+1;
    const a=e.assist?players[seasonPlayerKey(side,e.assist)]:null;
    if(a)a.assists++;
    if(p&&e.type==='ЖЁЛТАЯ КАРТОЧКА')p.yellow++;
@@ -377,7 +378,7 @@ function renderMatchPlayerStats(){
  const count=$('matchPlayerCount');if(count)count.textContent=String(rows.length)+' PLAYERS';
  if(!rows.length){const empty=document.createElement('div');empty.className='empty-note';empty.textContent='Игроки и показатели появятся после регистрации событий.';box.append(empty);return}
  rows.sort((a,b)=>(b.goals+b.assists)-(a.goals+a.assists)||a.name.localeCompare(b.name,'ru'));
- rows.slice(0,18).forEach(p=>{const row=document.createElement('div');row.className='match-player-row';const name=document.createElement('span');name.textContent=p.name;const team=document.createElement('small');team.textContent=p.team||'';const nums=document.createElement('b');nums.textContent='Г '+p.goals+' · П '+p.assists+' · Ж '+p.yellow+' · К '+p.red;row.append(name,team,nums);box.append(row)});
+ rows.slice(0,18).forEach(p=>{const row=document.createElement('div');row.className='match-player-row';const name=document.createElement('span');name.textContent=p.name;const team=document.createElement('small');team.textContent=p.team||'';const nums=document.createElement('b');nums.textContent='Г '+p.goals+' · А '+p.assists+' · ПЕН '+(p.penalties||0)+' · Ж '+p.yellow+' · К '+p.red;row.append(name,team,nums);box.append(row)});
 }
 function updatePlayerStatsUI(){renderSeasonStats();renderMatchPlayerStats()}
 function exportSeasonStats(){
