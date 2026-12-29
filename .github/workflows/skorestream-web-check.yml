@@ -6,6 +6,7 @@ on:
       - skorestream-dev
       - skorestream-ui-refresh
       - skorestream-matchday-pro-v08
+      - skorestream-clean-scorebug-v09
     paths:
       - "skorestream-web/**"
       - ".github/workflows/skorestream-web-check.yml"
