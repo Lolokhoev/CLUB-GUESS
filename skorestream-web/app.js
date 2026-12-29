@@ -541,13 +541,13 @@ $('freezeReplayBtn').onclick=()=>{
  updateReplayActionButtons();
 };
 $('playReplayFromMinute').onclick=()=>{
- const period=value('replayPeriod'),minute=Math.max(0,Math.min(150,Number(value('replayMinute'))||0)),second=Math.max(0,Math.min(59,Number(value('replaySecond'))||0)),target=minute*60+second;
+ const period=value('replayPeriod'),minute=Math.max(0,Math.min(150,Number(value('replayMinute'))||0)),second=Math.max(0,Math.min(59,Number(value('replaySecond'))||0)),base=period==='2'?45:period==='ET'?90:0,target=Math.max(0,minute-base)*60+second;
  const candidates=clockTimeline.filter(p=>p.period===period);
  if(!candidates.length){alert('Для этого тайма нет временной шкалы записи. Запусти запись и игровой таймер перед эпизодом.');return}
  const found=candidates.reduce((best,p)=>Math.abs(p.clockSeconds-target)<Math.abs(best.clockSeconds-target)?p:best,candidates[0]);
  if(Math.abs(found.clockSeconds-target)>75){alert('Эта минута не попала в запись. Отметь эпизод кнопкой «Отметить эпизод» во время матча.');return}
  const before=Number(value('replayBefore'))||12;
- const moment={seconds:found.recordSeconds+before,label:matchMinuteLabelFrom(period,minute),clock:String(minute).padStart(2,'0')+':'+String(second).padStart(2,'0'),period,startSeconds:Math.max(0,found.recordSeconds)};
+ const moment={seconds:found.recordSeconds,label:matchMinuteLabelFrom(period,minute),clock:String(minute).padStart(2,'0')+':'+String(second).padStart(2,'0'),period,startSeconds:Math.max(0,found.recordSeconds-before)};
  playMoment(moment,false,'full');
 };
 function matchMinuteLabelFrom(period,minute){const base=period==='2'?45:period==='ET'?90:0;return (base+minute)+'’'}
@@ -564,14 +564,20 @@ persistedFields.forEach(id=>$(id)?.addEventListener('change',()=>{savedState[id]
 ['bugStyle','skin'].forEach(id=>$(id).addEventListener('change',()=>{savedState[id]=value(id);persist()}));
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
 async function enterStudio(){ $('introScreen').classList.add('dismissed');try{if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen()}catch(e){log('Полноэкранный режим недоступен')}}
+function syncLiveModeButtons(){
+ const label=broadcastMode?'ЗАВЕРШИТЬ ЭФИР':'◉ НАЧАТЬ ЭФИР';
+ $('liveModeBtn').textContent=label;
+ $('liveModeHeaderBtn').textContent=broadcastMode?'■':'◉';
+ $('liveModeHeaderBtn').title=broadcastMode?'Вернуться к подготовке':'Открыть горизонтальную эфирную студию';
+ $('liveModeHeaderBtn').classList.toggle('active',broadcastMode);
+}
 async function enterBroadcastMode(){
  if(broadcastMode){await exitBroadcastMode();return}
- broadcastMode=true;document.body.classList.add('broadcast-live');
- $('liveModeBtn').textContent='ЗАВЕРШИТЬ ЭФИР';
+ broadcastMode=true;document.body.classList.add('broadcast-live');syncLiveModeButtons();
  try{
    if(!document.fullscreenElement&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();
    if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape');
- }catch(e){log('Автоповорот недоступен: поверни телефон горизонтально')}
+ }catch(e){log('Если телефон не повернулся автоматически, поверни его горизонтально')}
  scene='live';stinger=null;setTab('director');
  if(!stream){try{await startCamera()}catch(e){log('Камера не запустилась: '+e.message)}}
  setStatus('ЭФИРНЫЙ РЕЖИМ · PROGRAM',!!stream);
@@ -581,16 +587,17 @@ async function exitBroadcastMode(){
  broadcastMode=false;document.body.classList.remove('broadcast-live');
  try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock()}catch(e){}
  try{if(document.fullscreenElement)await document.exitFullscreen()}catch(e){}
- $('liveModeBtn').textContent='◉ НАЧАТЬ ЭФИР';
+ syncLiveModeButtons();
  setTab('match');scene='live';stinger=null;setStatus(stream?'КАМЕРА АКТИВНА':'СТУДИЯ ГОТОВА',!!stream);
  log('Возврат к подготовке матча');
 }
-$('liveModeBtn').onclick=enterBroadcastMode;
-document.addEventListener('fullscreenchange',()=>{if(broadcastMode&&!document.fullscreenElement){broadcastMode=false;document.body.classList.remove('broadcast-live');try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock()}catch(e){}$('liveModeBtn').textContent='◉ НАЧАТЬ ЭФИР';setTab('match')}});
+$('liveModeBtn').onclick=enterBroadcastMode;$('liveModeHeaderBtn').onclick=enterBroadcastMode;
+$('liveModeHeaderBtn').onclick=enterBroadcastMode;
+document.addEventListener('fullscreenchange',()=>{if(broadcastMode&&!document.fullscreenElement){broadcastMode=false;document.body.classList.remove('broadcast-live');try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock()}catch(e){}syncLiveModeButtons();setTab('match')}});
 $('enterStudio').onclick=enterStudio;$('fullscreenBtn').onclick=async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen()}catch(e){log('Полноэкранный режим недоступен')}};
 $('introAgain').onclick=()=>$('introScreen').classList.remove('dismissed');$('showIntroBtn').onclick=$('showIntroBtnAlt').onclick=()=>transitionTo('lineups','СОСТАВЫ КОМАНД · '+value('leagueName'));
 $('clearLog').onclick=()=>$('eventLog').replaceChildren();
-$('resetSession').onclick=()=>{if(!confirm('Сбросить счёт, таймер и отмеченные моменты?'))return;scoreHome=0;scoreAway=0;clockSeconds=0;clockFrame=0;clockRunning=false;moments=[];matchEvents=[];savedState.matchEvents=[];updateScore();updateClock();updateMomentList();renderMatchEvents();$('clockStart').textContent='СТАРТ';log('Матчевая сессия сброшена')};
+$('resetSession').onclick=()=>{if(!confirm('Сбросить счёт, таймер, серию пенальти и события этого матча? Сезонная статистика останется.'))return;scoreHome=0;scoreAway=0;clockSeconds=0;clockFrame=0;clockRunning=false;penaltyHome=0;penaltyAway=0;penaltyRound=1;moments=[];matchEvents=[];savedState.matchEvents=[];clockTimeline=[];closeReplayPicture();updateScore();updateClock();updateMomentList();renderMatchEvents();updatePlayerStatsUI();$('clockStart').textContent='СТАРТ';$('penaltyRound').value='1';$('penaltyTurn').value='home';persist();log('Матчевая сессия сброшена · сезонные показатели сохранены')};
 $('resolution').addEventListener('change',async()=>{if(recorder&&recorder.state==='recording'){alert('Останови запись перед сменой разрешения.');return}const was=!!stream;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;cameraVideo.srcObject=null}setCanvasProfile();if(was)try{await startCamera()}catch(e){alert(e.message)}});
 $('fps').addEventListener('change',()=>{$('fpsMetric').textContent=value('fps')});
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('installBtn').hidden=false});
