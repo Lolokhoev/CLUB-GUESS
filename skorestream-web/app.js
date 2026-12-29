@@ -313,7 +313,8 @@ function drawScenePreview(target,selected,now){
 }
 function renderDirectorPreview(now){drawScenePreview($('previewCanvas'),previewScene,now)}
  function renderGraphicsPreview(now){
-  const target=$('graphicsPreviewCanvas');if(!target)return;
+  const target=$('graphicsPreviewCanvas'),panel=$('tab-graphics');
+  if(!target||!panel?.classList.contains('active'))return;
   drawScenePreview(target,graphicsPreviewScene,now);
   const label=$('graphicsPreviewLabel');
   if(label)label.textContent=(graphicSceneLabels[graphicsPreviewScene]||graphicsPreviewScene||'GRAPHIC').split(' · ')[0].toUpperCase();
