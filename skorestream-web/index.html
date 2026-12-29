@@ -14,7 +14,7 @@
 <header class="topbar">
  <div class="brand-lockup"><div class="brand-symbol">S<span>.</span></div><div><div class="brand-name">SKORE<span>STREAM</span></div><div class="brand-caption">LEAGUE BROADCAST SUITE</div></div></div>
  <div class="top-status"><i id="statusLed"></i><span id="statusText">СТУДИЯ ГОТОВА</span><em></em><small>PROGRAM</small><b id="programName">LIVE</b></div>
- <div class="top-actions"><span class="version-tag">V0.7.0</span><button class="icon-button" id="introAgain" title="Открыть заставку">✦</button><button class="icon-button" id="fullscreenBtn" title="Полный экран">⛶</button><button class="icon-button" id="installBtn" hidden title="Установить">↓</button></div>
+ <div class="top-actions"><button class="icon-button live-quick-toggle" id="liveModeHeaderBtn" title="Открыть эфирный режим">◉</button><span class="version-tag">V0.8.0</span><button class="icon-button" id="introAgain" title="Открыть заставку">✦</button><button class="icon-button" id="fullscreenBtn" title="Полный экран">⛶</button><button class="icon-button" id="installBtn" hidden title="Установить">↓</button></div>
 </header>
 <main class="studio-layout">
 <section class="stage-column">
@@ -221,7 +221,7 @@
   <section class="tab-panel" id="tab-settings">
    <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">VIDEO ENGINE</span><h2>ПАРАМЕТРЫ СЪЁМКИ</h2></div></div>
     <div class="two-fields"><label class="field-label">РАЗРЕШЕНИЕ<select id="resolution"><option value="1920x1080">1080p</option><option value="1280x720" selected>720p</option><option value="640x360">360p</option></select></label><label class="field-label">ЧАСТОТА<select id="fps"><option value="30">30 FPS</option><option value="25">25 FPS</option><option value="60">60 FPS</option></select></label></div><label class="field-label">КАЧЕСТВО ЗАПИСИ<select id="recordQualitySettings"><option value="4000000">4 Mbps · экономно</option><option value="6500000" selected>6.5 Mbps · стандарт</option><option value="10000000">10 Mbps · высокое</option></select></label>
-    <label class="field-label">ВИЗУАЛЬНАЯ ТЕМА<select id="skin"><option value="ingush" selected>INGUSHETIA · GREEN / WHITE</option><option value="cyan">SKORE CYAN</option><option value="blue">ARENA BLUE</option><option value="red">MATCH RED</option></select></label>
+    <label class="field-label">ВИЗУАЛЬНАЯ ТЕМА<select id="skin"><option value="ingush" selected>INGUSHETIA · GREEN / WHITE</option></select></label>
     <label class="toggle-row"><span><b>Автосохранение настроек</b><small>Команды, составы и логотипы на этом устройстве</small></span><input id="persistToggle" type="checkbox" checked></label>
    </div>
    <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">NETWORK OUTPUT</span><h2>СЕТЕВАЯ ТРАНСЛЯЦИЯ</h2></div></div><p class="helper">В браузерной версии доступна локальная запись готового PROGRAM-кадра. Прямая отправка RTMP/SRT на платформы пока не реализована: для неё нужен отдельный медиадвижок Android или серверный ingest.</p><div class="system-row"><span>RTMP / SRT</span><b>НЕ ПОДКЛЮЧЕНО</b></div><div class="system-row"><span>Локальная запись</span><b>ДОСТУПНА</b></div></div>
