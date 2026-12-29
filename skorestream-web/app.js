@@ -373,7 +373,7 @@ function renderMatchPlayerStats(){
    if(p&&e.type==='ЖЁЛТАЯ КАРТОЧКА')p.yellow++;
    if(p&&e.type==='КРАСНАЯ КАРТОЧКА')p.red++;
  });
- const rows=Object.values(players);
+ const rows=Object.values(players).filter(p=>p.goals||p.assists||p.penalties||p.yellow||p.red);
  box.replaceChildren();
  const count=$('matchPlayerCount');if(count)count.textContent=String(rows.length)+' PLAYERS';
  if(!rows.length){const empty=document.createElement('div');empty.className='empty-note';empty.textContent='Игроки и показатели появятся после регистрации событий.';box.append(empty);return}
