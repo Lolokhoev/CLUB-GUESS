@@ -592,7 +592,6 @@ async function exitBroadcastMode(){
  log('Возврат к подготовке матча');
 }
 $('liveModeBtn').onclick=enterBroadcastMode;$('liveModeHeaderBtn').onclick=enterBroadcastMode;
-$('liveModeHeaderBtn').onclick=enterBroadcastMode;
 document.addEventListener('fullscreenchange',()=>{if(broadcastMode&&!document.fullscreenElement){broadcastMode=false;document.body.classList.remove('broadcast-live');try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock()}catch(e){}syncLiveModeButtons();setTab('match')}});
 $('enterStudio').onclick=enterStudio;$('fullscreenBtn').onclick=async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen()}catch(e){log('Полноэкранный режим недоступен')}};
 $('introAgain').onclick=()=>$('introScreen').classList.remove('dismissed');$('showIntroBtn').onclick=$('showIntroBtnAlt').onclick=()=>transitionTo('lineups','СОСТАВЫ КОМАНД · '+value('leagueName'));
