@@ -536,7 +536,7 @@ $('penaltyReset').onclick=()=>{if(!confirm('Сбросить счёт серии
 $('lowerThirdBtn').onclick=()=>{const v=value('lowerThirdText');if(v){setEvent(v,'LIVE UPDATE',getAccent());log('Плашка: '+v)}};
 $('customBannerBtn').onclick=()=>{const title=value('customBannerTitle'),sub=value('customBannerSub');if(title){setEvent(title,sub,getAccent());log('Эфирная плашка: '+title)}};
 $('bugToggle').onchange=e=>{savedState.bugEnabled=e.target.checked;persist()};
-$('scenePregame').onclick=()=>showScene('pregame','MATCH DAY');$('sceneHomeIntro').onclick=()=>showScene('homeLineup','HOME LINEUP');$('sceneAwayIntro').onclick=()=>showScene('awayLineup','AWAY LINEUP');$('sceneOfficials').onclick=()=>showScene('officials','MATCH OFFICIALS');$('sceneHalftime').onclick=()=>showScene('halftime','HALF TIME');$('sceneFulltime').onclick=()=>showScene('fulltime','FULL TIME');$('sceneAd').onclick=()=>showScene('ad','SPONSOR PRESENTATION');
+
 const graphicSceneLabels={pregame:'MATCHDAY · ПРЕДМАТЧЕВАЯ ЗАСТАВКА',homeLineup:'HOME XI · СОСТАВ ХОЗЯЕВ',awayLineup:'AWAY XI · СОСТАВ ГОСТЕЙ',halftime:'HALF-TIME · ПЕРЕРЫВ',fulltime:'FULL-TIME · ИТОГ МАТЧА',officials:'OFFICIALS · СУДЕЙСКАЯ БРИГАДА',playerProfile:'PLAYER · КАРТОЧКА ИГРОКА',seasonStats:'SEASON · СТАТИСТИКА СЕЗОНА'};
 function chooseGraphicPreset(next){
  graphicsPreviewScene=next;
