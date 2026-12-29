@@ -5,6 +5,7 @@ on:
     branches:
       - skorestream-dev
       - skorestream-ui-refresh
+      - skorestream-matchday-pro-v08
     paths:
       - "skorestream-web/**"
       - ".github/workflows/skorestream-web-check.yml"
@@ -19,7 +20,7 @@ permissions:
 
 jobs:
   syntax:
-    name: Validate browser studio
+    name: Validate SKORESTREAM browser studio
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -32,8 +33,28 @@ jobs:
         run: |
           node --check skorestream-web/app.js
           node --check skorestream-web/sw.js
-      - name: Verify preparation files
+      - name: Validate HTML ids and static JavaScript references
         run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const html = fs.readFileSync('skorestream-web/index.html', 'utf8');
+          const js = fs.readFileSync('skorestream-web/app.js', 'utf8');
+          const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
+          const duplicates = [...new Set(ids.filter((id, index) => ids.indexOf(id) !== index))];
+          const refs = [...new Set([...js.matchAll(/\$\('([^']+)'\)/g)].map(match => match[1]))];
+          const missing = refs.filter(id => !ids.includes(id));
+          if (duplicates.length || missing.length) {
+            console.error({ duplicates, missing });
+            process.exit(1);
+          }
+          console.log('Validated ' + ids.length + ' unique HTML ids and ' + refs.length + ' static JS references.');
+          NODE
+      - name: Validate PWA manifest and app assets
+        run: |
+          node -e "JSON.parse(require('node:fs').readFileSync('skorestream-web/manifest.webmanifest','utf8'))"
           test -s skorestream-web/index.html
-          test -s skorestream-web/prepare.html
-          grep -q "index.html" skorestream-web/prepare.html
+          test -s skorestream-web/styles.css
+          test -s skorestream-web/app.js
+          test -s skorestream-web/sw.js
+          grep -q "liveModeHeaderBtn" skorestream-web/index.html
+          grep -q "skorestream-league-suite-v14" skorestream-web/sw.js
