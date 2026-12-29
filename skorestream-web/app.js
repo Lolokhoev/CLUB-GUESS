@@ -5,58 +5,72 @@ const cameraVideo=$('cameraVideo'),replayVideo=$('replayVideo');
 let W=1280,H=720,stream=null,facing='environment',recorder=null,recordChunks=[],recordStartedAt=0,lastRecording=null,outputStream=null;
 let scene='live',stinger=null,scoreHome=0,scoreAway=0,clockSeconds=0,clockRunning=false,clockAnchor=0,clockFrame=0,activePeriod='1';
 let eventBanner=null,scorePulse={home:0,away:0},moments=[],queueIndex=0,queuePlaying=false,replayObjectUrl=null,replayStopAt=0;
+let penaltyHome=0,penaltyAway=0,penaltyRound=1,replayPipActive=false,replayFrozen=false,clockTimeline=[],lastTimelineWrite=0,broadcastMode=false;
 let graphicsEnabled=true,cleanOutput=false,installPrompt=null,activeAdId=null,adImageTemp=null,adTimer=null,adVisible=false,lastDraw=0,previewScene='live',matchEvents=[];
 let audioContext=null,micSource=null,micGain=null,audioDestination=null,audioAnalyser=null,micMuted=false;
 const STORAGE_KEY='skorestream-league-broadcast-v4';
 const PREPARATION_KEY='skorestream-match-preparation-v1';
 function getPreparationMeta(){try{const data=JSON.parse(localStorage.getItem(PREPARATION_KEY)||'{}');return data&&typeof data==='object'?data:{}}catch(e){return {}}}
 function savePreparationMeta(){try{const old=getPreparationMeta();localStorage.setItem(PREPARATION_KEY,JSON.stringify({...old,matchDate:value('matchDate'),matchTime:value('matchTime'),matchVenue:value('matchVenue'),updatedAt:new Date().toISOString()}))}catch(e){console.warn('SKORESTREAM match details:',e)}}
-let savedState={homeLogo:'',awayLogo:'',orgLogo:'',playerPortrait:'',orgName:'SKORE SPORTS',homeCode:'',awayCode:'',homeSquad:'',awaySquad:'',homeSubs:'',awaySubs:'',homeCoach:'',awayCoach:'',refMain:'',refAssistant1:'',refAssistant2:'',refFourth:'',refInspector:'',ads:[],bugStyle:'skore',bugEnabled:true,orgBug:true,leagueBug:true,skin:'cyan'};
+let savedState={homeLogo:'',awayLogo:'',orgLogo:'',playerPortrait:'',orgName:'SKORE SPORTS',homeCode:'',awayCode:'',homeSquad:'',awaySquad:'',homeSubs:'',awaySubs:'',homeCoach:'',awayCoach:'',refMain:'',refAssistant1:'',refAssistant2:'',refFourth:'',refInspector:'',seasonName:'',seasonStatsByName:{},penaltyHome:0,penaltyAway:0,penaltyRound:1,ads:[],bugStyle:'skore',bugEnabled:true,orgBug:true,leagueBug:true,skin:'ingush'};
 const imageCache={};
 function safeLoad(){try{const raw=localStorage.getItem(STORAGE_KEY);if(raw)savedState={...savedState,...JSON.parse(raw)};if(!Array.isArray(savedState.ads))savedState.ads=[];matchEvents=Array.isArray(savedState.matchEvents)?savedState.matchEvents:[];if(savedState.bugEnabled===undefined)savedState.bugEnabled=true;if(savedState.orgBug===undefined)savedState.orgBug=true;if(savedState.leagueBug===undefined)savedState.leagueBug=true}catch(e){const status=$('sysStorage');if(status)status.textContent='ОШИБКА ДОСТУПА'}}
 function persist(){if(!$('persistToggle')?.checked)return;try{localStorage.setItem(STORAGE_KEY,JSON.stringify(savedState));const status=$('sysStorage');if(status)status.textContent='СОХРАНЕНО'}catch(e){const status=$('sysStorage');if(status)status.textContent='ЛИМИТ ПАМЯТИ';console.warn('SKORESTREAM storage:',e)}}
 function value(id){return $(id)?.value?.trim()||''}
 function clockText(){return String(Math.floor(clockSeconds/60)).padStart(2,'0')+':'+String(clockSeconds%60).padStart(2,'0')}
+function matchMinuteLabel(){
+ const elapsed=Math.floor(clockSeconds/60),base=activePeriod==='2'?45:activePeriod==='ET'?90:0,total=base+elapsed;
+ const threshold=activePeriod==='2'?90:activePeriod==='ET'?105:45;
+ if(total>threshold)return threshold+'+'+(total-threshold)+"'";
+ return total+"'"
+}
+function addedTimeLabel(){const n=Math.max(0,Math.min(30,Number(value('addedMinutes'))||0));return n?'+'+n+' ДОБ.':''}
 function wallClock(){return new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}
 function log(message){const row=document.createElement('div'),time=document.createElement('span'),p=document.createElement('p');row.className='log-row';time.textContent=clockText();p.textContent=message;row.append(time,p);$('eventLog').prepend(row);while($('eventLog').children.length>30)$('eventLog').lastElementChild.remove()}
-function getAccent(){return value('skin')==='red'?'#ff6377':value('skin')==='blue'?'#5598ff':'#4ce0ca'}
+function getAccent(){const theme=value('skin')||'ingush';return theme==='red'?'#ff6377':theme==='blue'?'#5598ff':theme==='cyan'?'#4ce0ca':'#19B56B'}
 function setStatus(label,live){$('statusText').textContent=label;$('statusLed').classList.toggle('live',!!live);$('programName').textContent=scene==='replay'?'REPLAY':scene==='stinger'?'TRANSITION':scene.toUpperCase();$('liveChip').textContent=live?'ON AIR':'STANDBY';$('liveChip').classList.toggle('on',!!live);$('onAirBadge').textContent=live?'ON AIR':'STANDBY';$('onAirBadge').classList.toggle('live',!!live);$('footerState').textContent=stream?'CAMERA CONNECTED':'NO CAMERA SOURCE';$('sysCamera').textContent=stream?'CONNECTED':'ОЖИДАНИЕ';$('sysRecord').textContent=recorder&&recorder.state==='recording'?'REC':'ВЫКЛ.';$('sysGraphics').textContent=graphicsEnabled?'ВКЛ.':'ВЫКЛ.'}
 function rounded(x,y,w,h,r,fill){if(fill)ctx.fillStyle=fill;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
 function drawText(t,x,y,size,color,weight=700,align='left'){ctx.font=weight+' '+size+'px system-ui,sans-serif';ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillText(String(t??''),x,y)}
 function getImage(key){const src=savedState[key];if(!src)return null;if(!imageCache[key]||imageCache[key].src!==src){const image=new Image();image.src=src;imageCache[key]=image}return imageCache[key].complete&&imageCache[key].naturalWidth?imageCache[key]:null}
 function fitImage(image,x,y,w,h,contain=true){if(!image)return;const sw=image.naturalWidth,sh=image.naturalHeight;if(!sw||!sh)return;const scale=contain?Math.min(w/sw,h/sh):Math.max(w/sw,h/sh),dw=sw*scale,dh=sh*scale;ctx.drawImage(image,x+(w-dw)/2,y+(h-dh)/2,dw,dh)}
-function drawLogo(key,x,y,size,letter,color){const img=getImage(key),r=Math.max(5,size*.13);ctx.save();ctx.beginPath();ctx.roundRect(x,y,size,size,r);ctx.clip();ctx.fillStyle='rgba(245,248,252,.97)';ctx.fillRect(x,y,size,size);if(img)fitImage(img,x+size*.09,y+size*.07,size*.82,size*.86,true);else{ctx.fillStyle=color||getAccent();ctx.font='950 '+Math.round(size*.44)+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText((letter||'?').slice(0,1).toUpperCase(),x+size/2,y+size/2)}ctx.restore();ctx.strokeStyle='#ffffff3d';ctx.lineWidth=Math.max(1,size*.018);ctx.beginPath();ctx.roundRect(x,y,size,size,r);ctx.stroke()}
+function drawLogo(key,x,y,size,letter,color){const img=getImage(key),r=Math.max(5,size*.12);ctx.save();ctx.beginPath();ctx.roundRect(x,y,size,size,r);ctx.clip();ctx.fillStyle='#FFFFFF';ctx.fillRect(x,y,size,size);if(img)fitImage(img,x+size*.075,y+size*.055,size*.85,size*.89,true);else{ctx.fillStyle=color||getAccent();ctx.font='950 '+Math.round(size*.44)+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText((letter||'?').slice(0,1).toUpperCase(),x+size/2,y+size/2)}ctx.restore();ctx.strokeStyle='rgba(255,255,255,.82)';ctx.lineWidth=Math.max(1,size*.02);ctx.beginPath();ctx.roundRect(x,y,size,size,r);ctx.stroke()}
 function getTeamCode(side){const entered=value(side+'Code').replace(/[^\p{L}\p{N}]/gu,'').toLocaleUpperCase('ru-RU').slice(0,3);if(entered)return entered;return value(side+'Name').replace(/\s+/g,'').slice(0,3).toLocaleUpperCase('ru-RU')|| (side==='home'?'HOM':'AWY')}
 function drawCover(video){if(video.readyState<2)return;const sw=video.videoWidth,sh=video.videoHeight;if(!sw||!sh)return;const scale=Math.max(W/sw,H/sh),dw=sw*scale,dh=sh*scale;ctx.drawImage(video,(W-dw)/2,(H-dh)/2,dw,dh)}
 function setCanvasProfile(){W=Number(value('resolution').split('x')[0])||1280;H=Number(value('resolution').split('x')[1])||720;canvas.width=W;canvas.height=H;$('sourceResolution').textContent=W+'×'+H;$('fpsMetric').textContent=value('fps')||'30'}
 function drawScorebug(now){
  if(!graphicsEnabled||cleanOutput||!$('bugToggle').checked)return;
- const s=W/1280,accent=getAccent(),x=34*s,y=26*s,w=600*s,h=98*s;
- const homeCode=getTeamCode('home'),awayCode=getTeamCode('away');
+ const s=W/1280,accent=getAccent(),x=30*s,y=24*s,w=440*s,h=132*s;
+ const homeCode=getTeamCode('home'),awayCode=getTeamCode('away'),showPenalty=value('penaltyMode')==='on';
  ctx.save();
- rounded(x,y,w,h,10*s,'rgba(7,17,29,.96)');
- ctx.strokeStyle='rgba(183,204,222,.18)';ctx.lineWidth=1*s;ctx.beginPath();ctx.roundRect(x,y,w,h,10*s);ctx.stroke();
- ctx.fillStyle=accent;rounded(x,y,4*s,h,2*s,accent);
+ rounded(x,y,w,h,9*s,'rgba(5,25,16,.96)');
+ ctx.strokeStyle='rgba(225,245,233,.3)';ctx.lineWidth=1*s;ctx.beginPath();ctx.roundRect(x,y,w,h,9*s);ctx.stroke();
+ ctx.fillStyle='#21B978';rounded(x,y,4*s,h,2*s,'#21B978');
  const showOrg=savedState.orgBug&&$('orgBugToggle').checked&&!!getImage('orgLogo');
- if(showOrg)drawLogo('orgLogo',x+13*s,y+8*s,24*s,'S',accent);
+ if(showOrg)drawLogo('orgLogo',x+11*s,y+7*s,22*s,'S',accent);
  if($('leagueBugToggle').checked&&savedState.leagueBug){
-   const league=value('leagueName').toUpperCase().slice(0,42);
-   const leagueX=x+(showOrg?46:18)*s;
-   drawTextFit(league,leagueX,y+19*s,w-(showOrg?64:36)*s,9*s,'#91A7BB',850);
+   const league=value('leagueName').toUpperCase().slice(0,38);
+   drawTextFit(league,x+(showOrg?42:16)*s,y+18*s,w-(showOrg?54:28)*s,8.5*s,'#D0E6D8',850);
  }
- const logoY=y+34*s,logoSize=46*s,baseline=y+58*s;
- drawLogo('homeLogo',x+16*s,logoY,logoSize,homeCode,accent);
- drawText(homeCode,x+78*s,baseline,22*s,'#F5F8FC',950);
- rounded(x+230*s,y+34*s,56*s,39*s,6*s,'#1A2B3D');
- rounded(x+314*s,y+34*s,56*s,39*s,6*s,'#1A2B3D');
- drawScorePulse(String(scoreHome).padStart(2,'0'),x+258*s,baseline,25*s,'#FFFFFF',scorePulse.home);
- drawText(':',x+300*s,baseline,18*s,accent,950,'center');
- drawScorePulse(String(scoreAway).padStart(2,'0'),x+342*s,baseline,25*s,'#FFFFFF',scorePulse.away);
- drawText(awayCode,x+394*s,baseline,22*s,'#F5F8FC',950);
- drawLogo('awayLogo',x+w-62*s,logoY,logoSize,awayCode,'#5598ff');
- ctx.fillStyle='rgba(255,255,255,.13)';ctx.fillRect(x+15*s,y+84*s,w-30*s,1*s);
- drawText(activePeriod==='ET'?'ДОП. ВРЕМЯ':activePeriod==='2'?'2 ТАЙМ':'1 ТАЙМ',x+18*s,y+91*s,8*s,'#A9BBCB',850);
- drawText(clockText(),x+w-18*s,y+91*s,12*s,'#F5F8FC',950,'right');
+ const rows=[{code:homeCode,key:'homeLogo',score:scoreHome,side:'home',yy:y+31*s},{code:awayCode,key:'awayLogo',score:scoreAway,side:'away',yy:y+73*s}];
+ rows.forEach((row,i)=>{
+   const bg=i===0?'rgba(255,255,255,.98)':'rgba(237,246,240,.98)';
+   rounded(x+10*s,row.yy,w-20*s,36*s,5*s,bg);
+   drawLogo(row.key,x+13*s,row.yy+3*s,30*s,row.code,accent);
+   drawText(row.code,x+54*s,row.yy+18*s,16*s,'#0E2419',1000);
+   ctx.fillStyle='rgba(14,43,27,.10)';ctx.fillRect(x+w-80*s,row.yy+5*s,1*s,26*s);
+   drawScorePulse(String(row.score).padStart(2,'0'),x+w-45*s,row.yy+18*s,20*s,'#0A2618',scorePulse[row.side]);
+ });
+ ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(x+12*s,y+114*s,w-24*s,1*s);
+ const period=activePeriod==='ET'?'ДОП. ВРЕМЯ':activePeriod==='2'?'2 ТАЙМ':'1 ТАЙМ';
+ drawText(period,x+15*s,y+124*s,7.5*s,'#D7E9DE',900);
+ if(showPenalty){
+   drawText('ПЕНАЛЬТИ  '+penaltyHome+' : '+penaltyAway,x+w*.52,y+124*s,8*s,'#FFFFFF',950,'center');
+   drawText('РАУНД '+penaltyRound,x+w-15*s,y+124*s,7*s,'#C6E6D3',850,'right');
+ }else{
+   const added=addedTimeLabel();
+   drawText(added,x+w*.52,y+124*s,7*s,'#9DE0B9',850,'center');
+   drawText(matchMinuteLabel(),x+w-15*s,y+124*s,12*s,'#FFFFFF',1000,'right');
+ }
  ctx.restore();
 }
 function drawEventBanner(now){if(!eventBanner)return;const age=now-eventBanner.at,duration=4800;if(age>=duration){eventBanner=null;return}const enter=Math.min(1,age/350),exit=Math.min(1,(duration-age)/700),alpha=Math.min(enter,exit),s=W/1280,h=80*s,y=H-h-34*s+(1-enter)*25*s;ctx.save();ctx.globalAlpha=alpha;rounded(36*s,y,W*.68,h,10*s,'rgba(5,17,31,.94)');ctx.fillStyle=eventBanner.color||getAccent();rounded(36*s,y,5*s,h,3*s,eventBanner.color||getAccent());drawText(eventBanner.title,62*s,y+29*s,23*s,'#fff',950);drawText(eventBanner.subtitle,62*s,y+57*s,12*s,'#a9bfd2',750);ctx.restore()}
@@ -64,13 +78,31 @@ function drawAdBanner(now){if(!adVisible||!activeAd||activeAd.format!=='banner')
 function imageFromData(src){if(!src)return null;const key='asset:'+src.slice(0,48);if(!imageCache[key]){const img=new Image();img.src=src;imageCache[key]=img}const img=imageCache[key];return img.complete&&img.naturalWidth?img:null}
 function drawScorePulse(score,x,y,size,color,stamp){const age=stamp?performance.now()-stamp:9999;const pulse=stamp&&age<500?1+Math.sin((1-age/500)*Math.PI)*.17:1;ctx.save();ctx.translate(x,y);ctx.scale(pulse,pulse);drawText(score,0,0,size,color,950,'center');ctx.restore()}
 function drawLiveOverlay(now){drawScorebug(now);drawEventBanner(now);drawAdBanner(now)}
-function drawBackdrop(now){const grad=ctx.createLinearGradient(0,0,W,H);grad.addColorStop(0,'#101D2B');grad.addColorStop(.55,'#0B1724');grad.addColorStop(1,'#07111C');ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
- ctx.fillStyle='rgba(255,255,255,.018)';ctx.fillRect(0,H*.72,W,H*.28);
- ctx.strokeStyle='rgba(148,173,195,.07)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(W*.08,H*.18);ctx.lineTo(W*.92,H*.18);ctx.stroke();
- const glow=ctx.createRadialGradient(W*.5,H*.48,20,W*.5,H*.48,W*.48);glow.addColorStop(0,'rgba(70,140,170,.08)');glow.addColorStop(1,'rgba(70,140,170,0)');ctx.fillStyle=glow;ctx.fillRect(0,0,W,H)}
-function drawBrandStinger(now){const p=Math.min(1,(now-stinger.at)/1050),ease=p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;drawBackdrop(now);
- for(let i=0;i<6;i++){const x=((i*270+ease*2400)%(W+400))-200;ctx.fillStyle=i%2?'rgba(75,145,255,.22)':'rgba(76,224,202,.20)';ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+115,0);ctx.lineTo(x-180,H);ctx.lineTo(x-295,H);ctx.closePath();ctx.fill()}
- const s=W/1280;ctx.save();ctx.globalAlpha=Math.min(1,p*2);drawText('SKORE',W*.5-110*s,H*.48,84*s,'#f5fbff',1000,'center');drawText('STREAM',W*.5+150*s,H*.48,84*s,getAccent(),1000,'center');ctx.fillStyle=getAccent();ctx.fillRect(W*.31,H*.61,W*.38*ease,4*s);drawText(stinger.label||'LIVE MATCH',W/2,H*.69,17*s,'#bbd0e2',850,'center');ctx.restore();
+function drawBackdrop(now){
+ const grad=ctx.createLinearGradient(0,0,W,H);
+ grad.addColorStop(0,'#071B14');grad.addColorStop(.48,'#0C251B');grad.addColorStop(1,'#08130F');
+ ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+ const glow=ctx.createRadialGradient(W*.5,H*.4,18,W*.5,H*.4,W*.72);
+ glow.addColorStop(0,'rgba(30,166,99,.17)');glow.addColorStop(.58,'rgba(12,82,52,.09)');glow.addColorStop(1,'rgba(4,16,11,0)');
+ ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
+ ctx.strokeStyle='rgba(234,247,239,.055)';ctx.lineWidth=1;
+ for(let i=0;i<6;i++){const y=H*(.18+i*.12);ctx.beginPath();ctx.moveTo(W*.06,y);ctx.lineTo(W*.94,y);ctx.stroke()}
+ ctx.strokeStyle='rgba(48,192,119,.09)';ctx.beginPath();ctx.moveTo(W*.08,H*.08);ctx.lineTo(W*.92,H*.92);ctx.stroke();
+ ctx.fillStyle='rgba(255,255,255,.018)';ctx.fillRect(0,H*.82,W,H*.18);
+}
+function drawBrandStinger(now){
+ const p=Math.min(1,(now-stinger.at)/1250),ease=p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;drawBackdrop(now);
+ const s=W/1280;
+ ctx.save();
+ for(let i=0;i<4;i++){const x=W*(.1+i*.24)+(ease-.5)*W*.38;ctx.globalAlpha=.12+.08*Math.sin(now/260+i);ctx.fillStyle=i%2?'#FFFFFF':'#24C77B';ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+W*.13,0);ctx.lineTo(x-W*.12,H);ctx.lineTo(x-W*.25,H);ctx.closePath();ctx.fill()}
+ ctx.globalAlpha=Math.min(1,p*1.7);
+ rounded(W*.27,H*.35,W*.46,H*.28,18*s,'rgba(4,18,12,.64)');
+ ctx.strokeStyle='rgba(220,244,229,.24)';ctx.lineWidth=1.5*s;ctx.beginPath();ctx.roundRect(W*.27,H*.35,W*.46,H*.28,18*s);ctx.stroke();
+ drawText('SKORE',W*.5-100*s,H*.47,72*s,'#FFFFFF',1000,'center');
+ drawText('STREAM',W*.5+145*s,H*.47,72*s,'#35D18A',1000,'center');
+ ctx.fillStyle='#FFFFFF';ctx.fillRect(W*.36,H*.58,W*.28*ease,3*s);
+ drawText(stinger.label||'LIVE MATCH',W/2,H*.70,14*s,'#D6E8DD',850,'center');
+ ctx.restore();
  if(p>=1){const next=stinger.next;stinger=null;scene=next;setStatus(stream?'КАМЕРА АКТИВНА':'СТУДИЯ ГОТОВА',!!stream)}
 }
 function drawHeader(title,subtitle,now){const s=W/1280;drawText(value('orgName').toUpperCase(),W*.07,H*.12,12*s,'#9bb4c9',850);drawText(title,W*.07,H*.28,52*s,'#fff',1000);drawText(subtitle,W*.07,H*.37,16*s,getAccent(),850);const img=getImage('orgLogo');if(img)drawLogo('orgLogo',W*.84,H*.08,100*s,'S',getAccent());drawText(wallClock(),W*.94,H*.94,10*s,'#7c96ad',750,'right')}
@@ -175,7 +207,17 @@ function showScene(next,label){if(next==='ad'&&!activeAd)activeAd=getActiveAd();
 function setTab(tab){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));document.querySelectorAll('.tab-panel').forEach(p=>p.classList.toggle('active',p.id==='tab-'+tab))}
 function setEvent(title,subtitle,color){eventBanner={title,subtitle,at:performance.now(),color:color||getAccent()}}
 function updateScore(){ $('homeScore').textContent=String(scoreHome).padStart(2,'0');$('awayScore').textContent=String(scoreAway).padStart(2,'0')}
-function updateClock(){if(clockRunning)clockSeconds=clockFrame+Math.floor((performance.now()-clockAnchor)/1000);$('matchClock').textContent=clockText()}
+function updateClock(){
+ if(clockRunning)clockSeconds=clockFrame+Math.floor((performance.now()-clockAnchor)/1000);
+ const clock=$('matchClock');if(clock)clock.textContent=clockText();
+ const minute=$('matchMinuteDisplay');if(minute)minute.textContent=matchMinuteLabel();
+ const added=$('addedTimeDisplay');if(added)added.textContent=addedTimeLabel();
+ if(recorder&&recorder.state==='recording'&&performance.now()-lastTimelineWrite>=500){
+   clockTimeline.push({period:activePeriod,clockSeconds,recordSeconds:(performance.now()-recordStartedAt)/1000});
+   if(clockTimeline.length>18000)clockTimeline.shift();
+   lastTimelineWrite=performance.now();
+ }
+}
 setInterval(updateClock,200);
 function adjustScore(side,delta){if(side==='home'){scoreHome=Math.max(0,Math.min(99,scoreHome+delta));scorePulse.home=performance.now()}else{scoreAway=Math.max(0,Math.min(99,scoreAway+delta));scorePulse.away=performance.now()}updateScore();const name=value(side==='home'?'homeName':'awayName');log((delta>0?'Гол: ':'Изменение счёта: ')+name);if(delta>0){setEvent('ГОЛ',name,getAccent());saveMoment('ГОЛ · '+name)}}
 function parseImageFile(file,maxW,maxH){return new Promise((resolve,reject)=>{if(!file||!file.type.startsWith('image/'))return reject(new Error('Выбери изображение'));if(file.size>12*1024*1024)return reject(new Error('Файл больше 12 МБ'));const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{try{const scale=Math.min(1,maxW/img.naturalWidth,maxH/img.naturalHeight),w=Math.max(1,Math.round(img.naturalWidth*scale)),h=Math.max(1,Math.round(img.naturalHeight*scale)),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);const data=c.toDataURL('image/webp',.84);URL.revokeObjectURL(url);resolve(data)}catch(e){URL.revokeObjectURL(url);reject(e)}};img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('Не удалось прочитать изображение'))};img.src=url})}
