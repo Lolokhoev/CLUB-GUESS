@@ -37,7 +37,7 @@
     <p class="helper">Следующую сцену выбери в «Графика». Здесь остаются предпросмотр, переход и вывод PROGRAM.</p>
     <div class="two-fields"><label class="field-label">ПЕРЕХОД<select id="transitionStyle"><option value="stinger">SKORE STINGER</option><option value="cut">CUT · МГНОВЕННО</option></select></label></div>
     <div class="button-row director-actions"><button id="takeProgram" class="action-button primary">ВЫВЕСТИ В ЭФИР →</button></div>
-    <button id="directorSelectScene" class="action-button full">ВЫБРАТЬ СЦЕНУ В «ГРАФИКЕ»</button>
+    
    </div>
    <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">SOURCE MANAGEMENT</span><h2>ИСТОЧНИКИ ВИДЕО И ЗВУКА</h2></div></div>
     <label class="field-label">КАМЕРА<select id="cameraDevice"><option value="">Автоматически / основная</option></select></label><label class="field-label">МИКРОФОН<select id="audioDevice"><option value="">Автоматически</option></select></label>
@@ -176,8 +176,8 @@
 
   <section class="tab-panel" id="tab-graphics">
    <div class="panel-card graphics-workbench">
-    <div class="card-heading"><div><span class="eyebrow">SKORE GRAPHICS LAB</span><h2>ГРАФИЧЕСКИЙ ЦЕНТР</h2></div><span class="micro-tag">LIVE PREVIEW</span></div>
-    <p class="helper">Выбери готовую сцену. Она появится в предпросмотре, а затем её можно вывести в эфир или сохранить отдельным PNG-постером.</p>
+    <div class="card-heading"><div><span class="eyebrow">SKORE GRAPHICS LAB</span><h2>ВЫБОР СЦЕНЫ</h2></div><span class="micro-tag">SCENE SELECT</span></div>
+    <p class="helper">Выбери одну сцену. Затем открой «Эфир», проверь единственный предпросмотр и нажми TAKE TO PROGRAM.</p>
     <div class="graphic-preset-grid">
      <button class="graphic-preset active" data-graphic-scene="pregame"><span class="graphic-preset-icon">VS</span><b>MATCHDAY</b><small>Матч и эмблемы</small></button>
      <button class="graphic-preset" data-graphic-scene="homeLineup"><span class="graphic-preset-icon">XI</span><b>HOME XI</b><small>Стартовый состав</small></button>
@@ -190,11 +190,7 @@
      <button class="graphic-preset" data-graphic-scene="stats"><span class="graphic-preset-icon">STAT</span><b>MATCH STATS</b><small>Показатели встречи</small></button>
      <button class="graphic-preset" data-graphic-scene="standings"><span class="graphic-preset-icon">TABLE</span><b>LEAGUE TABLE</b><small>Турнирная таблица</small></button>
     </div>
-    <div class="graphics-preview-wrap">
-     <div class="graphics-preview-heading"><b id="graphicsPreviewTitle">MATCHDAY · ПРЕДМАТЧЕВАЯ ЗАСТАВКА</b><span>16:9</span></div>
-     <canvas id="graphicsPreviewCanvas" width="640" height="360" aria-label="Предпросмотр графической сцены"></canvas>
-    </div>
-    <div class="button-row graphics-preview-actions"><button id="graphicsTakeBtn" class="action-button primary">ВЫВЕСТИ В ЭФИР</button><button id="graphicsDirectorBtn" class="action-button">ПУЛЬТ РЕЖИССЁРА</button></div>
+    <button id="graphicsDirectorBtn" class="action-button primary full">ОТКРЫТЬ ПУЛЬТ РЕЖИССЁРА →</button>
     <div class="canva-template-note"><span class="eyebrow">CANVA DESIGN TEMPLATES</span><b>ГОТОВЫЕ МАКЕТЫ ПОДКЛЮЧИМ ПОСЛЕ ЗАГРУЗКИ ТВОИХ PNG</b><p>Пока не используем новые автоматические обложки. Сцены будут собираться на основе твоих утверждённых дизайнов.</p></div>
    </div>
    <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">ON-AIR GRAPHICS</span><h2>ЭФИРНОЕ ОФОРМЛЕНИЕ</h2></div><span class="micro-tag">16:9</span></div>
