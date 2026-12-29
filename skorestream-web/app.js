@@ -450,7 +450,7 @@ document.querySelectorAll('[data-graphic-scene]').forEach(button=>button.addEven
 $('graphicsDirectorBtn').onclick=()=>{setPreview(graphicsPreviewScene);setTab('director')};
 chooseGraphicPreset('pregame');
 if($('exportInstagramPost'))$('exportInstagramPost').addEventListener('click',()=>exportSocialGraphic('16_instagram_matchday_4x5.svg'));
-if($('exportInstagramStory'))$('exportInstagramStory').addEventListener('click',()=>exportSocialGraphic('17_instagram_story_9x16.svg'));chooseGraphicPreset('pregame');
+if($('exportInstagramStory'))$('exportInstagramStory').addEventListener('click',()=>exportSocialGraphic('17_instagram_story_9x16.svg'));
 $('exportSeasonStats').onclick=exportSeasonStats;
 $('seasonName').addEventListener('change',()=>{savedState.seasonName=value('seasonName');persist();updatePlayerStatsUI()});
 $('playerPortraitFile').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{savedState.playerPortrait=await parseImageFile(file,900,1200);persist();updatePlayerPortraitPreview();log('Фото игрока обновлено')}catch(err){alert(err.message)}});
@@ -799,8 +799,13 @@ async function exportSocialGraphic(file){
  try{
   const image=await window.SKORE_GFX.getImage(file,repl);if(!image)throw new Error('Не удалось подготовить графический шаблон.');
   const out=document.createElement('canvas');out.width=story?1080:1440;out.height=story?1920:1800;const c=out.getContext('2d');c.drawImage(image,0,0,out.width,out.height);
-  const logo=(key,x,y,w,h)=>{const src=savedState[key];if(!src)return;const im=new Image();const paint=()=>{if(!im.naturalWidth)return;const s=Math.min(w/im.naturalWidth,h/im.naturalHeight),dw=im.naturalWidth*s,dh=im.naturalHeight*s;c.drawImage(im,x+(w-dw)/2,y+(h-dh)/2,dw,dh)};im.onload=paint;im.src=src;if(im.complete)paint()};
-  if(story){logo('homeLogo',175,530,150,155);logo('awayLogo',755,530,150,155)}else{logo('homeLogo',225,555,170,170);logo('awayLogo',1045,555,170,170)}
+  const logo=async(key,x,y,w,h)=>{
+   const src=savedState[key];if(!src)return;
+   const im=new Image();await new Promise(resolve=>{im.onload=resolve;im.onerror=resolve;im.src=src;if(im.complete)resolve()});
+   if(!im.naturalWidth)return;const scale=Math.min(w/im.naturalWidth,h/im.naturalHeight),dw=im.naturalWidth*scale,dh=im.naturalHeight*scale;c.drawImage(im,x+(w-dw)/2,y+(h-dh)/2,dw,dh);
+  };
+  if(story)await Promise.all([logo('homeLogo',175,530,150,155),logo('awayLogo',755,530,150,155)]);
+  else await Promise.all([logo('homeLogo',225,555,170,170),logo('awayLogo',1045,555,170,170)]);
   const blob=await new Promise(resolve=>out.toBlob(resolve,'image/png'));if(!blob)throw new Error('PNG export failed.');
   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=story?'SKORESTREAM_matchday_story.png':'SKORESTREAM_matchday_instagram.png';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);log('Экспортирован '+(story?'Instagram Story':'Instagram Post'));
  }catch(e){alert(e.message||'Ошибка экспорта')}
@@ -810,7 +815,7 @@ drawScorebug=function(now){
  if(!graphicsEnabled||cleanOutput||!$('bugToggle').checked)return;
  const s=W/1280,x=22*s,y=18*s,w=540*s,h=148.5*s,added=addedTimeLabel();
  const vals={0:getTeamCode('home'),1:getTeamCode('away'),2:String(scoreHome),3:String(scoreAway),4:matchMinuteLabel().replace(/'/g,'′'),5:added?'ADDED TIME '+added:'MATCH TIME'};
- if(drawTemplateScene('13_live_score_bug.svg',vals)){if(value('penaltyMode')==='on')drawText('PEN '+penaltyHome+':'+penaltyAway,x+w*.89,y+h+14*s,11*s,'#FFFFFF',950,'right');return}
+ if(drawTemplateOverlay('13_live_score_bug.svg',vals,x,y,w,h)){if(value('penaltyMode')==='on')drawText('PEN '+penaltyHome+':'+penaltyAway,x+w*.89,y+h+14*s,11*s,'#FFFFFF',950,'right');return}
  graphicsLegacy.scorebug(now);
 };
 drawEventBanner=function(now){
@@ -818,7 +823,7 @@ drawEventBanner=function(now){
  const enter=Math.min(1,age/350),exit=Math.min(1,(duration-age)/700),e=matchEvents[matchEvents.length-1]||null,side=e?.side||'home';
  ctx.save();ctx.globalAlpha=Math.min(enter,exit);const s=W/1280,w=850*s,h=147.3*s,x=24*s,y=H-h-24*s;
  const repl={0:e?.player||eventBanner.title||'MATCH EVENT',1:getTeamCode(side)+' • '+String(e?.type||eventBanner.title||'MATCH EVENT').toUpperCase(),2:eventMinute(e)};
- if(!drawTemplateScene('14_lower_third.svg',repl))graphicsLegacy.event(now);
+ if(!drawTemplateOverlay('14_lower_third.svg',repl,x,y,w,h))graphicsLegacy.event(now);
  ctx.restore();
 };
 drawReplayPip=function(now){
@@ -827,7 +832,7 @@ drawReplayPip=function(now){
  ctx.save();ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=18*s;rounded(x,y,w,h,12*s,'#fff');ctx.shadowBlur=0;ctx.save();ctx.beginPath();ctx.roundRect(vx,vy,vw,vh,6*s);ctx.clip();
  const sw=replayVideo.videoWidth||16,sh=replayVideo.videoHeight||9,scale=Math.max(vw/sw,vh/sh),dw=sw*scale,dh=sh*scale;ctx.drawImage(replayVideo,vx+(vw-dw)/2,vy+(vh-dh)/2,dw,dh);ctx.restore();
  const sec=Math.max(0,replayVideo.currentTime||0),time=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(Math.floor(sec%60)).padStart(2,'0');
- if(!drawTemplateScene('15_replay_pip_frame.svg',{0:'REPLAY',1:time})){graphicsLegacy.replay(now)}
+ if(!drawTemplateOverlay('15_replay_pip_frame.svg',{0:'REPLAY',1:time},x,y,w,h)){graphicsLegacy.replay(now)}
  ctx.restore();
 };
 drawMatchday=function(now){
