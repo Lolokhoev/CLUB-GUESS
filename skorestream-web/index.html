@@ -34,10 +34,10 @@
   <section class="tab-panel" id="tab-director">
    <div class="panel-card director-card"><div class="card-heading"><div><span class="eyebrow">LIVE PRODUCTION / 01</span><h2>РЕЖИССЁРСКИЙ ПУЛЬТ</h2></div><span class="on-air-badge">PREVIEW / PROGRAM</span></div>
     <div class="preview-monitor"><div class="monitor-head"><b>PREVIEW</b><span>НЕ В ЭФИРЕ</span></div><canvas id="previewCanvas" width="640" height="360"></canvas></div>
-    <label class="field-label">СЛЕДУЮЩАЯ СЦЕНА<select id="previewSceneSelect"><option value="live">LIVE / КАМЕРА</option><option value="lineups">СОСТАВЫ КОМАНД</option><option value="pregame">МАТЧ-ДЕНЬ</option><option value="homeLineup">ВЫХОД ХОЗЯЕВ</option><option value="awayLineup">ВЫХОД ГОСТЕЙ</option><option value="officials">СУДЕЙСКАЯ БРИГАДА</option><option value="stats">СТАТИСТИКА МАТЧА</option><option value="seasonStats">СТАТИСТИКА СЕЗОНА</option><option value="standings">ТУРНИРНАЯ ТАБЛИЦА</option><option value="playerProfile">КАРТОЧКА ИГРОКА</option><option value="halftime">ПЕРЕРЫВ</option><option value="fulltime">ИТОГ МАТЧА</option><option value="ad">РЕКЛАМА</option></select></label>
+    <p class="helper">Следующую сцену выбери в «Графика». Здесь остаются предпросмотр, переход и вывод PROGRAM.</p>
     <div class="two-fields"><label class="field-label">ПЕРЕХОД<select id="transitionStyle"><option value="stinger">SKORE STINGER</option><option value="cut">CUT · МГНОВЕННО</option></select></label></div>
     <div class="button-row director-actions"><button id="takeProgram" class="action-button primary">ВЫВЕСТИ В ЭФИР →</button></div>
-    <div class="director-hotkeys"><button data-preview="live">LIVE</button><button data-preview="lineups">СОСТАВЫ</button><button data-preview="stats">СТАТИСТИКА</button><button data-preview="standings">ТАБЛИЦА</button><button data-preview="halftime">ПЕРЕРЫВ</button></div>
+    <button id="directorSelectScene" class="action-button full">ВЫБРАТЬ СЦЕНУ В «ГРАФИКЕ»</button>
    </div>
    <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">SOURCE MANAGEMENT</span><h2>ИСТОЧНИКИ ВИДЕО И ЗВУКА</h2></div></div>
     <label class="field-label">КАМЕРА<select id="cameraDevice"><option value="">Автоматически / основная</option></select></label><label class="field-label">МИКРОФОН<select id="audioDevice"><option value="">Автоматически</option></select></label>
@@ -73,7 +73,6 @@
     <div class="two-fields"><label class="field-label">КОМАНДА СОБЫТИЯ<select id="eventTeam"><option value="home">Хозяева</option><option value="away">Гости</option></select></label><label class="field-label">АВТОР / ИГРОК<input id="eventPlayer" placeholder="№ · Имя Фамилия"></label></div>
     <div class="two-fields"><label class="field-label">АВТОР ПАСА<input id="eventAssist" placeholder="Имя ассистента"></label><label class="field-label">ЗАМЕНА · УХОДИТ<input id="eventPlayerOut" placeholder="Фамилия игрока"></label></div>
     <div class="event-grid"><button id="goalEvent" class="event-button goal">⚽<b>ГОЛ</b></button><button id="yellowEvent" class="event-button yellow">▰<b>ЖЁЛТАЯ</b></button><button id="redEvent" class="event-button red">▰<b>КРАСНАЯ</b></button><button id="subEvent" class="event-button blue">⇄<b>ЗАМЕНА</b></button></div>
-    <div class="lower-third-row"><input id="lowerThirdText" placeholder="Текст эфирной плашки" maxlength="70"><button id="lowerThirdBtn" class="small-action">ПОКАЗАТЬ</button></div>
    </div>
    <div class="panel-card penalty-card">
     <div class="card-heading"><div><span class="eyebrow">PENALTY SHOOTOUT</span><h2>СЕРИЯ ПЕНАЛЬТИ</h2></div><span id="penaltyStatus" class="micro-tag">OFF</span></div>
@@ -92,9 +91,8 @@
     <div class="stats-editor-head"><span>ПОКАЗАТЕЛЬ</span><b id="statsHomeLabel">ХОЗЯЕВА</b><b id="statsAwayLabel">ГОСТИ</b></div>
     <div class="stats-editor-row"><span>Владение, %</span><input id="homePossession" type="number" min="0" max="100" value="50"><b id="awayPossession">50</b></div>
     <div class="stats-editor-row"><span>Удары</span><input id="homeShots" type="number" min="0" max="99" value="0"><input id="awayShots" type="number" min="0" max="99" value="0"></div><div class="stats-editor-row"><span>В створ</span><input id="homeShotsTarget" type="number" min="0" max="99" value="0"><input id="awayShotsTarget" type="number" min="0" max="99" value="0"></div><div class="stats-editor-row"><span>Угловые</span><input id="homeCorners" type="number" min="0" max="99" value="0"><input id="awayCorners" type="number" min="0" max="99" value="0"></div><div class="stats-editor-row"><span>Фолы</span><input id="homeFouls" type="number" min="0" max="99" value="0"><input id="awayFouls" type="number" min="0" max="99" value="0"></div><div class="stats-editor-row"><span>Жёлтые</span><input id="homeYellow" type="number" min="0" max="99" value="0"><input id="awayYellow" type="number" min="0" max="99" value="0"></div><div class="stats-editor-row"><span>Красные</span><input id="homeRed" type="number" min="0" max="99" value="0"><input id="awayRed" type="number" min="0" max="99" value="0"></div>
-    <button id="showStats" class="action-button full primary">ПОКАЗАТЬ СТАТИСТИКУ В ЭФИРЕ</button>
    </div>
-   <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">LEAGUE DATA</span><h2>ТУРНИРНАЯ ТАБЛИЦА</h2></div></div><label class="field-label">КОМАНДЫ И ПОКАЗАТЕЛИ<textarea id="standingsData" rows="7" placeholder="Команда; И; В; Н; П; О&#10;Хамхи; 5; 4; 1; 0; 13&#10;Барт; 5; 3; 1; 1; 10"></textarea></label><p class="helper">Одна строка — одна команда. Формат: команда; игры; победы; ничьи; поражения; очки.</p><button id="showStandings" class="action-button full">ПОКАЗАТЬ ТУРНИРНУЮ ТАБЛИЦУ</button><button id="exportMatchReport" class="action-button full">↓ ЭКСПОРТ ПРОТОКОЛА МАТЧА (JSON)</button></div>
+   <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">LEAGUE DATA</span><h2>ТУРНИРНАЯ ТАБЛИЦА</h2></div></div><label class="field-label">КОМАНДЫ И ПОКАЗАТЕЛИ<textarea id="standingsData" rows="7" placeholder="Команда; И; В; Н; П; О&#10;Хамхи; 5; 4; 1; 0; 13&#10;Барт; 5; 3; 1; 1; 10"></textarea></label><p class="helper">Одна строка — одна команда. Формат: команда; игры; победы; ничьи; поражения; очки.</p><button id="exportMatchReport" class="action-button full">↓ ЭКСПОРТ ПРОТОКОЛА МАТЧА (JSON)</button></div>
    <div class="panel-card season-stats-card">
     <div class="card-heading"><div><span class="eyebrow">SEASON CENTRE</span><h2>СТАТИСТИКА ИГРОКОВ СЕЗОНА</h2></div><span id="seasonPlayerCount" class="micro-tag">0 PLAYERS</span></div>
     <label class="field-label">НАЗВАНИЕ СЕЗОНА<input id="seasonName" maxlength="60" placeholder="Например: Зимний чемпионат 2026/27"></label>
@@ -102,7 +100,7 @@
      <div><div class="season-list-title">ГОЛЫ</div><div id="seasonGoalsTable" class="season-leader-list"><div class="empty-note">Голы появятся после регистрации событий.</div></div></div>
      <div><div class="season-list-title">ГОЛЕВЫЕ ПЕРЕДАЧИ</div><div id="seasonAssistsTable" class="season-leader-list"><div class="empty-note">Передачи появятся после регистрации событий.</div></div></div>
     </div>
-    <div class="button-row"><button id="showSeasonStats" class="action-button primary">ПОКАЗАТЬ СТАТИСТИКУ СЕЗОНА</button><button id="exportSeasonStats" class="action-button">ЭКСПОРТ CSV</button></div>
+    <button id="exportSeasonStats" class="action-button full">ЭКСПОРТ CSV</button>
     <p class="helper">Голы, голевые передачи, жёлтые и красные карточки начисляются игрокам автоматически по протоколу матча. Накопленные показатели сохраняются отдельно от текущего матча на этом устройстве.</p>
    </div>
    <div class="panel-card match-player-stats-card">
@@ -153,21 +151,17 @@
      </div>
      <p class="helper">Выбери схему, затем перетаскивай кружки с номерами пальцем. Расстановка попадёт в эфирную заставку стартового состава.</p>
     </div>
-    <button id="showAllLineups" class="action-button full primary">✦ ПРЕДМАТЧЕВАЯ ЗАСТАВКА · СОСТАВЫ КОМАНД</button>
-    <div class="button-row"><button id="showHomeLineup" class="action-button">СОСТАВ ХОЗЯЕВ</button><button id="showAwayLineup" class="action-button">СОСТАВ ГОСТЕЙ</button></div>
    </div>
    <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">PLAYER GRAPHICS</span><h2>КАРТОЧКА ИГРОКА</h2></div><span class="micro-tag">PLAYER PROFILE</span></div>
     <div class="ad-upload-row"><div id="playerPortraitPreview" class="player-portrait-preview">№</div><div><input class="file-input" id="playerPortraitFile" type="file" accept="image/*"><label for="playerPortraitFile" class="upload-button">ЗАГРУЗИТЬ ФОТО</label><p class="helper">Фото игрока для полноэкранной эфирной карточки.</p></div></div>
     <label class="field-label">ИГРОК<input id="playerName" placeholder="Имя Фамилия" maxlength="42"></label>
     <div class="two-fields"><label class="field-label">НОМЕР<input id="playerNumber" placeholder="10" maxlength="3"></label><label class="field-label">ПОЗИЦИЯ<input id="playerPosition" placeholder="Нападающий" maxlength="28"></label></div>
     <label class="field-label">КОМАНДА<select id="playerTeam"><option value="home">Хозяева</option><option value="away">Гости</option></select></label>
-    <button id="showPlayerProfile" class="action-button full primary">ПОКАЗАТЬ КАРТОЧКУ ИГРОКА</button>
    </div>
    <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">OFFICIALS</span><h2>СУДЕЙСКАЯ БРИГАДА</h2></div></div>
     <label class="field-label">ГЛАВНЫЙ СУДЬЯ<input id="refMain" placeholder="Имя Фамилия"></label>
     <div class="two-fields"><label class="field-label">ПОМОЩНИК 1<input id="refAssistant1" placeholder="Имя Фамилия"></label><label class="field-label">ПОМОЩНИК 2<input id="refAssistant2" placeholder="Имя Фамилия"></label></div>
     <div class="two-fields"><label class="field-label">4-Й СУДЬЯ<input id="refFourth" placeholder="Имя Фамилия"></label><label class="field-label">ИНСПЕКТОР<input id="refInspector" placeholder="Имя Фамилия"></label></div>
-    <button id="showOfficials" class="action-button full">ПОКАЗАТЬ СУДЕЙСКУЮ БРИГАДУ</button>
    </div>
   </section>
 
@@ -184,21 +178,15 @@
      <button class="graphic-preset" data-graphic-scene="officials"><span class="graphic-preset-icon">REF</span><b>OFFICIALS</b><small>Судейская бригада</small></button>
      <button class="graphic-preset" data-graphic-scene="playerProfile"><span class="graphic-preset-icon">MVP</span><b>PLAYER</b><small>Карточка игрока</small></button>
      <button class="graphic-preset" data-graphic-scene="seasonStats"><span class="graphic-preset-icon">TOP</span><b>SEASON</b><small>Бомбардиры и ассисты</small></button>
+     <button class="graphic-preset" data-graphic-scene="stats"><span class="graphic-preset-icon">STAT</span><b>MATCH STATS</b><small>Показатели встречи</small></button>
+     <button class="graphic-preset" data-graphic-scene="standings"><span class="graphic-preset-icon">TABLE</span><b>LEAGUE TABLE</b><small>Турнирная таблица</small></button>
     </div>
     <div class="graphics-preview-wrap">
      <div class="graphics-preview-heading"><b id="graphicsPreviewTitle">MATCHDAY · ПРЕДМАТЧЕВАЯ ЗАСТАВКА</b><span>16:9</span></div>
      <canvas id="graphicsPreviewCanvas" width="640" height="360" aria-label="Предпросмотр графической сцены"></canvas>
     </div>
     <div class="button-row graphics-preview-actions"><button id="graphicsTakeBtn" class="action-button primary">ВЫВЕСТИ В ЭФИР</button><button id="graphicsDirectorBtn" class="action-button">ПУЛЬТ РЕЖИССЁРА</button></div>
-    <div class="graphic-export-box">
-     <div class="formation-builder-head"><div><span class="eyebrow">POSTER EXPORT</span><h3>ЭКСПОРТ ГОТОВОГО ПОСТЕРА</h3></div><span class="micro-tag">PNG</span></div>
-     <div class="two-fields">
-      <label class="field-label">МАКЕТ<select id="graphicExportScene"><option value="pregame">MATCHDAY · МАТЧ</option><option value="homeLineup">STARTING XI · ХОЗЯЕВА</option><option value="awayLineup">STARTING XI · ГОСТИ</option><option value="halftime">HALF-TIME · ПЕРЕРЫВ</option><option value="fulltime">FULL-TIME · ИТОГ</option></select></label>
-      <label class="field-label">РАЗМЕР<select id="graphicExportFormat"><option value="landscape">1920 × 1080 · ЭФИР</option><option value="post">1440 × 1800 · INSTAGRAM 4:5</option><option value="story">1080 × 1920 · STORY 9:16</option></select></label>
-     </div>
-     <button id="exportGraphicBtn" class="action-button primary full">↓ СОХРАНИТЬ PNG</button>
-     <p class="helper">Постер собирается из названий, даты, составов и оригинальных PNG-эмблем. Фоновая картинка отдельно не требуется.</p>
-    </div>
+    <div class="canva-template-note"><span class="eyebrow">CANVA DESIGN TEMPLATES</span><b>ГОТОВЫЕ МАКЕТЫ ПОДКЛЮЧИМ ПОСЛЕ ЗАГРУЗКИ ТВОИХ PNG</b><p>Пока не используем новые автоматические обложки. Сцены будут собираться на основе твоих утверждённых дизайнов.</p></div>
    </div>
    <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">ON-AIR GRAPHICS</span><h2>ЭФИРНОЕ ОФОРМЛЕНИЕ</h2></div><span class="micro-tag">16:9</span></div>
     <p class="helper">Минимальное табло в верхнем левом углу: три английские буквы, счёт, игровое время и добавленные минуты. Без эмблем во время игры.</p>
@@ -254,7 +242,7 @@
     <div id="replayList" class="replay-list"><div class="empty-note">Отмечай голы, карточки и важные моменты во время записи.</div></div>
     <p class="helper">Полный повтор переключает PROGRAM на обзор. Режим PIP показывает эпизод небольшим окном поверх LIVE, не закрывая весь кадр. Стоп-кадр фиксирует выбранный момент.</p>
    </div>
-   <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">PROGRAM RECORDING</span><h2>ЗАПИСЬ ПРОГРАММЫ</h2></div></div><p class="helper">Веб-студия записывает собранный PROGRAM-кадр в WebM. При необходимости останови запись перед просмотром или экспортом.</p><div class="button-row"><button id="downloadBtnAlt" class="action-button full" disabled>↓ СКАЧАТЬ WEBM</button></div></div>
+   
   </section>
 
   <section class="tab-panel" id="tab-settings">
