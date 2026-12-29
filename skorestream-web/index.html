@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07140D"><meta name="description" content="SKORESTREAM — профессиональная студия футбольных трансляций">
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="stylesheet" href="./styles.css">
-<title>SKORESTREAM 0.9 — Clean Matchday Studio</title></head><body>
+<title>SKORESTREAM 0.10 — Graphics Lab</title></head><body>
 <div class="rotate-guard"><div class="rotate-icon">↻</div><b>ПОВЕРНИТЕ ТЕЛЕФОН</b><span>Студия рассчитана на горизонтальный экран 16:9</span></div>
 <div class="intro-screen" id="introScreen">
  <div class="intro-grid"></div><div class="intro-orbit one"></div><div class="intro-orbit two"></div><div class="intro-sweep"></div>
@@ -14,7 +14,7 @@
 <header class="topbar">
  <div class="brand-lockup"><div class="brand-symbol">S<span>.</span></div><div><div class="brand-name">SKORE<span>STREAM</span></div><div class="brand-caption">LEAGUE BROADCAST SUITE</div></div></div>
  <div class="top-status"><i id="statusLed"></i><span id="statusText">СТУДИЯ ГОТОВА</span><em></em><small>PROGRAM</small><b id="programName">LIVE</b></div>
- <div class="top-actions"><button class="icon-button live-quick-toggle" id="liveModeHeaderBtn" title="Открыть эфирный режим">◉</button><span class="version-tag">V0.9.0</span><button class="icon-button" id="introAgain" title="Открыть заставку">✦</button><button class="icon-button" id="fullscreenBtn" title="Полный экран">⛶</button><button class="icon-button" id="installBtn" hidden title="Установить">↓</button></div>
+ <div class="top-actions"><button class="icon-button live-quick-toggle" id="liveModeHeaderBtn" title="Открыть эфирный режим">◉</button><span class="version-tag">V0.10.0</span><button class="icon-button" id="introAgain" title="Открыть заставку">✦</button><button class="icon-button" id="fullscreenBtn" title="Полный экран">⛶</button><button class="icon-button" id="installBtn" hidden title="Установить">↓</button></div>
 </header>
 <main class="studio-layout">
 <section class="stage-column">
@@ -141,6 +141,18 @@
     <label class="field-label">ЗАПАСНЫЕ · ГОСТИ<textarea id="awaySubs" rows="3" placeholder="12; Имя Фамилия; Вратарь&#10;18; Имя Фамилия; Полузащитник"></textarea></label>
     <label class="field-label">ТРЕНЕР · ГОСТИ<input id="awayCoach" placeholder="Имя Фамилия"></label>
     <p class="helper">Стартовый состав — до 11 игроков. Запасные — до 10. Формат: номер; имя; позиция. Тренер вводится отдельно.</p>
+    <div class="formation-builder">
+     <div class="formation-builder-head"><div><span class="eyebrow">TACTICAL BOARD</span><h3>СХЕМА И РАССТАНОВКА</h3></div><span class="micro-tag">11 PLAYERS</span></div>
+     <div class="formation-selects">
+      <label class="field-label">ХОЗЯЕВА · СХЕМА<select id="homeFormation"><option value="4-3-3">4-3-3</option><option value="4-4-2">4-4-2</option><option value="4-2-3-1">4-2-3-1</option><option value="3-5-2">3-5-2</option><option value="3-4-3">3-4-3</option><option value="4-1-4-1">4-1-4-1</option></select></label>
+      <label class="field-label">ГОСТИ · СХЕМА<select id="awayFormation"><option value="4-3-3">4-3-3</option><option value="4-4-2">4-4-2</option><option value="4-2-3-1">4-2-3-1</option><option value="3-5-2">3-5-2</option><option value="3-4-3">3-4-3</option><option value="4-1-4-1">4-1-4-1</option></select></label>
+     </div>
+     <div class="formation-preview-pair">
+      <div class="formation-preview-block"><div class="formation-preview-title"><b id="homeFormationLabel">HOME · 4-3-3</b><span>ПЕРЕТАСКИВАЙ ИГРОКОВ</span></div><div class="formation-mini-field" id="homeFormationPreview" data-side="home"></div></div>
+      <div class="formation-preview-block"><div class="formation-preview-title"><b id="awayFormationLabel">AWAY · 4-3-3</b><span>ПЕРЕТАСКИВАЙ ИГРОКОВ</span></div><div class="formation-mini-field" id="awayFormationPreview" data-side="away"></div></div>
+     </div>
+     <p class="helper">Выбери схему, затем перетаскивай кружки с номерами пальцем. Расстановка попадёт в эфирную заставку стартового состава.</p>
+    </div>
     <button id="showAllLineups" class="action-button full primary">✦ ПРЕДМАТЧЕВАЯ ЗАСТАВКА · СОСТАВЫ КОМАНД</button>
     <div class="button-row"><button id="showHomeLineup" class="action-button">СОСТАВ ХОЗЯЕВ</button><button id="showAwayLineup" class="action-button">СОСТАВ ГОСТЕЙ</button></div>
    </div>
@@ -160,24 +172,40 @@
   </section>
 
   <section class="tab-panel" id="tab-graphics">
+   <div class="panel-card graphics-workbench">
+    <div class="card-heading"><div><span class="eyebrow">SKORE GRAPHICS LAB</span><h2>ГРАФИЧЕСКИЙ ЦЕНТР</h2></div><span class="micro-tag">LIVE PREVIEW</span></div>
+    <p class="helper">Выбери готовую сцену. Она появится в предпросмотре, а затем её можно вывести в эфир или сохранить отдельным PNG-постером.</p>
+    <div class="graphic-preset-grid">
+     <button class="graphic-preset active" data-graphic-scene="pregame"><span class="graphic-preset-icon">VS</span><b>MATCHDAY</b><small>Матч и эмблемы</small></button>
+     <button class="graphic-preset" data-graphic-scene="homeLineup"><span class="graphic-preset-icon">XI</span><b>HOME XI</b><small>Стартовый состав</small></button>
+     <button class="graphic-preset" data-graphic-scene="awayLineup"><span class="graphic-preset-icon">XI</span><b>AWAY XI</b><small>Стартовый состав</small></button>
+     <button class="graphic-preset" data-graphic-scene="halftime"><span class="graphic-preset-icon">HT</span><b>HALF-TIME</b><small>Счёт перерыва</small></button>
+     <button class="graphic-preset" data-graphic-scene="fulltime"><span class="graphic-preset-icon">FT</span><b>FULL-TIME</b><small>Итог встречи</small></button>
+     <button class="graphic-preset" data-graphic-scene="officials"><span class="graphic-preset-icon">REF</span><b>OFFICIALS</b><small>Судейская бригада</small></button>
+     <button class="graphic-preset" data-graphic-scene="playerProfile"><span class="graphic-preset-icon">MVP</span><b>PLAYER</b><small>Карточка игрока</small></button>
+     <button class="graphic-preset" data-graphic-scene="seasonStats"><span class="graphic-preset-icon">TOP</span><b>SEASON</b><small>Бомбардиры и ассисты</small></button>
+    </div>
+    <div class="graphics-preview-wrap">
+     <div class="graphics-preview-heading"><b id="graphicsPreviewTitle">MATCHDAY · ПРЕДМАТЧЕВАЯ ЗАСТАВКА</b><span>16:9</span></div>
+     <canvas id="graphicsPreviewCanvas" width="640" height="360" aria-label="Предпросмотр графической сцены"></canvas>
+    </div>
+    <div class="button-row graphics-preview-actions"><button id="graphicsTakeBtn" class="action-button primary">ВЫВЕСТИ В ЭФИР</button><button id="graphicsDirectorBtn" class="action-button">ПУЛЬТ РЕЖИССЁРА</button></div>
+    <div class="graphic-export-box">
+     <div class="formation-builder-head"><div><span class="eyebrow">POSTER EXPORT</span><h3>ЭКСПОРТ ГОТОВОГО ПОСТЕРА</h3></div><span class="micro-tag">PNG</span></div>
+     <div class="two-fields">
+      <label class="field-label">МАКЕТ<select id="graphicExportScene"><option value="pregame">MATCHDAY · МАТЧ</option><option value="homeLineup">STARTING XI · ХОЗЯЕВА</option><option value="awayLineup">STARTING XI · ГОСТИ</option><option value="halftime">HALF-TIME · ПЕРЕРЫВ</option><option value="fulltime">FULL-TIME · ИТОГ</option></select></label>
+      <label class="field-label">РАЗМЕР<select id="graphicExportFormat"><option value="landscape">1920 × 1080 · ЭФИР</option><option value="post">1440 × 1800 · INSTAGRAM 4:5</option><option value="story">1080 × 1920 · STORY 9:16</option></select></label>
+     </div>
+     <button id="exportGraphicBtn" class="action-button primary full">↓ СОХРАНИТЬ PNG</button>
+     <p class="helper">Постер собирается из названий, даты, составов и оригинальных PNG-эмблем. Фоновая картинка отдельно не требуется.</p>
+    </div>
+   </div>
    <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">ON-AIR GRAPHICS</span><h2>ЭФИРНОЕ ОФОРМЛЕНИЕ</h2></div><span class="micro-tag">16:9</span></div>
     <p class="helper">Минимальное табло в верхнем левом углу: три английские буквы, счёт, игровое время и добавленные минуты. Без эмблем во время игры.</p>
     <label class="toggle-row"><span><b>Показывать табло</b><small>Коды команд · счёт · время · добавленные минуты</small></span><input id="bugToggle" type="checkbox" checked></label>
     <p class="helper">Эмблемы используются только в сценах до матча, в перерыве и после финального свистка.</p>
    </div>
-   <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">SCENE SELECTOR</span><h2>ЗАСТАВКИ И СЦЕНЫ</h2></div></div>
-    <div class="scene-grid">
-     <button id="scenePregame" class="scene-tile"><i>✦</i><b>СОСТАВЫ КОМАНД</b><small>Предматчевая заставка · обе команды</small></button>
-     <button id="sceneHomeIntro" class="scene-tile"><i>◈</i><b>ВЫХОД ХОЗЯЕВ</b><small>Эмблема и команда</small></button>
-     <button id="sceneAwayIntro" class="scene-tile"><i>◈</i><b>ВЫХОД ГОСТЕЙ</b><small>Эмблема и команда</small></button>
-     <button id="sceneOfficials" class="scene-tile"><i>▤</i><b>СУДЕЙСТВО</b><small>Арбитры матча</small></button>
-     <button id="sceneHalftime" class="scene-tile"><i>Ⅱ</i><b>ПЕРЕРЫВ</b><small>Счёт и таймер</small></button>
-     <button id="sceneFulltime" class="scene-tile"><i>✓</i><b>ИТОГ МАТЧА</b><small>Финальный счёт и турнир</small></button>
-     <button id="sceneAd" class="scene-tile"><i>▣</i><b>РЕКЛАМНАЯ СЦЕНА</b><small>Партнёр трансляции</small></button>
-     
-    </div>
-    <div class="button-row"><button id="sceneLive" class="action-button primary">● ВЕРНУТЬ LIVE</button><button id="sceneClean" class="action-button">ЧИСТЫЙ КАДР</button></div>
-   </div>
+   
    <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">LOWER THIRDS</span><h2>ИНФОРМАЦИОННЫЕ ПЛАШКИ</h2></div></div>
     <label class="field-label">ЗАГОЛОВОК<input id="customBannerTitle" placeholder="НАПРИМЕР: АВТОР ГОЛА"></label><label class="field-label">ПОДЗАГОЛОВОК<input id="customBannerSub" placeholder="№ 10 · ИМЯ ФАМИЛИЯ"></label>
     <button id="customBannerBtn" class="action-button full">ВЫВЕСТИ ПЛАШКУ</button>
