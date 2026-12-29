@@ -407,20 +407,149 @@ $('exportMatchReport').onclick=exportMatchReport;$('clearMatchEvents').onclick=(
 $('showHomeLineup').onclick=()=>showScene('homeLineup','HOME LINEUP');$('showAwayLineup').onclick=()=>showScene('awayLineup','AWAY LINEUP');$('showOfficials').onclick=()=>showScene('officials','MATCH OFFICIALS');
 $('addAd').onclick=()=>{const name=value('adName');if(!name){alert('Укажи название партнёра.');return}const ad={id:String(Date.now()),name,headline:value('adHeadline'),copy:value('adCopy'),image:adImageTemp||'',format:'full'};savedState.ads.push(ad);activeAdId=ad.id;adImageTemp=null;$('adPreview').textContent='AD';$('adFile').value='';$('adName').value='';$('adHeadline').value='';$('adCopy').value='';persist();renderAdList();log('Добавлен партнёр: '+name)};
 $('playAd').onclick=playAd;$('stopAd').onclick=()=>stopAd(true);
-function saveMoment(label){if(!recorder||recorder.state!=='recording'){log('Для сохранения повтора сначала начни запись');return}moments.push({id:String(Date.now()+Math.random()),label:label||'ВАЖНЫЙ МОМЕНТ',seconds:(performance.now()-recordStartedAt)/1000,clock:clockText()});updateMomentList();log('Момент отмечен: '+(label||'ВАЖНЫЙ МОМЕНТ'))}
-function updateMomentList(){const list=$('replayList');if(!list)return;list.replaceChildren();$('replayCount').textContent=moments.length+' MOMENTS';$('saveMomentBtn').disabled=!(recorder&&recorder.state==='recording');$('replayBtn').disabled=!moments.length;$('replayBtnAlt').disabled=!moments.length;$('playQueueBtn').disabled=!moments.length;if(!moments.length){const el=document.createElement('div');el.className='empty-note';el.textContent='Моменты матча появятся после начала записи.';list.append(el);return}moments.slice().reverse().forEach(m=>{const row=document.createElement('div');row.className='moment-row';const play=document.createElement('button');play.textContent='▶';play.onclick=()=>playMoment(m);const label=document.createElement('span');label.textContent=m.label;const time=document.createElement('small');time.textContent=m.clock;row.append(play,label,time);list.append(row)})}
+function saveMoment(label){
+ if(!recorder||recorder.state!=='recording'){log('Для сохранения повтора сначала начни запись');return}
+ moments.push({id:String(Date.now()+Math.random()),label:label||'ВАЖНЫЙ МОМЕНТ',seconds:(performance.now()-recordStartedAt)/1000,clock:matchMinuteLabel(),period:activePeriod});
+ updateMomentList();log('Эпизод отмечен: '+(label||'ВАЖНЫЙ МОМЕНТ'));
+}
+function updateReplayActionButtons(){
+ const hasVideo=!!replayVideo.src&&replayVideo.readyState>=1;
+ $('freezeReplayBtn').disabled=!hasVideo;
+ $('freezeReplayBtn').textContent=replayFrozen?'▶ ПРОДОЛЖИТЬ':'Ⅱ СТОП-КАДР';
+ $('closeReplayPipBtn').disabled=!replayPipActive;
+ $('playLastReplayPip').disabled=!moments.length;
+}
+function updateMomentList(){
+ const list=$('replayList');if(!list)return;
+ list.replaceChildren();$('replayCount').textContent=moments.length+' MOMENTS';
+ $('saveMomentBtn').disabled=!(recorder&&recorder.state==='recording');
+ $('replayBtn').disabled=!moments.length;$('replayBtnAlt').disabled=!moments.length;$('playQueueBtn').disabled=!moments.length;
+ $('playLastReplayPip').disabled=!moments.length;
+ if(!moments.length){const el=document.createElement('div');el.className='empty-note';el.textContent='Отмечай голы, карточки и важные моменты во время записи.';list.append(el);return}
+ moments.slice().reverse().forEach(m=>{
+   const row=document.createElement('div');row.className='moment-row';
+   const play=document.createElement('button');play.className='moment-play';play.textContent='▶';play.title='Полный повтор';play.onclick=()=>playMoment(m,false,'full');
+   const pip=document.createElement('button');pip.className='moment-pip';pip.textContent='▣';pip.title='Показать поверх LIVE';pip.onclick=()=>playMoment(m,false,'pip');
+   const label=document.createElement('span');label.textContent=m.label;
+   const time=document.createElement('small');time.textContent=(m.clock||'')+' · '+(m.period==='ET'?'ДВ':(m.period||'1')+'Т');
+   row.append(play,pip,label,time);list.append(row);
+ });
+}
 function recorderMime(){return ['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||''}
 function getRecordingBlob(){return lastRecording||new Blob(recordChunks,{type:recorder?.mimeType||'video/webm'})}
-$('recordBtn').onclick=()=>{if(!stream)return;if(recorder&&recorder.state==='recording'){recorder.stop();$('recordBtn').classList.remove('recording');$('recordBtn').textContent='● REC';return}if(!window.MediaRecorder||!canvas.captureStream){alert('Запись видео не поддерживается этим браузером.');return}
- recordChunks=[];moments=[];lastRecording=null;recordStartedAt=performance.now();updateMomentList();const out=canvas.captureStream(Number(value('fps'))||30);const audioTracks=audioDestination?.stream.getAudioTracks()?.length?audioDestination.stream.getAudioTracks():stream.getAudioTracks();audioTracks.forEach(t=>out.addTrack(t.clone()));const mime=recorderMime(),bitrate=Number(value('recordQuality')||value('recordQualitySettings'))||6500000;try{recorder=new MediaRecorder(out,mime?{mimeType:mime,videoBitsPerSecond:bitrate}:{videoBitsPerSecond:bitrate})}catch(e){alert('Запись не поддерживается: '+e.message);return}
- recorder.ondataavailable=e=>{if(e.data&&e.data.size){recordChunks.push(e.data);$('downloadBtn').disabled=false;$('downloadBtnAlt').disabled=false;$('recordInfo').textContent='REC · '+Math.floor((performance.now()-recordStartedAt)/1000)+' СЕК.';$('sysRecord').textContent='REC'}};
- recorder.onstop=()=>{lastRecording=new Blob(recordChunks,{type:recorder.mimeType||'video/webm'});$('recordInfo').textContent='Файл готов · '+(lastRecording.size/1048576).toFixed(1)+' МБ';$('downloadBtn').disabled=false;$('downloadBtnAlt').disabled=false;$('saveMomentBtn').disabled=!stream;out.getTracks().forEach(t=>t.stop());$('sysRecord').textContent='ГОТОВО';log('Запись программы завершена');updateMomentList()};
- recorder.start(1000);$('recordBtn').classList.add('recording');$('recordBtn').textContent='■ STOP';$('recordInfo').textContent='REC · 00 СЕК.';log('Запись программы начата')};
+async function flushCurrentRecording(){
+ if(recorder&&recorder.state==='recording'){
+   try{recorder.requestData()}catch(e){}
+   await new Promise(resolve=>setTimeout(resolve,280));
+ }
+}
+$('recordBtn').onclick=()=>{
+ if(!stream)return;
+ if(recorder&&recorder.state==='recording'){recorder.stop();$('recordBtn').classList.remove('recording');$('recordBtn').textContent='● REC';return}
+ if(!window.MediaRecorder||!canvas.captureStream){alert('Запись видео не поддерживается этим браузером.');return}
+ recordChunks=[];moments=[];lastRecording=null;clockTimeline=[];recordStartedAt=performance.now();lastTimelineWrite=recordStartedAt;
+ clockTimeline.push({period:activePeriod,clockSeconds,recordSeconds:0});
+ updateMomentList();
+ const out=canvas.captureStream(Number(value('fps'))||30);
+ const audioTracks=audioDestination?.stream.getAudioTracks()?.length?audioDestination.stream.getAudioTracks():stream.getAudioTracks();
+ audioTracks.forEach(t=>out.addTrack(t.clone()));
+ const mime=recorderMime(),bitrate=Number(value('recordQuality')||value('recordQualitySettings'))||6500000;
+ try{recorder=new MediaRecorder(out,mime?{mimeType:mime,videoBitsPerSecond:bitrate}:{videoBitsPerSecond:bitrate})}
+ catch(e){alert('Запись не поддерживается: '+e.message);return}
+ recorder.ondataavailable=e=>{
+   if(e.data&&e.data.size){
+     recordChunks.push(e.data);$('downloadBtn').disabled=false;$('downloadBtnAlt').disabled=false;
+     $('recordInfo').textContent='REC · '+Math.floor((performance.now()-recordStartedAt)/1000)+' СЕК.';$('sysRecord').textContent='REC';
+   }
+ };
+ recorder.onstop=()=>{
+   lastRecording=new Blob(recordChunks,{type:recorder.mimeType||'video/webm'});
+   $('recordInfo').textContent='Файл готов · '+(lastRecording.size/1048576).toFixed(1)+' МБ';
+   $('downloadBtn').disabled=false;$('downloadBtnAlt').disabled=false;$('saveMomentBtn').disabled=!stream;
+   out.getTracks().forEach(t=>t.stop());$('sysRecord').textContent='ГОТОВО';log('Запись программы завершена');updateMomentList();
+ };
+ recorder.start(1000);$('recordBtn').classList.add('recording');$('recordBtn').textContent='■ STOP';$('recordInfo').textContent='REC · 00 СЕК.';log('Запись программы начата');
+};
 $('saveMomentBtn').onclick=()=>saveMoment('ВАЖНЫЙ МОМЕНТ');
-function playMoment(moment,fromQueue=false){if(recorder&&recorder.state==='recording'){alert('Для надёжного воспроизведения останови запись. Моменты уже отмечены и сохранятся.');return}const blob=getRecordingBlob();if(!blob||blob.size<12000){alert('Недостаточно данных записи для повтора.');return}if(replayObjectUrl)URL.revokeObjectURL(replayObjectUrl);replayObjectUrl=URL.createObjectURL(blob);replayVideo.src=replayObjectUrl;replayVideo.load();if(!fromQueue)queuePlaying=false;replayVideo.onloadedmetadata=async()=>{const start=Math.max(0,moment.seconds-9),end=Math.min(replayVideo.duration,moment.seconds+6);replayStopAt=end;try{replayVideo.currentTime=start;replayVideo.playbackRate=Number(value('replaySpeed'))||1;await replayVideo.play();transitionTo('replay','INSTANT REPLAY');setTimeout(()=>{if(scene==='stinger'&&stinger?.next==='replay')scene='replay'},1100);log('Повтор: '+moment.label)}catch(e){alert('Не удалось воспроизвести повтор: '+e.message)}};replayVideo.ontimeupdate=()=>{if(replayStopAt&&replayVideo.currentTime>=replayStopAt){replayVideo.pause();replayStopAt=0;transitionTo('live','BACK TO LIVE');if(queuePlaying)setTimeout(playNextMoment,1800)}}}
-$('replayBtn').onclick=$('replayBtnAlt').onclick=()=>{if(!moments.length)return;playMoment(moments[moments.length-1])};
-function playNextMoment(){if(queueIndex>=moments.length){queuePlaying=false;return}const m=moments[queueIndex++];playMoment(m,true)}
+function drawReplayPip(now){
+ if(!replayPipActive||replayVideo.readyState<2)return;
+ const s=W/1280,w=320*s,h=180*s,x=W-w-30*s,y=H-h-28*s;
+ ctx.save();
+ ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=22*s;rounded(x-3*s,y-3*s,w+6*s,h+29*s,10*s,'#FFFFFF');
+ ctx.shadowBlur=0;ctx.save();ctx.beginPath();ctx.roundRect(x,y,w,h,7*s);ctx.clip();ctx.fillStyle='#061A11';ctx.fillRect(x,y,w,h);
+ const sw=replayVideo.videoWidth||16,sh=replayVideo.videoHeight||9,scale=Math.max(w/sw,h/sh),dw=sw*scale,dh=sh*scale;
+ ctx.drawImage(replayVideo,x+(w-dw)/2,y+(h-dh)/2,dw,dh);ctx.restore();
+ ctx.fillStyle='#0A2116';ctx.fillRect(x,y+h,w,26*s);
+ drawText('REPLAY',x+11*s,y+h+13*s,8*s,'#79DDA5',950);
+ drawText((Number(value('replaySpeed'))||1)+'×',x+w-11*s,y+h+13*s,8*s,'#FFFFFF',900,'right');
+ ctx.fillStyle='rgba(20,54,34,.55)';ctx.fillRect(x,y+h+24*s,w,3*s);
+ const span=Math.max(.1,replayStopAt-(replayVideo.currentTime||0));
+ const progress=Math.max(0,Math.min(1,1-span/Math.max(1,Number(value('replayBefore'))+Number(value('replayAfter')))));
+ ctx.fillStyle='#23B875';ctx.fillRect(x,y+h+24*s,w*progress,3*s);
+ ctx.strokeStyle='#FFFFFF';ctx.lineWidth=1.6*s;ctx.beginPath();ctx.roundRect(x-1*s,y-1*s,w+2*s,h+28*s,9*s);ctx.stroke();
+ ctx.restore();
+}
+function closeReplayPicture(){
+ replayPipActive=false;replayFrozen=false;replayStopAt=0;replayVideo.pause();
+ if(scene==='replay'||scene==='stinger'){scene='live';stinger=null;setStatus(stream?'КАМЕРА АКТИВНА':'СТУДИЯ ГОТОВА',!!stream)}
+ updateReplayActionButtons();
+}
+async function playMoment(moment,fromQueue=false,presentation='full'){
+ if(!moment)return;
+ await flushCurrentRecording();
+ const blob=getRecordingBlob();
+ if(!blob||blob.size<12000){alert('Недостаточно данных записи для повтора.');return}
+ if(replayObjectUrl)URL.revokeObjectURL(replayObjectUrl);
+ replayObjectUrl=URL.createObjectURL(blob);replayVideo.src=replayObjectUrl;replayVideo.load();
+ if(!fromQueue)queuePlaying=false;
+ replayVideo.onloadedmetadata=async()=>{
+   const before=Number(value('replayBefore'))||12,after=Number(value('replayAfter'))||8;
+   const start=Math.max(0,moment.startSeconds!==undefined?moment.startSeconds:moment.seconds-before);
+   const maxKnown=(recorder&&recorder.state==='recording')?(performance.now()-recordStartedAt)/1000:replayVideo.duration;
+   const requestedEnd=moment.endSeconds!==undefined?moment.endSeconds:moment.seconds+after;
+   const available=Number.isFinite(replayVideo.duration)?replayVideo.duration:maxKnown;
+   const end=Math.min(available,requestedEnd);
+   if(!Number.isFinite(end)||end-start<1){alert('Для этого эпизода ещё нет достаточного фрагмента записи.');return}
+   replayStopAt=end;replayPipActive=presentation==='pip';replayFrozen=false;
+   try{
+     replayVideo.currentTime=start;replayVideo.playbackRate=Number(value('replaySpeed'))||1;
+     await replayVideo.play();
+     if(replayPipActive){scene='live';stinger=null;setStatus('LIVE · REPLAY PIP',true);log('Повтор показан в окне поверх LIVE')}
+     else{transitionTo('replay','INSTANT REPLAY');setTimeout(()=>{if(scene==='stinger'&&stinger?.next==='replay')scene='replay'},1300);log('Полный повтор: '+moment.label)}
+     updateReplayActionButtons();
+   }catch(e){replayPipActive=false;alert('Не удалось воспроизвести повтор: '+e.message)}
+ };
+ replayVideo.ontimeupdate=()=>{
+   if(replayStopAt&&replayVideo.currentTime>=replayStopAt){
+     const wasPip=replayPipActive;replayVideo.pause();replayPipActive=false;replayFrozen=false;replayStopAt=0;
+     if(scene==='replay'||scene==='stinger'){scene='live';stinger=null;setStatus(stream?'КАМЕРА АКТИВНА':'СТУДИЯ ГОТОВА',!!stream)}
+     updateReplayActionButtons();
+     if(queuePlaying)setTimeout(playNextMoment,wasPip?500:1200);
+   }
+ };
+}
+$('replayBtn').onclick=$('replayBtnAlt').onclick=()=>{if(!moments.length)return;playMoment(moments[moments.length-1],false,'full')};
+function playNextMoment(){if(queueIndex>=moments.length){queuePlaying=false;return}const m=moments[queueIndex++];playMoment(m,true,'full')}
 $('playQueueBtn').onclick=()=>{if(!moments.length)return;queueIndex=0;queuePlaying=true;playNextMoment();log('Начата подборка: '+moments.length+' моментов')};
+$('playLastReplayPip').onclick=()=>{if(moments.length)playMoment(moments[moments.length-1],false,'pip')};
+$('closeReplayPipBtn').onclick=closeReplayPicture;
+$('freezeReplayBtn').onclick=()=>{
+ if(!replayVideo.src||replayVideo.readyState<1)return;
+ if(replayVideo.paused){replayFrozen=false;replayVideo.play().catch(e=>alert('Не удалось продолжить повтор: '+e.message))}
+ else{replayVideo.pause();replayFrozen=true}
+ updateReplayActionButtons();
+};
+$('playReplayFromMinute').onclick=()=>{
+ const period=value('replayPeriod'),minute=Math.max(0,Math.min(150,Number(value('replayMinute'))||0)),second=Math.max(0,Math.min(59,Number(value('replaySecond'))||0)),target=minute*60+second;
+ const candidates=clockTimeline.filter(p=>p.period===period);
+ if(!candidates.length){alert('Для этого тайма нет временной шкалы записи. Запусти запись и игровой таймер перед эпизодом.');return}
+ const found=candidates.reduce((best,p)=>Math.abs(p.clockSeconds-target)<Math.abs(best.clockSeconds-target)?p:best,candidates[0]);
+ if(Math.abs(found.clockSeconds-target)>75){alert('Эта минута не попала в запись. Отметь эпизод кнопкой «Отметить эпизод» во время матча.');return}
+ const before=Number(value('replayBefore'))||12;
+ const moment={seconds:found.recordSeconds+before,label:matchMinuteLabelFrom(period,minute),clock:String(minute).padStart(2,'0')+':'+String(second).padStart(2,'0'),period,startSeconds:Math.max(0,found.recordSeconds)};
+ playMoment(moment,false,'full');
+};
+function matchMinuteLabelFrom(period,minute){const base=period==='2'?45:period==='ET'?90:0;return (base+minute)+'’'}
 function downloadRecording(){const blob=getRecordingBlob();if(!blob||!blob.size){alert('Сначала начни запись.');return}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='skorestream-match.webm';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)}
 $('downloadBtn').onclick=$('downloadBtnAlt').onclick=downloadRecording;
 async function handleImageUpload(inputId,key,previewId,statusId){$(inputId).addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{const data=await parseImageFile(file,800,800);savedState[key]=data;imageCache[key]=null;persist();refreshBrandPreviews();log('Эмблема обновлена: '+key)}catch(err){alert(err.message)}})}
