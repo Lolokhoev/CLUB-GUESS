@@ -299,14 +299,23 @@ function addFallback(){
   }
  }
  for(let i=0;i<58;i++){const x=((i*67)%900)-450,z=((i*113)%900)-450;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.25,2.1,6),new THREE.MeshStandardMaterial({color:0x604a36}));trunk.position.set(x,1.05,z);scene.add(trunk);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.7,1),new THREE.MeshStandardMaterial({color:0x486a43,roughness:1}));crown.position.set(x,3,z);crown.scale.y=1.3;scene.add(crown);}
- roadSegments.push({x:0,z:-60,angle:0},{x:118,z:0,angle:Math.PI/2},{x:-118,z:0,angle:Math.PI/2});buildCount=made;roadCount=42;addStreetFurniture();populateLife();counterEl.textContent=made+' домов · '+roadCount+' улиц · офлайн-сцена';
+ roadSegments.push({x:0,z:-60,angle:0},{x:118,z:0,angle:Math.PI/2},{x:-118,z:0,angle:Math.PI/2});buildCount=made;roadCount=14;addStreetFurniture();populateLife();counterEl.textContent=made+' домов · '+roadCount+' улиц · офлайн-сцена';
 }
 async function loadOSM(){
  statusEl.textContent='Загрузка данных карты…';
- const url='https://api.openstreetmap.org/api/0.6/map.json?bbox='+BBOX;
- const res=await fetch(url,{headers:{'Accept':'application/json'}});
- if(!res.ok)throw new Error('OSM '+res.status);
- const data=await res.json();
+ const box=BBOX.split(',').map(Number),west=box[0],south=box[1],east=box[2],north=box[3];
+ const overpassQuery='[out:json][timeout:25];(way["building"]('+south+','+west+','+north+','+east+');way["highway"]('+south+','+west+','+north+','+east+'););(._;>;);out body;';
+ const sources=[
+  'https://api.openstreetmap.org/api/0.6/map.json?bbox='+BBOX,
+  'https://overpass-api.de/api/interpreter?data='+encodeURIComponent(overpassQuery),
+  'https://overpass.kumi.systems/api/interpreter?data='+encodeURIComponent(overpassQuery)
+ ];
+ let data=null,lastError=null;
+ for(const url of sources){
+  try{const res=await fetch(url,{headers:{'Accept':'application/json'},signal:AbortSignal.timeout(28000)});if(!res.ok)throw new Error('HTTP '+res.status);const json=await res.json();if(!Array.isArray(json.elements))throw new Error('Неверный формат карты');data=json;break;}
+  catch(err){lastError=err;console.warn('Источник карты недоступен:',url,err);}
+ }
+ if(!data)throw lastError||new Error('Нет доступного источника OSM');
  const nodes=new Map();
  for(const e of data.elements){if(e.type==='node'&&Number.isFinite(e.lat)&&Number.isFinite(e.lon))nodes.set(e.id,world(e.lat,e.lon));}
  const buildingGroups=[[],[],[],[]],roadGroups=[[],[],[]];
