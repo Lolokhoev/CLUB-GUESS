@@ -335,7 +335,7 @@ function render(now){ctx.fillStyle='#02060b';ctx.fillRect(0,0,W,H);
  requestAnimationFrame(render)}
 function transitionTo(next,label){scene='stinger';stinger={at:performance.now(),next,label:label||next.toUpperCase()};setStatus('ПЕРЕХОД',false);log('Переход: '+(label||next))}
 function showScene(next,label){if(next==='ad'&&!activeAd)activeAd=getActiveAd();if(next==='ad'&&!activeAd){alert('Сначала добавьте и выберите рекламный материал.');return}transitionTo(next,label);setTab(next==='ad'?'graphics':next==='stats'||next==='standings'||next==='seasonStats'?'stats':next==='playerProfile'||next==='lineups'||next.includes('Lineup')||next==='officials'?'teams':next==='live'?'match':'graphics')}
-function setTab(tab){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));document.querySelectorAll('.tab-panel').forEach(p=>p.classList.toggle('active',p.id==='tab-'+tab))}
+function setTab(tab){const navTab=tab==='replay'?'director':tab==='settings'?'stats':tab;document.querySelectorAll('.tabs .tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===navTab));document.querySelectorAll('.tab-panel').forEach(p=>p.classList.toggle('active',p.id==='tab-'+tab));document.querySelectorAll('[data-open-tab]').forEach(b=>b.classList.toggle('active',b.dataset.openTab===tab))}
 function setEvent(title,subtitle,color){eventBanner={title,subtitle,at:performance.now(),color:color||getAccent()}}
 function updatePenaltyUI(){
  $('penaltyHomeScore').textContent=String(penaltyHome);
@@ -696,6 +696,7 @@ persistedFields.forEach(id=>$(id)?.addEventListener('change',()=>{savedState[id]
 ['homeSquad','awaySquad'].forEach(id=>$(id)?.addEventListener('input',()=>renderFormationMini(id.startsWith('home')?'home':'away')));
 
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
+document.querySelectorAll('[data-open-tab]').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.openTab)));
 async function enterStudio(){ $('introScreen').classList.add('dismissed');try{if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen()}catch(e){log('Полноэкранный режим недоступен')}}
 function syncLiveModeButtons(){
  const label=broadcastMode?'ЗАВЕРШИТЬ ЭФИР':'◉ НАЧАТЬ ЭФИР';

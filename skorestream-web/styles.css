@@ -1441,3 +1441,103 @@ body{background:radial-gradient(ellipse at 48% -15%,#163C29 0,transparent 46%),#
 .social-export-row{display:flex;gap:8px;margin-top:12px}
 .social-export-row .action-button{flex:1;min-width:0;font-size:10px}
 @media(max-width:620px){.social-export-row{flex-direction:column}.graphics-kit-status{align-items:flex-start}}
+
+
+/* SKORESTREAM UX REDESIGN — portrait preparation / landscape live */
+@media (orientation:portrait) and (max-width:900px){
+  body:not(.broadcast-live){background:#07120B}
+  body:not(.broadcast-live) .app-shell{
+    min-height:100dvh;height:auto;overflow:visible;
+    display:flex;flex-direction:column;
+    background:
+      radial-gradient(ellipse at 12% 0%,rgba(35,120,72,.19),transparent 42%),
+      #07120B;
+  }
+  body:not(.broadcast-live) .topbar{
+    position:sticky;top:0;z-index:40;
+    height:62px;min-height:62px;padding:0 15px;
+    background:rgba(7,18,11,.94);backdrop-filter:blur(18px);
+    border-bottom:1px solid rgba(151,205,166,.14);
+  }
+  body:not(.broadcast-live) .brand-symbol{width:34px;height:34px;border-radius:11px}
+  body:not(.broadcast-live) .brand-name{font-size:13px;letter-spacing:.11em}
+  body:not(.broadcast-live) .brand-caption{font-size:7px;letter-spacing:.16em}
+  body:not(.broadcast-live) .top-status{display:none}
+  body:not(.broadcast-live) .top-actions{gap:7px}
+  body:not(.broadcast-live) .version-tag{display:none}
+  body:not(.broadcast-live) .top-actions .icon-button{width:36px;height:36px;border-radius:11px}
+  body:not(.broadcast-live) .studio-layout{
+    display:block;width:100%;height:auto;min-height:calc(100dvh - 62px);
+    overflow:visible;padding:0;margin:0;
+  }
+  body:not(.broadcast-live) .stage-column{display:none!important}
+  body:not(.broadcast-live) .control-column{
+    display:flex;width:100%;height:auto;min-height:calc(100dvh - 62px);
+    border:0;border-radius:0;background:transparent;overflow:visible;
+  }
+  body:not(.broadcast-live) .tabs{
+    position:sticky;top:62px;z-index:30;
+    display:flex;flex-wrap:nowrap;gap:5px;
+    width:100%;padding:10px 12px 9px;margin:0;
+    overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;
+    background:rgba(7,18,11,.94);backdrop-filter:blur(16px);
+    border:0;border-bottom:1px solid rgba(151,205,166,.13);
+  }
+  body:not(.broadcast-live) .tabs::-webkit-scrollbar{display:none}
+  body:not(.broadcast-live) .tab{
+    flex:0 0 auto;height:37px;padding:0 14px;
+    border:1px solid rgba(151,205,166,.15);border-radius:11px;
+    background:#101E14;color:#9DB4A2;
+    font-size:10px;font-weight:750;letter-spacing:.045em;
+  }
+  body:not(.broadcast-live) .tab.active{
+    color:#06140B;background:#72E0A0;border-color:#72E0A0;
+    box-shadow:0 5px 16px rgba(53,195,112,.16);
+  }
+  body:not(.broadcast-live) .tab-content{
+    flex:1;width:100%;height:auto;overflow:visible;
+    padding:13px 12px 30px;
+  }
+  body:not(.broadcast-live) .tab-panel{display:none;gap:11px;animation:panelReveal .22s ease both}
+  body:not(.broadcast-live) .tab-panel.active{display:flex}
+  body:not(.broadcast-live) .panel-card{
+    padding:16px;border-radius:17px;
+    background:linear-gradient(155deg,rgba(20,39,26,.98),rgba(12,26,17,.98));
+    border:1px solid rgba(148,198,160,.14);
+    box-shadow:0 8px 26px rgba(0,0,0,.13);
+  }
+  body:not(.broadcast-live) .card-heading{align-items:center;margin-bottom:15px;gap:10px}
+  body:not(.broadcast-live) .card-heading h2{font-size:14px;letter-spacing:.025em}
+  body:not(.broadcast-live) .eyebrow{font-size:8px;letter-spacing:.14em;color:#82B894}
+  body:not(.broadcast-live) .field-label{font-size:9px;gap:7px;color:#A9C0AE}
+  body:not(.broadcast-live) input:not([type=range]),body:not(.broadcast-live) select,body:not(.broadcast-live) textarea{
+    min-height:44px;border-radius:11px;font-size:13px;padding:0 12px;
+  }
+  body:not(.broadcast-live) .action-button{
+    min-height:42px;border-radius:11px;font-size:10px;letter-spacing:.04em;
+  }
+  body:not(.broadcast-live) .button-row,body:not(.broadcast-live) .two-fields{gap:9px}
+  body:not(.broadcast-live) .helper{font-size:10px;line-height:1.55;color:#8FA997}
+  body:not(.broadcast-live) .scoreboard-editor{gap:10px}
+  body:not(.broadcast-live) .team-box{padding:12px;border-radius:13px}
+  body:not(.broadcast-live) .team-box .logo-preview{width:54px;height:54px;background:#F7FAF7;border:1px solid #DCE7DE}
+  body:not(.broadcast-live) .team-box .logo-preview img{object-fit:contain}
+  body:not(.broadcast-live) .score-number{font-size:36px}
+  body:not(.broadcast-live) .event-button{min-height:48px;border-radius:12px}
+  body:not(.broadcast-live) .preview-monitor{border-radius:13px}
+  body:not(.broadcast-live) .social-export-row{flex-direction:column}
+  body:not(.broadcast-live) .bottom-bar,body:not(.broadcast-live) footer{display:none!important}
+}
+/* In live mode the production monitor takes over the landscape display. */
+@media (orientation:landscape) and (max-height:650px){
+  body.broadcast-live .app-shell{height:100dvh;overflow:hidden}
+  body.broadcast-live .studio-layout{height:calc(100dvh - 62px);min-height:0}
+}
+
+
+/* Navigation hierarchy: five primary workspaces, secondary tools stay contextual. */
+.section-link{width:100%;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 14px;margin:2px 0 5px;border:1px solid rgba(126,190,145,.2);border-radius:11px;background:linear-gradient(100deg,rgba(28,74,45,.8),rgba(14,35,22,.88));color:#EAF6ED;text-align:left;cursor:pointer;transition:border-color .18s,background .18s}
+.section-link span{font-size:10px;font-weight:850;letter-spacing:.07em}
+.section-link b{font-size:8px;letter-spacing:.08em;color:#78D99B}
+.section-link:active{background:#1B4B2D}
+@media (orientation:portrait) and (max-width:900px){body:not(.broadcast-live) .section-link{min-height:50px;margin:4px 0 7px;border-radius:12px}body:not(.broadcast-live) .section-link span{font-size:11px}body:not(.broadcast-live) .section-link b{font-size:9px}}
