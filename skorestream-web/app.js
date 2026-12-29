@@ -12,9 +12,9 @@ const STORAGE_KEY='skorestream-league-broadcast-v4';
 const PREPARATION_KEY='skorestream-match-preparation-v1';
 function getPreparationMeta(){try{const data=JSON.parse(localStorage.getItem(PREPARATION_KEY)||'{}');return data&&typeof data==='object'?data:{}}catch(e){return {}}}
 function savePreparationMeta(){try{const old=getPreparationMeta();localStorage.setItem(PREPARATION_KEY,JSON.stringify({...old,matchDate:value('matchDate'),matchTime:value('matchTime'),matchVenue:value('matchVenue'),updatedAt:new Date().toISOString()}))}catch(e){console.warn('SKORESTREAM match details:',e)}}
-let savedState={homeLogo:'',awayLogo:'',orgLogo:'',playerPortrait:'',orgName:'SKORE SPORTS',homeCode:'',awayCode:'',homeSquad:'',awaySquad:'',homeSubs:'',awaySubs:'',homeCoach:'',awayCoach:'',refMain:'',refAssistant1:'',refAssistant2:'',refFourth:'',refInspector:'',seasonName:'',seasonStatsByName:{},penaltyHome:0,penaltyAway:0,penaltyRound:1,ads:[],bugStyle:'skore',bugEnabled:true,orgBug:true,leagueBug:true,skin:'ingush'};
+let savedState={homeLogo:'',awayLogo:'',playerPortrait:'',homeCode:'',awayCode:'',homeSquad:'',awaySquad:'',homeSubs:'',awaySubs:'',homeCoach:'',awayCoach:'',refMain:'',refAssistant1:'',refAssistant2:'',refFourth:'',refInspector:'',seasonName:'',seasonStatsByName:{},penaltyHome:0,penaltyAway:0,penaltyRound:1,ads:[],bugEnabled:true};
 const imageCache={};
-function safeLoad(){try{const raw=localStorage.getItem(STORAGE_KEY);if(raw)savedState={...savedState,...JSON.parse(raw)};if(!Array.isArray(savedState.ads))savedState.ads=[];matchEvents=Array.isArray(savedState.matchEvents)?savedState.matchEvents:[];if(savedState.bugEnabled===undefined)savedState.bugEnabled=true}catch(e){const status=$('sysStorage');if(status)status.textContent='ОШИБКА ДОСТУПА'}}
+function safeLoad(){try{const raw=localStorage.getItem(STORAGE_KEY);if(raw)savedState={...savedState,...JSON.parse(raw)};delete savedState.orgLogo;delete savedState.orgName;delete savedState.orgBug;delete savedState.leagueBug;delete savedState.bugStyle;delete savedState.skin;if(!Array.isArray(savedState.ads))savedState.ads=[];matchEvents=Array.isArray(savedState.matchEvents)?savedState.matchEvents:[];if(savedState.bugEnabled===undefined)savedState.bugEnabled=true}catch(e){const status=$('sysStorage');if(status)status.textContent='ОШИБКА ДОСТУПА'}}
 function persist(){if(!$('persistToggle')?.checked)return;try{localStorage.setItem(STORAGE_KEY,JSON.stringify(savedState));const status=$('sysStorage');if(status)status.textContent='СОХРАНЕНО'}catch(e){const status=$('sysStorage');if(status)status.textContent='ЛИМИТ ПАМЯТИ';console.warn('SKORESTREAM storage:',e)}}
 function value(id){return $(id)?.value?.trim()||''}
 function clockText(){return String(Math.floor(clockSeconds/60)).padStart(2,'0')+':'+String(clockSeconds%60).padStart(2,'0')}
@@ -241,7 +241,6 @@ function updateScore(){
 function updateClock(){
  if(clockRunning)clockSeconds=clockFrame+Math.floor((performance.now()-clockAnchor)/1000);
  const clock=$('matchClock');if(clock)clock.textContent=broadcastClockText();
- const minute=$('matchMinuteDisplay');if(minute)minute.textContent=matchMinuteLabel();
  const added=$('addedTimeDisplay');if(added)added.textContent=addedTimeLabel();
  if(recorder&&recorder.state==='recording'&&performance.now()-lastTimelineWrite>=500){
    clockTimeline.push({period:activePeriod,clockSeconds,recordSeconds:(performance.now()-recordStartedAt)/1000});
