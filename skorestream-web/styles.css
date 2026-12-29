@@ -1541,3 +1541,29 @@ body{background:radial-gradient(ellipse at 48% -15%,#163C29 0,transparent 46%),#
 .section-link b{font-size:8px;letter-spacing:.08em;color:#78D99B}
 .section-link:active{background:#1B4B2D}
 @media (orientation:portrait) and (max-width:900px){body:not(.broadcast-live) .section-link{min-height:50px;margin:4px 0 7px;border-radius:12px}body:not(.broadcast-live) .section-link span{font-size:11px}body:not(.broadcast-live) .section-link b{font-size:9px}}
+
+/* Graphics Lab — visual-first scene selection and monitor. */
+.graphics-live-preview{position:relative;overflow:hidden;border:1px solid rgba(126,207,157,.28);border-radius:14px;background:#020a05;box-shadow:0 12px 30px rgba(0,0,0,.24)}
+.graphics-preview-heading,.graphics-preview-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 12px;background:#0d2115;color:#a8c8b1;font-size:8px;font-weight:850;letter-spacing:.13em}
+.graphics-preview-heading b{color:#74e0a1;font-size:8px}
+.graphics-preview-heading .preview-dot{display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;background:#61d992;box-shadow:0 0 0 4px rgba(97,217,146,.12)}
+.graphics-live-preview canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#07130c}
+.graphics-preview-foot{border-top:1px solid rgba(146,194,158,.12);background:#09170e;color:#769681;font-size:7px}
+.graphic-preset-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.graphic-preset{position:relative;min-height:0;padding:8px;gap:6px;border-radius:11px;border-color:rgba(143,190,154,.18);background:linear-gradient(155deg,#142b1b,#0b1b11);overflow:hidden}
+.graphic-preset::before{content:"";display:block;width:100%;aspect-ratio:16/9;border:1px solid rgba(255,255,255,.12);border-radius:6px;background:linear-gradient(90deg,transparent 49.5%,rgba(255,255,255,.18) 49.5%,rgba(255,255,255,.18) 50.5%,transparent 50.5%),linear-gradient(0deg,transparent 48%,rgba(255,255,255,.12) 48%,rgba(255,255,255,.12) 49%,transparent 49%),radial-gradient(ellipse at 50% 50%,transparent 0 15%,rgba(255,255,255,.13) 15.5% 16.5%,transparent 17%),linear-gradient(135deg,#174a2d,#08170e)}
+.graphic-preset::after{content:"";position:absolute;left:15px;right:15px;top:17px;height:4px;border-radius:3px;background:linear-gradient(90deg,#f3fff5 0 28%,#62dc96 28% 72%,#f3fff5 72%);opacity:.85}
+.graphic-preset[data-graphic-scene="homeLineup"]::before,.graphic-preset[data-graphic-scene="awayLineup"]::before{background:radial-gradient(circle at 50% 50%,transparent 0 12%,rgba(255,255,255,.2) 12.5% 13.5%,transparent 14%),linear-gradient(90deg,transparent 49.5%,rgba(255,255,255,.2) 49.5% 50.5%,transparent 50.5%),linear-gradient(135deg,#0d6737,#0b2c1a)}
+.graphic-preset[data-graphic-scene="halftime"]::before,.graphic-preset[data-graphic-scene="fulltime"]::before{background:linear-gradient(90deg,transparent 32%,rgba(255,255,255,.16) 32% 33%,transparent 33% 67%,rgba(255,255,255,.16) 67% 68%,transparent 68%),linear-gradient(135deg,#10271a,#07110a)}
+.graphic-preset[data-graphic-scene="playerProfile"]::before{background:radial-gradient(circle at 25% 48%,#dcefe1 0 13%,#315b40 14% 19%,transparent 20%),linear-gradient(110deg,#0a1c11,#1d5434)}
+.graphic-preset[data-graphic-scene="stats"]::before,.graphic-preset[data-graphic-scene="seasonStats"]::before{background:linear-gradient(90deg,#63d995 0 36%,transparent 36%) 12% 35%/76% 5px no-repeat,linear-gradient(90deg,#63d995 0 58%,transparent 58%) 12% 55%/76% 5px no-repeat,linear-gradient(90deg,#63d995 0 44%,transparent 44%) 12% 75%/76% 5px no-repeat,linear-gradient(135deg,#122b1b,#07120b)}
+.graphic-preset[data-graphic-scene="standings"]::before{background:repeating-linear-gradient(0deg,rgba(255,255,255,.12) 0 1px,transparent 1px 9px),linear-gradient(135deg,#16452a,#08150d)}
+.graphic-preset[data-graphic-scene="officials"]::before{background:linear-gradient(90deg,transparent 48%,rgba(255,255,255,.18) 48% 52%,transparent 52%),linear-gradient(135deg,#1b3824,#08130b)}
+.graphic-preset-icon{width:24px;height:20px;border-radius:5px;font-size:7px}
+.graphic-preset b{font-size:9px;letter-spacing:.055em}
+.graphic-preset small{font-size:8px;line-height:1.35}
+.graphic-preset.active{border-color:#6be3a0;background:linear-gradient(155deg,#1b4a2d,#102819);box-shadow:0 0 0 1px rgba(107,227,160,.12),0 8px 20px rgba(0,0,0,.22)}
+.graphic-preset.active::before{border-color:#8ceab0;box-shadow:0 0 0 1px rgba(108,225,155,.2)}
+.graphic-group-fold{border-radius:13px}.graphic-group-fold summary{min-height:48px}
+@media(max-width:620px){.graphic-preset-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.graphic-preset{padding:9px;min-height:0}.graphic-preset::after{top:18px}.graphics-preview-heading{padding:10px 11px}.graphics-preview-foot{padding:8px 11px}}
+@media(min-width:621px) and (max-width:900px){.graphic-preset-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
