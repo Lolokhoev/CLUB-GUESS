@@ -132,25 +132,34 @@
     <p class="helper">Эмблемы показываются в матч-дей заставке, в перерыве и после матча. Во время игры на табло остаются только коды команд и счёт.</p>
    </div>
    <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">LINEUPS</span><h2>СОСТАВЫ КОМАНД</h2></div></div>
-    <label class="field-label">ОСНОВНОЙ СОСТАВ · ХОЗЯЕВА<textarea id="homeSquad" rows="6" placeholder="1; Имя Фамилия; Вратарь&#10;4; Имя Фамилия; Защитник&#10;10; Имя Фамилия; Нападающий"></textarea></label>
-    <label class="field-label">ЗАПАСНЫЕ · ХОЗЯЕВА<textarea id="homeSubs" rows="3" placeholder="12; Имя Фамилия; Вратарь&#10;17; Имя Фамилия; Защитник"></textarea></label>
-    <label class="field-label">ТРЕНЕР · ХОЗЯЕВА<input id="homeCoach" placeholder="Имя Фамилия"></label>
-    <label class="field-label">ОСНОВНОЙ СОСТАВ · ГОСТИ<textarea id="awaySquad" rows="6" placeholder="1; Имя Фамилия; Вратарь&#10;7; Имя Фамилия; Полузащитник&#10;9; Имя Фамилия; Нападающий"></textarea></label>
-    <label class="field-label">ЗАПАСНЫЕ · ГОСТИ<textarea id="awaySubs" rows="3" placeholder="12; Имя Фамилия; Вратарь&#10;18; Имя Фамилия; Полузащитник"></textarea></label>
-    <label class="field-label">ТРЕНЕР · ГОСТИ<input id="awayCoach" placeholder="Имя Фамилия"></label>
-    <p class="helper">Стартовый состав — до 11 игроков. Запасные — до 10. Формат: номер; имя; позиция. Тренер вводится отдельно.</p>
-    <div class="formation-builder">
-     <div class="formation-builder-head"><div><span class="eyebrow">TACTICAL BOARD</span><h3>СХЕМА И РАССТАНОВКА</h3></div><span class="micro-tag">11 PLAYERS</span></div>
-     <div class="formation-selects">
-      <label class="field-label">ХОЗЯЕВА · СХЕМА<select id="homeFormation"><option value="4-3-3">4-3-3</option><option value="4-4-2">4-4-2</option><option value="4-2-3-1">4-2-3-1</option><option value="3-5-2">3-5-2</option><option value="3-4-3">3-4-3</option><option value="4-1-4-1">4-1-4-1</option></select></label>
-      <label class="field-label">ГОСТИ · СХЕМА<select id="awayFormation"><option value="4-3-3">4-3-3</option><option value="4-4-2">4-4-2</option><option value="4-2-3-1">4-2-3-1</option><option value="3-5-2">3-5-2</option><option value="3-4-3">3-4-3</option><option value="4-1-4-1">4-1-4-1</option></select></label>
+    <details class="inner-fold" open>
+     <summary><b>ХОЗЯЕВА · HOME</b><span>СТАРТОВЫЙ СОСТАВ / ЗАПАСНЫЕ</span></summary>
+     <label class="field-label">ОСНОВНОЙ СОСТАВ<textarea id="homeSquad" rows="6" placeholder="1; Имя Фамилия; Вратарь&#10;4; Имя Фамилия; Защитник&#10;10; Имя Фамилия; Нападающий"></textarea></label>
+     <label class="field-label">ЗАПАСНЫЕ<textarea id="homeSubs" rows="3" placeholder="12; Имя Фамилия; Вратарь&#10;17; Имя Фамилия; Защитник"></textarea></label>
+     <label class="field-label">ГЛАВНЫЙ ТРЕНЕР<input id="homeCoach" placeholder="Имя Фамилия"></label>
+    </details>
+    <details class="inner-fold">
+     <summary><b>ГОСТИ · AWAY</b><span>СТАРТОВЫЙ СОСТАВ / ЗАПАСНЫЕ</span></summary>
+     <label class="field-label">ОСНОВНОЙ СОСТАВ<textarea id="awaySquad" rows="6" placeholder="1; Имя Фамилия; Вратарь&#10;7; Имя Фамилия; Полузащитник&#10;9; Имя Фамилия; Нападающий"></textarea></label>
+     <label class="field-label">ЗАПАСНЫЕ<textarea id="awaySubs" rows="3" placeholder="12; Имя Фамилия; Вратарь&#10;18; Имя Фамилия; Полузащитник"></textarea></label>
+     <label class="field-label">ГЛАВНЫЙ ТРЕНЕР<input id="awayCoach" placeholder="Имя Фамилия"></label>
+    </details>
+    <p class="helper">Формат игроков: номер; имя; позиция. Основной состав — до 11 игроков. Запасные — до 10.</p>
+    <details class="inner-fold formation-fold">
+     <summary><b>ТАКТИЧЕСКАЯ СХЕМА</b><span>4-3-3 / 4-4-2 / 4-2-3-1 И ДРУГИЕ</span></summary>
+     <div class="formation-builder">
+      <div class="formation-builder-head"><div><span class="eyebrow">TACTICAL BOARD</span><h3>СХЕМА И РАССТАНОВКА</h3></div><span class="micro-tag">11 PLAYERS</span></div>
+      <div class="formation-selects">
+       <label class="field-label">ХОЗЯЕВА · СХЕМА<select id="homeFormation"><option value="4-3-3">4-3-3</option><option value="4-4-2">4-4-2</option><option value="4-2-3-1">4-2-3-1</option><option value="3-5-2">3-5-2</option><option value="3-4-3">3-4-3</option><option value="4-1-4-1">4-1-4-1</option></select></label>
+       <label class="field-label">ГОСТИ · СХЕМА<select id="awayFormation"><option value="4-3-3">4-3-3</option><option value="4-4-2">4-4-2</option><option value="4-2-3-1">4-2-3-1</option><option value="3-5-2">3-5-2</option><option value="3-4-3">3-4-3</option><option value="4-1-4-1">4-1-4-1</option></select></label>
+      </div>
+      <div class="formation-preview-pair">
+       <div class="formation-preview-block"><div class="formation-preview-title"><b id="homeFormationLabel">HOME · 4-3-3</b><span>ПЕРЕТАСКИВАЙ ИГРОКОВ</span></div><div class="formation-mini-field" id="homeFormationPreview" data-side="home"></div></div>
+       <div class="formation-preview-block"><div class="formation-preview-title"><b id="awayFormationLabel">AWAY · 4-3-3</b><span>ПЕРЕТАСКИВАЙ ИГРОКОВ</span></div><div class="formation-mini-field" id="awayFormationPreview" data-side="away"></div></div>
+      </div>
+      <p class="helper">Перетаскивай номера игроков пальцем. Расстановка сохранится и появится в стартовом составе в эфире.</p>
      </div>
-     <div class="formation-preview-pair">
-      <div class="formation-preview-block"><div class="formation-preview-title"><b id="homeFormationLabel">HOME · 4-3-3</b><span>ПЕРЕТАСКИВАЙ ИГРОКОВ</span></div><div class="formation-mini-field" id="homeFormationPreview" data-side="home"></div></div>
-      <div class="formation-preview-block"><div class="formation-preview-title"><b id="awayFormationLabel">AWAY · 4-3-3</b><span>ПЕРЕТАСКИВАЙ ИГРОКОВ</span></div><div class="formation-mini-field" id="awayFormationPreview" data-side="away"></div></div>
-     </div>
-     <p class="helper">Выбери схему, затем перетаскивай кружки с номерами пальцем. Расстановка попадёт в эфирную заставку стартового состава.</p>
-    </div>
+    </details>
    </div>
    <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">PLAYER GRAPHICS</span><h2>КАРТОЧКА ИГРОКА</h2></div><span class="micro-tag">PLAYER PROFILE</span></div>
     <div class="ad-upload-row"><div id="playerPortraitPreview" class="player-portrait-preview">№</div><div><input class="file-input" id="playerPortraitFile" type="file" accept="image/*"><label for="playerPortraitFile" class="upload-button">ЗАГРУЗИТЬ ФОТО</label><p class="helper">Фото игрока для полноэкранной эфирной карточки.</p></div></div>
