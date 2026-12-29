@@ -8,6 +8,7 @@ on:
       - skorestream-matchday-pro-v08
       - skorestream-clean-scorebug-v09
       - skorestream-graphics-lab-v10
+      - skorestream-compact-panels-v11
     paths:
       - "skorestream-web/**"
       - ".github/workflows/skorestream-web-check.yml"
@@ -61,7 +62,8 @@ jobs:
           grep -q "liveModeHeaderBtn" skorestream-web/index.html
           grep -q "graphicsPreviewCanvas" skorestream-web/index.html
           grep -q "homeFormationPreview" skorestream-web/index.html
-          grep -q "exportGraphicBtn" skorestream-web/index.html
+          grep -q "directorSelectScene" skorestream-web/index.html
+          grep -q "inner-fold" skorestream-web/index.html
+          grep -q "function setupCollapsiblePanels" skorestream-web/app.js
+          grep -q "skorestream-compact-studio-v17" skorestream-web/sw.js
           grep -q "function drawFormationPitch" skorestream-web/app.js
-          grep -q "async function exportGraphicPoster" skorestream-web/app.js || grep -q "function exportGraphicPoster" skorestream-web/app.js
-          grep -q "skorestream-graphics-lab-v16" skorestream-web/sw.js

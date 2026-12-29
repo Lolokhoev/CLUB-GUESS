@@ -1,24 +1,42 @@
-# SKORESTREAM 0.10 — Graphics Lab
+# SKORESTREAM 0.11 — Compact Studio
 
 SKORESTREAM is a football match preparation and broadcast control room for Android Chrome and an installable PWA. Match preparation stays portrait; entering the live desk requests full-screen landscape 16:9.
 
-## Version 0.10 — Graphics Lab and Tactical Board
+## Version 0.11 — Compact controls and design-template preparation
 
-### Graphics Lab
-- One visual gallery for Matchday, Home XI, Away XI, Half-Time, Full-Time, Officials, Player and Season scenes.
-- A dedicated 16:9 canvas preview for the selected scene.
-- One-action take-to-program from the selected graphic.
-- Export matchday, team starting XI, half-time and full-time graphics as PNG:
-  - 1920 × 1080 (16:9 broadcast)
-  - 1440 × 1800 (4:5 Instagram post)
-  - 1080 × 1920 (9:16 Story / vertical)
-- Posters are drawn from match fields, stored team crests and current line-up data; no separate background image is required.
+### Compact interface
+- Every main control card can be collapsed or expanded using its own button.
+- Match opens on score/clock and event entry; match metadata and penalty shootout controls can be expanded when needed.
+- Team identity and starting line-ups are separate foldable areas. Home and away squads and tactical formation controls can be opened independently.
+- Graphics gallery opens first; scorebug, banners and sponsor controls remain folded until needed.
+- Statistics, replay and settings sections use the same compact card pattern.
+- Mobile controls use larger touch targets and a high-contrast green/white palette.
+
+### Single graphics scene selector
+- One gallery contains Matchday, Home XI, Away XI, Half-Time, Full-Time, Officials, Player, Season, Match Stats and League Table.
+- The Director tab is now a clean preview/program desk. Choose the next scene in Graphics, then open the Director desk and take it to Program.
+- Duplicate scene-output buttons were removed from Teams and Statistics. Data remains in those tabs; scene selection and output are managed centrally in Graphics.
+- The extra lower-third input in the Match tab and the duplicate WebM download in Replay were removed. Manual lower-thirds are managed in Graphics; the main toolbar owns recording download.
+
+### Canva templates — pending supplied artwork
+The previous automatic poster generator has been removed from the visible interface because its artwork did not match the user's approved reference designs. The final Matchday, Starting XI and match-result scenes will be built using the user's own Canva PNG templates.
+
+Prepare background-only PNG designs with empty areas where SKORESTREAM should place variable content. Do not bake in club names, scores, player names, dates, match times, team emblems or player portraits; these are inserted from match data and uploaded assets.
+
+Recommended master Canva artboards:
+- Matchday / pre-match: 1920 × 1080 (16:9).
+- Starting XI: 1920 × 1080 (16:9), one design reused for home and away.
+- Half-Time / Full-Time result: 1920 × 1080 (16:9), one shared background reused for both.
+- Optional player-of-the-match card: 1920 × 1080 (16:9).
+- Optional statistics / league table: 1920 × 1080 (16:9), with a clear empty content area.
+
+The live scorebug remains native app graphics and does not need a Canva background. It uses three-letter Latin team codes, score, match clock and the separate added-time value.
 
 ### Tactical formation editor
 - Formation presets: 4-3-3, 4-4-2, 4-2-3-1, 3-5-2, 3-4-3 and 4-1-4-1.
 - Each team has its own formation and editable mini pitch.
 - Drag player markers using a mouse or touch to adjust player positions.
-- Custom coordinates are saved locally and used in the full-screen Starting XI scene and exported poster.
+- Custom coordinates are saved locally and used in the full-screen Starting XI scene.
 - Player names and numbers are read from the starting XI lists; substitutes and coach are presented in a separate side panel.
 
 ### TV-style scorebug
@@ -32,7 +50,7 @@ SKORESTREAM is a football match preparation and broadcast control room for Andro
 - **Матч** — competition, date, kickoff, venue, score, clock, added time, periods, goals, cards, substitutions and penalty shootout.
 - **Команды** — team names, English three-letter codes, transparent PNG crests, line-ups, formation editor, substitutes, coaches, player card and match officials.
 - **Эфир** — camera and microphone sources, preview/program control, transition and recording status.
-- **Графика** — graphics gallery, on-air scorebug, lower thirds and sponsor creatives.
+- **Графика** — one scene gallery, on-air scorebug, lower thirds and sponsor creatives.
 - **Статистика** — match statistics, event protocol, league table, player-of-the-match data, season scorers and assists.
 - **Повторы** — moment markers, match-minute search, replay speed, full-screen replay, live PIP and freeze frame.
 - **Настройки** — video resolution, frame rate, recording quality, local-save status and match reset.
@@ -43,7 +61,6 @@ SKORESTREAM is a football match preparation and broadcast control room for Andro
 - Goal, assist, yellow-card, red-card and substitution event capture.
 - Match player list from starting XI and substitutes; event statistics are tracked by player.
 - Season name is configurable. Goals, assists and disciplinary events are accumulated locally by season and player.
-- Broadcast scenes for match statistics, league standings and season scorer/assist leaderboards.
 - Match report JSON and season CSV export.
 
 ### Replay desk
@@ -55,10 +72,10 @@ SKORESTREAM is a football match preparation and broadcast control room for Andro
 
 ## Run on a phone
 1. Open the studio in Chrome. Keep the phone portrait while preparing the match.
-2. In **Команды**, enter the names and optional three-letter English codes, upload transparent PNG crests and fill in the squads.
-3. Choose a formation for each team. Drag the shirt-number markers on the mini pitch to adjust positions.
-4. In **Графика**, choose a scene and inspect the preview. Use **ВЫВЕСТИ В ЭФИР** to take it live.
-5. For a poster, select the scene and output size, then use **СОХРАНИТЬ PNG**.
+2. Open each card with **РАЗВЕРНУТЬ** only when you need its controls.
+3. In **Команды**, enter the names, codes, transparent PNG crests and starting line-ups.
+4. Choose a formation for each team. Drag the shirt-number markers on the mini pitch to adjust positions.
+5. In **Графика**, choose a scene. Open **Эфир** to preview and take it to Program.
 6. Tap **НАЧАТЬ ЭФИР** to request full-screen landscape mode and camera permission.
 
 ## Browser
@@ -72,6 +89,7 @@ Match setup, emblems, formation positions, match events and season statistics ar
 ## Important limitations
 
 - The browser/PWA version provides the visual production desk, camera preview and local WebM recording. It does **not** send an RTMP/SRT stream directly to VK Video.
+- Canva-designed scene templates have not yet been integrated; the app is waiting for the supplied PNG artwork.
 - The separate Android RTMP foundation is not yet fully integrated with the complete scorebug, all broadcast scenes, season data and replay controls.
 - PIP or seeking within an unfinished MediaRecorder recording is browser/device dependent. Replay after stopping the recording is more reliable.
 - The match-minute replay search works from the clock timeline captured while local recording is active. It cannot find footage that was not recorded.
