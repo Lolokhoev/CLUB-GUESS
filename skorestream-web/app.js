@@ -20,8 +20,8 @@ function persist(){if(!$('persistToggle')?.checked)return;try{localStorage.setIt
 function value(id){return $(id)?.value?.trim()||''}
 function clockText(){return String(Math.floor(clockSeconds/60)).padStart(2,'0')+':'+String(clockSeconds%60).padStart(2,'0')}
 function matchMinuteLabel(){
- const elapsed=Math.floor(clockSeconds/60),base=activePeriod==='2'?45:activePeriod==='ДВ'?90:0,total=base+elapsed;
- const threshold=activePeriod==='2'?90:activePeriod==='ДВ'?105:45;
+ const elapsed=Math.floor(clockSeconds/60),base=activePeriod==='2'?45:activePeriod==='ET'?90:0,total=base+elapsed;
+ const threshold=activePeriod==='2'?90:activePeriod==='ET'?105:45;
  if(total>threshold)return threshold+'+'+(total-threshold)+"'";
  return total+"'"
 }
@@ -36,7 +36,7 @@ function getImage(key){const src=savedState[key];if(!src)return null;if(!imageCa
 function fitImage(image,x,y,w,h,contain=true){if(!image)return;const sw=image.naturalWidth,sh=image.naturalHeight;if(!sw||!sh)return;const scale=contain?Math.min(w/sw,h/sh):Math.max(w/sw,h/sh),dw=sw*scale,dh=sh*scale;ctx.drawImage(image,x+(w-dw)/2,y+(h-dh)/2,dw,dh)}
 function drawLogo(key,x,y,size,letter,color){const img=getImage(key),r=Math.max(5,size*.12);ctx.save();ctx.beginPath();ctx.roundRect(x,y,size,size,r);ctx.clip();ctx.fillStyle='#FFFFFF';ctx.fillRect(x,y,size,size);if(img)fitImage(img,x+size*.075,y+size*.055,size*.85,size*.89,true);else{ctx.fillStyle=color||getAccent();ctx.font='950 '+Math.round(size*.44)+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText((letter||'?').slice(0,1).toUpperCase(),x+size/2,y+size/2)}ctx.restore();ctx.strokeStyle='rgba(255,255,255,.82)';ctx.lineWidth=Math.max(1,size*.02);ctx.beginPath();ctx.roundRect(x,y,size,size,r);ctx.stroke()}
 function toBroadcastLatin(input){
- const map={А:'A',Б:'B',В:'V',Г:'G',Д:'Н',Е:'E',Ё:'E',Ж:'ZH',З:'Z',И:'I',Й:'Y',К:'K',Л:'П',М:'M',Н:'N',О:'O',П:'И',Р:'R',С:'S',Т:'T',У:'U',Ф:'F',Х:'KH',Ц:'TS',Ч:'CH',Ш:'SH',Щ:'SHCH',Ъ:'',Ы:'Y',Ь:'',Э:'E',Ю:'YU',Я:'YA'};
+ const map={А:'A',Б:'B',В:'V',Г:'G',Д:'D',Е:'E',Ё:'E',Ж:'ZH',З:'Z',И:'I',Й:'Y',К:'K',Л:'L',М:'M',Н:'N',О:'O',П:'P',Р:'R',С:'S',Т:'T',У:'U',Ф:'F',Х:'KH',Ц:'TS',Ч:'CH',Ш:'SH',Щ:'SHCH',Ъ:'',Ы:'Y',Ь:'',Э:'E',Ю:'YU',Я:'YA'};
  return Array.from(String(input||'').toUpperCase()).map(ch=>map[ch]??ch).join('');
 }
 function getTeamCode(side){
@@ -46,7 +46,7 @@ function getTeamCode(side){
  return code||(side==='home'?'HOM':'AWY');
 }
 function broadcastClockText(){
- const base=activePeriod==='2'?45:activePeriod==='ДВ'?90:0;
+ const base=activePeriod==='2'?45:activePeriod==='ET'?90:0;
  const total=Math.max(0,base*60+clockSeconds);
  return String(Math.floor(total/60)).padStart(2,'0')+':'+String(total%60).padStart(2,'0');
 }
@@ -971,7 +971,7 @@ drawReplayPip=function(now){
 drawScorebug=function(now){
  if(!graphicsEnabled||cleanOutput||!$('bugToggle')?.checked)return;
  const s=W/1280,x=24*s,y=22*s,w=306*s,leftW=198*s,rowH=34*s,clockW=w-leftW,added=addedTimeLabel();
- const period=activePeriod==='ДВ'?'ДВ':activePeriod==='2'?'ВТОРОЙ ТАЙМ':'ПЕРВЫЙ ТАЙМ';
+ const period=activePeriod==='ET'?'ДВ':activePeriod==='2'?'ВТОРОЙ ТАЙМ':'ПЕРВЫЙ ТАЙМ';
  ctx.save();ctx.shadowColor='rgba(0,0,0,.38)';ctx.shadowBlur=18*s;ctx.shadowOffsetY=5*s;
  rounded(x,y,w,76*s,8*s,'#07150D');ctx.shadowBlur=0;ctx.shadowOffsetY=0;
  rounded(x,y,leftW,76*s,8*s,'#0B5F34');
