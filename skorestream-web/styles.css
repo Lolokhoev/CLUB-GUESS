@@ -826,3 +826,22 @@ body{background:radial-gradient(ellipse at 48% -15%,#163C29 0,transparent 46%),#
 }
 .live-quick-toggle{border-color:#3D815A!important;color:#79E0A2!important;background:#143725!important}
 .live-quick-toggle.active{background:#1E6741!important;color:#F4FFF7!important;box-shadow:0 0 15px rgba(49,202,125,.18)}
+
+
+/* Opening brand screen uses the same green-white production identity. */
+.intro-screen{
+ background:radial-gradient(ellipse at 50% 45%,#16432A 0,#0A1B11 39%,#040C07 82%);
+}
+.intro-grid{
+ background-image:linear-gradient(rgba(99,212,145,.075) 1px,transparent 1px),linear-gradient(90deg,rgba(99,212,145,.075) 1px,transparent 1px);
+}
+.intro-orbit.one{border-color:rgba(95,214,143,.22);box-shadow:0 0 90px rgba(73,196,119,.08),inset 0 0 60px rgba(73,196,119,.06)}
+.intro-orbit.two{border-color:rgba(237,249,240,.15)}
+.intro-kicker i{background:#45D58A;box-shadow:0 0 13px rgba(69,213,138,.6)}
+.intro-wordmark span{color:#55D798}
+.intro-line{background:linear-gradient(90deg,transparent,#42D28A,#F2FBF4,transparent)}
+.enter-button{border-color:#52D68F;background:linear-gradient(100deg,#168653,#39C989);color:#06160D;box-shadow:0 0 36px rgba(49,196,120,.2)}
+.enter-button:hover{box-shadow:0 0 50px rgba(49,196,120,.35)}
+.intro-content p{color:#B4CDBB}
+.intro-content>small{color:#86A38F}
+.intro-sweep{background:linear-gradient(90deg,transparent,rgba(71,209,132,.08),rgba(236,250,240,.14),transparent)}
