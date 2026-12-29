@@ -61,7 +61,7 @@ jobs:
           grep -q "liveModeHeaderBtn" skorestream-web/index.html
           grep -q "graphicsPreviewCanvas" skorestream-web/index.html
           grep -q "homeFormationPreview" skorestream-web/index.html
-          grep -q "graphicExportBtn" skorestream-web/index.html
+          grep -q "exportGraphicBtn" skorestream-web/index.html
           grep -q "function drawFormationPitch" skorestream-web/app.js
           grep -q "async function exportGraphicPoster" skorestream-web/app.js || grep -q "function exportGraphicPoster" skorestream-web/app.js
           grep -q "skorestream-graphics-lab-v16" skorestream-web/sw.js
