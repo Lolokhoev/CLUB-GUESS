@@ -533,40 +533,33 @@ function finishPenalty(scored){
 $('penaltyScored').onclick=()=>finishPenalty(true);
 $('penaltyMissed').onclick=()=>finishPenalty(false);
 $('penaltyReset').onclick=()=>{if(!confirm('Сбросить счёт серии пенальти?'))return;penaltyHome=0;penaltyAway=0;penaltyRound=1;$('penaltyRound').value='1';$('penaltyTurn').value='home';updatePenaltyUI();persist()};
-$('lowerThirdBtn').onclick=()=>{const v=value('lowerThirdText');if(v){setEvent(v,'LIVE UPDATE',getAccent());log('Плашка: '+v)}};
 $('customBannerBtn').onclick=()=>{const title=value('customBannerTitle'),sub=value('customBannerSub');if(title){setEvent(title,sub,getAccent());log('Эфирная плашка: '+title)}};
 $('bugToggle').onchange=e=>{savedState.bugEnabled=e.target.checked;persist()};
 
-const graphicSceneLabels={pregame:'MATCHDAY · ПРЕДМАТЧЕВАЯ ЗАСТАВКА',homeLineup:'HOME XI · СОСТАВ ХОЗЯЕВ',awayLineup:'AWAY XI · СОСТАВ ГОСТЕЙ',halftime:'HALF-TIME · ПЕРЕРЫВ',fulltime:'FULL-TIME · ИТОГ МАТЧА',officials:'OFFICIALS · СУДЕЙСКАЯ БРИГАДА',playerProfile:'PLAYER · КАРТОЧКА ИГРОКА',seasonStats:'SEASON · СТАТИСТИКА СЕЗОНА'};
+const graphicSceneLabels={pregame:'MATCHDAY · ПРЕДМАТЧЕВАЯ ЗАСТАВКА',homeLineup:'HOME XI · СОСТАВ ХОЗЯЕВ',awayLineup:'AWAY XI · СОСТАВ ГОСТЕЙ',halftime:'HALF-TIME · ПЕРЕРЫВ',fulltime:'FULL-TIME · ИТОГ МАТЧА',officials:'OFFICIALS · СУДЕЙСКАЯ БРИГАДА',playerProfile:'PLAYER · КАРТОЧКА ИГРОКА',seasonStats:'SEASON · СТАТИСТИКА СЕЗОНА',stats:'MATCH STATS · СТАТИСТИКА МАТЧА',standings:'LEAGUE TABLE · ТУРНИРНАЯ ТАБЛИЦА'};
 function chooseGraphicPreset(next){
  graphicsPreviewScene=next;
  document.querySelectorAll('[data-graphic-scene]').forEach(button=>button.classList.toggle('active',button.dataset.graphicScene===next));
  $('graphicsPreviewTitle').textContent=graphicSceneLabels[next]||next.toUpperCase();
- if(['pregame','homeLineup','awayLineup','halftime','fulltime'].includes(next))$('graphicExportScene').value=next;
 }
 document.querySelectorAll('[data-graphic-scene]').forEach(button=>button.addEventListener('click',()=>chooseGraphicPreset(button.dataset.graphicScene)));
 $('graphicsTakeBtn').onclick=()=>showScene(graphicsPreviewScene,graphicSceneLabels[graphicsPreviewScene]||graphicsPreviewScene.toUpperCase());
 $('graphicsDirectorBtn').onclick=()=>{setPreview(graphicsPreviewScene);setTab('director')};
-$('exportGraphicBtn').onclick=exportGraphicPoster;
-$('graphicExportScene').addEventListener('change',()=>chooseGraphicPreset(value('graphicExportScene')));
+$('directorSelectScene').onclick=()=>setTab('graphics');
 chooseGraphicPreset('pregame');
-$('showAllLineups').onclick=()=>showScene('lineups','СОСТАВЫ КОМАНД');
-$('showPlayerProfile').onclick=()=>showScene('playerProfile','PLAYER PROFILE');
-$('showSeasonStats').onclick=()=>showScene('seasonStats','SEASON PLAYER STATISTICS');
 $('exportSeasonStats').onclick=exportSeasonStats;
 $('seasonName').addEventListener('change',()=>{savedState.seasonName=value('seasonName');persist();updatePlayerStatsUI()});
 $('playerPortraitFile').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{savedState.playerPortrait=await parseImageFile(file,900,1200);persist();updatePlayerPortraitPreview();log('Фото игрока обновлено')}catch(err){alert(err.message)}});
 ['playerName','playerNumber','playerPosition','playerTeam'].forEach(id=>$(id).addEventListener('change',()=>{savedState[id]=value(id);persist();updatePlayerPortraitPreview()}));
 
-function setPreview(next){if(next==='ad'&&!getActiveAd()){alert('Сначала добавь и выбери рекламный материал.');return}previewScene=next;$('previewSceneSelect').value=next;log('PREVIEW: '+next)}
-$('previewSceneSelect').onchange=e=>setPreview(e.target.value);document.querySelectorAll('[data-preview]').forEach(b=>b.onclick=()=>setPreview(b.dataset.preview));
+function setPreview(next){if(next==='ad'&&!getActiveAd()){alert('Сначала добавь и выбери рекламный материал.');return}previewScene=next;log('PREVIEW: '+next)}
 $('takeProgram').onclick=()=>{const next=previewScene;if(next==='ad'&&!getActiveAd()){alert('Сначала выбери рекламный материал.');return}if(value('transitionStyle')==='cut'){scene=next;stinger=null;setStatus(stream?'КАМЕРА АКТИВНА':'СЦЕНА В ЭФИРЕ',!!stream);log('CUT TO PROGRAM: '+next)}else transitionTo(next,'TAKE · '+next.toUpperCase());setTab(next==='ad'?'graphics':next==='homeLineup'||next==='awayLineup'||next==='lineups'||next==='officials'||next==='playerProfile'?'teams':next==='stats'||next==='standings'||next==='seasonStats'?'stats':next==='live'?'match':'graphics')};
 $('micVolume').oninput=applyMicGain;$('micMute').onclick=()=>{micMuted=!micMuted;applyMicGain();$('micMute').textContent=micMuted?'МИКРОФОН ВЫКЛ.':'МИКРОФОН ВКЛ.';$('micMute').classList.toggle('danger-action',micMuted);log(micMuted?'Микрофон выключен':'Микрофон включён')};
 async function restartSelectedSource(){if(!stream)return;if(recorder&&recorder.state==='recording'){alert('Останови запись перед сменой источника.');return}stream.getTracks().forEach(t=>t.stop());closeAudioPipeline();stream=null;cameraVideo.srcObject=null;try{await startCamera()}catch(e){alert('Не удалось переключить источник: '+e.message)}}
 $('cameraDevice').onchange=restartSelectedSource;$('audioDevice').onchange=restartSelectedSource;
 function syncAwayPossession(){const n=Math.max(0,Math.min(100,Number($('homePossession').value)||0));$('awayPossession').textContent=String(100-n)}
 document.querySelectorAll('#tab-stats input[type=number]').forEach(input=>input.addEventListener('change',()=>{syncAwayPossession();savedState[input.id]=input.value;persist()}));
-$('showStats').onclick=()=>showScene('stats','MATCH STATISTICS');$('showStandings').onclick=()=>{savedState.standingsData=value('standingsData');persist();showScene('standings','LEAGUE STANDINGS')};$('standingsData').addEventListener('change',()=>{savedState.standingsData=value('standingsData');persist()});
+$('standingsData').addEventListener('change',()=>{savedState.standingsData=value('standingsData');persist()});
 function currentSeasonName(){return value('seasonName')||value('leagueName')||'Текущий сезон'}
 function currentSeasonStats(){
  if(!savedState.seasonStatsByName||typeof savedState.seasonStatsByName!=='object')savedState.seasonStatsByName={};
@@ -640,7 +633,6 @@ function drawSeasonStats(now){
 function renderMatchEvents(){const list=$('matchEventList');if(!list)return;list.replaceChildren();$('eventCount').textContent=String(matchEvents.length);if(!matchEvents.length){const empty=document.createElement('div');empty.className='empty-note';empty.textContent='События матча появятся после фиксации.';list.append(empty);return}matchEvents.slice().reverse().forEach(e=>{const row=document.createElement('div');row.className='log-row';const time=document.createElement('span');time.textContent=(e.minute||e.clock)+' · '+(e.period==='ET'?'ДВ':e.period+'Т');const p=document.createElement('p');p.textContent=e.type+' · '+e.team+(e.player?' · '+e.player:'')+(e.assist?' · пас: '+e.assist:'')+(e.out?' ← '+e.out:'');row.append(time,p);list.append(row)})}
 function exportMatchReport(){const report={createdAt:new Date().toISOString(),competition:value('leagueName'),home:{name:value('homeName'),score:scoreHome,starters:value('homeSquad'),substitutes:value('homeSubs'),coach:value('homeCoach')},away:{name:value('awayName'),score:scoreAway,starters:value('awaySquad'),substitutes:value('awaySubs'),coach:value('awayCoach')},clock:clockText(),period:activePeriod,statistics:Object.fromEntries([...document.querySelectorAll('#tab-stats input[type=number]')].map(e=>[e.id,Number(e.value)||0])),officials:{main:value('refMain'),assistant1:value('refAssistant1'),assistant2:value('refAssistant2'),fourth:value('refFourth'),inspector:value('refInspector')},events:matchEvents};const blob=new Blob([JSON.stringify(report,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='skorestream-match-report.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),4000)}
 $('exportMatchReport').onclick=exportMatchReport;$('clearMatchEvents').onclick=()=>{if(confirm('Очистить протокол событий матча?')){matchEvents=[];savedState.matchEvents=[];persist();renderMatchEvents()}};
-$('showHomeLineup').onclick=()=>showScene('homeLineup','HOME LINEUP');$('showAwayLineup').onclick=()=>showScene('awayLineup','AWAY LINEUP');$('showOfficials').onclick=()=>showScene('officials','MATCH OFFICIALS');
 $('addAd').onclick=()=>{const name=value('adName');if(!name){alert('Укажи название партнёра.');return}const ad={id:String(Date.now()),name,headline:value('adHeadline'),copy:value('adCopy'),image:adImageTemp||'',format:'full'};savedState.ads.push(ad);activeAdId=ad.id;adImageTemp=null;$('adPreview').textContent='AD';$('adFile').value='';$('adName').value='';$('adHeadline').value='';$('adCopy').value='';persist();renderAdList();log('Добавлен партнёр: '+name)};
 $('playAd').onclick=playAd;$('stopAd').onclick=()=>stopAd(true);
 function saveMoment(label){
@@ -694,14 +686,14 @@ $('recordBtn').onclick=()=>{
  catch(e){alert('Запись не поддерживается: '+e.message);return}
  recorder.ondataavailable=e=>{
    if(e.data&&e.data.size){
-     recordChunks.push(e.data);$('downloadBtn').disabled=false;$('downloadBtnAlt').disabled=false;
+     recordChunks.push(e.data);$('downloadBtn').disabled=false;
      $('recordInfo').textContent='REC · '+Math.floor((performance.now()-recordStartedAt)/1000)+' СЕК.';$('sysRecord').textContent='REC';
    }
  };
  recorder.onstop=()=>{
    lastRecording=new Blob(recordChunks,{type:recorder.mimeType||'video/webm'});
    $('recordInfo').textContent='Файл готов · '+(lastRecording.size/1048576).toFixed(1)+' МБ';
-   $('downloadBtn').disabled=false;$('downloadBtnAlt').disabled=false;$('saveMomentBtn').disabled=!stream;
+   $('downloadBtn').disabled=false;$('saveMomentBtn').disabled=!stream;
    out.getTracks().forEach(t=>t.stop());$('sysRecord').textContent='ГОТОВО';log('Запись программы завершена');updateMomentList();
  };
  recorder.start(1000);$('recordBtn').classList.add('recording');$('recordBtn').textContent='■ STOP';$('recordInfo').textContent='REC · 00 СЕК.';log('Запись программы начата');
@@ -787,7 +779,7 @@ $('playReplayFromMinute').onclick=()=>{
 };
 function matchMinuteLabelFrom(period,minute){return String(minute)+'’'}
 function downloadRecording(){const blob=getRecordingBlob();if(!blob||!blob.size){alert('Сначала начни запись.');return}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='skorestream-match.webm';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)}
-$('downloadBtn').onclick=$('downloadBtnAlt').onclick=downloadRecording;
+$('downloadBtn').onclick=downloadRecording;
 async function handleImageUpload(inputId,key,previewId,statusId){$(inputId).addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{const data=await parsePngLogo(file,900,900);savedState[key]=data;imageCache[key]=null;persist();refreshBrandPreviews();log('PNG-эмблема обновлена: '+key)}catch(err){alert(err.message)}finally{e.target.value=''}})}
 handleImageUpload('homeLogoFile','homeLogo','homeLogoPreview','homeLogoStatus');handleImageUpload('awayLogoFile','awayLogo','awayLogoPreview','awayLogoStatus');
 $('adFile').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{adImageTemp=await parseImageFile(file,1400,900);$('adPreview').replaceChildren();const img=document.createElement('img');img.src=adImageTemp;$('adPreview').append(img)}catch(err){alert(err.message)}});
