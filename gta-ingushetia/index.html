@@ -35,6 +35,18 @@
 #toast{position:absolute;left:50%;top:76px;transform:translateX(-50%);white-space:nowrap;padding:8px 12px;border-radius:10px;background:#101d30dd;border:1px solid #ffffff18;font-size:11px;color:#e3edfa;opacity:0;transition:opacity .2s}
 @media (orientation:portrait){#rotate{display:flex}}
 @media (max-height:430px){.controls{height:112px}#joystick{width:96px;height:96px;left:16px}.right-controls{right:14px;bottom:8px}.action{width:52px;height:52px;border-radius:16px}.action.small{width:46px;height:46px}.brand{padding:7px 10px}.status{padding:7px 9px}}
+#menuBtn{pointer-events:auto;border:1px solid #ffffff2b;background:#101d30d9;color:#fff;width:42px;height:42px;border-radius:14px;font-size:20px}
+.top-right{display:flex;align-items:flex-start;gap:8px}
+#settings{display:none;position:fixed;inset:0;z-index:9;background:#07111dcc;backdrop-filter:blur(12px);align-items:center;justify-content:center;padding:18px;pointer-events:auto}
+.settings-panel{width:min(440px,100%);max-height:90dvh;overflow:auto;background:#111e31;border:1px solid #ffffff20;border-radius:24px;padding:20px;box-shadow:0 28px 80px #0009}
+.settings-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}.settings-head h2{margin:0;font-size:22px}
+.setting{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 0;border-bottom:1px solid #ffffff12;font-size:13px;color:#dbe5f1}
+.setting small{display:block;color:#91a3b8;font-size:11px;margin-top:3px}
+.setting select{background:#1b2c43;color:white;border:1px solid #ffffff22;border-radius:10px;padding:9px;max-width:145px}
+.setting input{accent-color:#2877ff}.setting input[type=range]{width:120px}
+.settings-actions{display:flex;gap:10px;margin-top:18px}.settings-actions button{flex:1;border:0;border-radius:13px;padding:13px;font-weight:700;color:white;background:#2368d8}.settings-actions .secondary{background:#26384e}
+#gasBtn,#brakeBtn,#interactBtn{display:none}
+@media(max-height:430px){.settings-panel{padding:15px}.setting{padding:9px 0}}
 </style>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"}}
@@ -45,7 +57,7 @@
 <div class="hud">
  <div class="top">
   <div class="brand"><b>GTA ИНГУШЕТИЯ</b><small>Новый Редант · первый прототип</small></div>
-  <div class="status"><div id="status">Подготовка 3D-сцены…</div><div id="counter">Загрузка мира</div><div style="font-size:10px;color:#b8c6d8;margin-top:5px">Школа №5 · школа №24 на территории · старое аварийное здание снесено</div></div>
+  <div class="top-right"><div class="status"><div id="status">Подготовка 3D-сцены…</div><div id="counter">Загрузка мира</div><div style="font-size:10px;color:#b8c6d8;margin-top:5px">Школа №5 · школа №24 на территории</div></div><button id="menuBtn" aria-label="Настройки">⚙</button></div>
  </div>
  <div id="toast"></div>
  <div id="lookZone"><div id="crosshair"></div></div>
@@ -54,12 +66,12 @@
   <div class="right-controls">
    <button class="action small" id="runBtn">БЕГ</button>
    <button class="action small" id="jumpBtn">ПРЫЖОК</button>
-   <button class="action" id="interactBtn">СЕСТЬ</button>
+   <button class="action" id="gasBtn">ГАЗ</button><button class="action" id="brakeBtn">ТОРМОЗ</button><button class="action" id="interactBtn">СЕСТЬ</button>
    <button class="action primary" id="fullBtn">ЭКРАН</button>
   </div>
  </div>
 </div>
-<div id="start">
+<div id="settings"><div class="settings-panel"><div class="settings-head"><h2>Настройки игры</h2><button id="closeSettings" class="action small">✕</button></div><div class="setting"><div><b>Качество графики</b><small>Плавность или детализация</small></div><select id="quality"><option value="low">Производительность</option><option value="medium" selected>Баланс</option><option value="high">Качество</option></select></div><div class="setting"><div><b>Чувствительность камеры</b></div><input id="sensitivity" type="range" min="2" max="12" value="6"></div><div class="setting"><div><b>Подсказки</b></div><input id="hints" type="checkbox" checked></div><div class="setting"><div><b>Вибрация</b></div><input id="vibration" type="checkbox" checked></div><div class="settings-actions"><button id="resumeBtn">Продолжить</button><button id="resetSettings" class="secondary">Сбросить</button></div></div></div><div id="start">
  <div class="panel">
   <div class="eyebrow">OPEN WORLD · INGUSHETIA</div>
   <h1>Новый<br>Редант</h1>
@@ -85,7 +97,7 @@ scene.background=new THREE.Color(0x9ab5cc);
 scene.fog=new THREE.Fog(0x9ab5cc,520,1850);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,2600);
 const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35));
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.2));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
 renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.shadowMap.enabled=false;
@@ -97,7 +109,8 @@ ground.rotation.x=-Math.PI/2;ground.position.y=-.12;scene.add(ground);
 const grid=new THREE.GridHelper(4200,84,0x718b65,0x718b65);grid.position.y=-.1;grid.material.transparent=true;grid.material.opacity=.13;scene.add(grid);
 
 function world(lat,lon){return {x:(lon-CENTER.lon)*SCALE,z:-(lat-CENTER.lat)*111320};}
-function showToast(t){toastEl.textContent=t;toastEl.style.opacity='1';clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>toastEl.style.opacity='0',2100);}
+const settings={quality:'medium',vibration:true,hints:true};
+function showToast(t){if(!settings.hints)return;toastEl.textContent=t;toastEl.style.opacity='1';clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>toastEl.style.opacity='0',2100);}
 
 const vehicleList=[],trafficList=[],pedestrians=[];
 const roadSegments=[];
@@ -357,7 +370,7 @@ function animate(now){
  playerState.vy-=19*dt;playerState.y+=playerState.vy*dt;
  if(playerState.y<=0){playerState.y=0;playerState.vy=0;playerState.grounded=true;}
  if(!playerState.inCar)player.position.set(playerState.x,playerState.y,playerState.z);
- updateLife(dt,now);cameraUpdate();renderer.render(scene,camera);
+ updateLife(dt,now);syncVehicleControls();cameraUpdate();renderer.render(scene,camera);
 }
 renderer.setAnimationLoop(animate);
 const joystick=document.querySelector('#joystick'),stick=document.querySelector('#stick');
@@ -368,9 +381,9 @@ joystick.addEventListener('pointermove',e=>{if(e.pointerId===joyPointer)setJoy(e
 function endJoy(e){if(e.pointerId!==joyPointer)return;joyPointer=null;playerState.moveX=playerState.moveY=0;stick.style.transform='translate(0,0)';}
 joystick.addEventListener('pointerup',endJoy);joystick.addEventListener('pointercancel',endJoy);
 let lookPointer=null,lastLookX=0,lastLookY=0;
-const look=document.querySelector('#lookZone');
+const look=document.querySelector('#lookZone');let cameraSensitivity=.006;
 look.addEventListener('pointerdown',e=>{lookPointer=e.pointerId;lastLookX=e.clientX;lastLookY=e.clientY;look.setPointerCapture(e.pointerId);});
-look.addEventListener('pointermove',e=>{if(e.pointerId!==lookPointer)return;playerState.yaw-=(e.clientX-lastLookX)*.006;playerState.pitch=Math.max(-.1,Math.min(.8,playerState.pitch+(e.clientY-lastLookY)*.003));lastLookX=e.clientX;lastLookY=e.clientY;});
+look.addEventListener('pointermove',e=>{if(e.pointerId!==lookPointer)return;playerState.yaw-=(e.clientX-lastLookX)*cameraSensitivity;playerState.pitch=Math.max(-.1,Math.min(.8,playerState.pitch+(e.clientY-lastLookY)*.003));lastLookX=e.clientX;lastLookY=e.clientY;});
 function endLook(e){if(e.pointerId===lookPointer)lookPointer=null;}
 look.addEventListener('pointerup',endLook);look.addEventListener('pointercancel',endLook);
 const runBtn=document.querySelector('#runBtn');
@@ -389,6 +402,9 @@ const gasBtn=document.createElement('button');gasBtn.className='action primary';
 const brakeBtn=document.createElement('button');brakeBtn.className='action';brakeBtn.id='brakeBtn';brakeBtn.textContent='ТОРМОЗ';
 document.querySelector('.right-controls').insertBefore(gasBtn,interactBtn);document.querySelector('.right-controls').insertBefore(brakeBtn,interactBtn);
 for(const [el,key] of [[gasBtn,'gas'],[brakeBtn,'brake']]){el.addEventListener('pointerdown',e=>{e.preventDefault();playerState[key]=true;});for(const ev of ['pointerup','pointercancel','pointerleave'])el.addEventListener(ev,()=>playerState[key]=false);}
+const gasBtn=document.querySelector('#gasBtn'),brakeBtn=document.querySelector('#brakeBtn');
+for(const [el,key] of [[gasBtn,'gas'],[brakeBtn,'brake']]){el.addEventListener('pointerdown',e=>{e.preventDefault();playerState[key]=true;if(navigator.vibrate&&settings.vibration)navigator.vibrate(12);});for(const ev of ['pointerup','pointercancel','pointerleave'])el.addEventListener(ev,()=>playerState[key]=false);}
+function syncVehicleControls(){gasBtn.style.display=playerState.inCar?'grid':'none';brakeBtn.style.display=playerState.inCar?'grid':'none';interactBtn.style.display=(playerState.inCar||vehicleList.some(v=>v.position.distanceTo(new THREE.Vector3(playerState.x,0,playerState.z))<12))?'grid':'none';runBtn.style.display=playerState.inCar?'none':'grid';document.querySelector('#jumpBtn').style.display=playerState.inCar?'none':'grid';}
 document.querySelector('#fullBtn').addEventListener('click',async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();if(screen.orientation?.lock)await screen.orientation.lock('landscape');}catch(e){showToast('Поворот экрана включи на телефоне');}});
 addEventListener('keydown',e=>{if(e.code==='ShiftLeft')playerState.running=true;if(e.code==='Space'&&playerState.grounded){playerState.vy=7.4;playerState.grounded=false;}});
 addEventListener('keyup',e=>{if(e.code==='ShiftLeft')playerState.running=false;});
@@ -405,7 +421,18 @@ document.querySelector('#startBtn').addEventListener('click',async()=>{
   catch(err){console.warn(err);addFallback();statusEl.textContent='Резервная 3D-сцена';counterEl.textContent='Нет связи с картой OSM';showToast('Не удалось загрузить OSM — включена тестовая сцена');}
  }
 });
-cameraUpdate();
+const settingsEl=document.querySelector('#settings');
+function applyQuality(){renderer.setPixelRatio(Math.min(devicePixelRatio||1,settings.quality==='high'?1.6:settings.quality==='low'?.85:1.2));}
+document.querySelector('#menuBtn').addEventListener('click',()=>{settingsEl.style.display='flex';playerState.moveX=playerState.moveY=0;});
+document.querySelector('#closeSettings').addEventListener('click',()=>settingsEl.style.display='none');
+document.querySelector('#resumeBtn').addEventListener('click',()=>settingsEl.style.display='none');
+document.querySelector('#quality').addEventListener('change',e=>{settings.quality=e.target.value;applyQuality();});
+document.querySelector('#sensitivity').addEventListener('input',e=>cameraSensitivity=Number(e.target.value)/1000);
+document.querySelector('#hints').addEventListener('change',e=>settings.hints=e.target.checked);
+document.querySelector('#vibration').addEventListener('change',e=>settings.vibration=e.target.checked);
+document.querySelector('#resetSettings').addEventListener('click',()=>{settings.quality='medium';settings.hints=true;settings.vibration=true;cameraSensitivity=.006;document.querySelector('#quality').value='medium';document.querySelector('#sensitivity').value='6';document.querySelector('#hints').checked=true;document.querySelector('#vibration').checked=true;applyQuality();});
+settingsEl.addEventListener('click',e=>{if(e.target===settingsEl)settingsEl.style.display='none';});
+syncVehicleControls();cameraUpdate();
 </script>
 </body>
 </html>
