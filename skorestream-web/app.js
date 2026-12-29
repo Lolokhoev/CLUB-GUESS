@@ -206,7 +206,10 @@ function transitionTo(next,label){scene='stinger';stinger={at:performance.now(),
 function showScene(next,label){if(next==='ad'&&!activeAd)activeAd=getActiveAd();if(next==='ad'&&!activeAd){alert('Сначала добавьте и выберите рекламный материал.');return}transitionTo(next,label);setTab(next==='ad'?'ads':next==='stats'||next==='standings'?'stats':next==='playerProfile'||next==='lineups'||next.includes('Lineup')||next==='officials'?'teams':next==='live'?'match':'graphics')}
 function setTab(tab){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));document.querySelectorAll('.tab-panel').forEach(p=>p.classList.toggle('active',p.id==='tab-'+tab))}
 function setEvent(title,subtitle,color){eventBanner={title,subtitle,at:performance.now(),color:color||getAccent()}}
-function updateScore(){ $('homeScore').textContent=String(scoreHome).padStart(2,'0');$('awayScore').textContent=String(scoreAway).padStart(2,'0')}
+function updateScore(){
+ $('homeScore').textContent=String(scoreHome).padStart(2,'0');$('awayScore').textContent=String(scoreAway).padStart(2,'0');
+ updatePenaltyUI();
+}
 function updateClock(){
  if(clockRunning)clockSeconds=clockFrame+Math.floor((performance.now()-clockAnchor)/1000);
  const clock=$('matchClock');if(clock)clock.textContent=clockText();
@@ -244,7 +247,21 @@ $('homePlus').onclick=()=>adjustScore('home',1);$('homeMinus').onclick=()=>adjus
 $('clockStart').onclick=()=>{if(clockRunning){clockFrame=clockSeconds;clockRunning=false;$('clockStart').textContent='ПРОДОЛЖИТЬ'}else{clockAnchor=performance.now();clockRunning=true;$('clockStart').textContent='ПАУЗА'}};
 $('clockReset').onclick=()=>{clockRunning=false;clockSeconds=0;clockFrame=0;$('clockStart').textContent='СТАРТ';updateClock();log('Таймер сброшен')};
 document.querySelectorAll('.period-button').forEach(b=>b.addEventListener('click',()=>{activePeriod=b.dataset.period;document.querySelectorAll('.period-button').forEach(x=>x.classList.toggle('active',x===b));log('Период: '+b.textContent)}));
-function recordMatchEvent(type,color){const side=value('eventTeam')||'home',team=value(side==='home'?'homeName':'awayName'),player=value('eventPlayer'),out=value('eventPlayerOut'),event={id:String(Date.now()+Math.random()),period:activePeriod,clock:clockText(),type,team,player,out};matchEvents.push(event);if(matchEvents.length>200)matchEvents.shift();savedState.matchEvents=matchEvents;persist();renderMatchEvents();const subtitle=[team,player,out?'← '+out:'',clockText()].filter(Boolean).join(' · ');setEvent(type,subtitle,color);if(type!=='ГОЛ')saveMoment(type+(player?' · '+player:''));log(type+' · '+team+(player?' · '+player:''))}
+function recordMatchEvent(type,color){
+ const side=value('eventTeam')||'home',team=value(side==='home'?'homeName':'awayName'),player=value('eventPlayer'),assist=value('eventAssist'),out=value('eventPlayerOut');
+ const event={id:String(Date.now()+Math.random()),period:activePeriod,clock:clockText(),minute:matchMinuteLabel(),type,side,team,player,assist: type==='ГОЛ'?assist:'',out};
+ matchEvents.push(event);if(matchEvents.length>200)matchEvents.shift();
+ savedState.matchEvents=matchEvents;
+ if(type==='ГОЛ'||type==='ПЕНАЛЬТИ · ГОЛ')addSeasonPlayerStat(side,player,'goals');
+ if(type==='ГОЛ'&&assist)addSeasonPlayerStat(side,assist,'assists');
+ if(type==='ЖЁЛТАЯ КАРТОЧКА')addSeasonPlayerStat(side,player,'yellow');
+ if(type==='КРАСНАЯ КАРТОЧКА')addSeasonPlayerStat(side,player,'red');
+ persist();renderMatchEvents();updatePlayerStatsUI();
+ const subtitle=[team,player,assist?'ПАС: '+assist:'',out?'← '+out:'',matchMinuteLabel()].filter(Boolean).join(' · ');
+ setEvent(type,subtitle,color);
+ if(type!=='ГОЛ')saveMoment(type+(player?' · '+player:''));
+ log(type+' · '+team+(player?' · '+player:'')+(assist?' · пас: '+assist:''));
+}
 $('goalEvent').onclick=()=>{const side=value('eventTeam')||'home';adjustScore(side,1);recordMatchEvent('ГОЛ',getAccent())};
 $('yellowEvent').onclick=()=>{const id=(value('eventTeam')||'home')==='home'?'homeYellow':'awayYellow';$(id).value=String((Number(value(id))||0)+1);savedState[id]=$(id).value;persist();recordMatchEvent('ЖЁЛТАЯ КАРТОЧКА','#ffcf61')};
 $('redEvent').onclick=()=>{const id=(value('eventTeam')||'home')==='home'?'homeRed':'awayRed';$(id).value=String((Number(value(id))||0)+1);savedState[id]=$(id).value;persist();recordMatchEvent('КРАСНАЯ КАРТОЧКА','#ff536c')};
@@ -270,7 +287,76 @@ $('cameraDevice').onchange=restartSelectedSource;$('audioDevice').onchange=resta
 function syncAwayPossession(){const n=Math.max(0,Math.min(100,Number($('homePossession').value)||0));$('awayPossession').textContent=String(100-n)}
 document.querySelectorAll('#tab-stats input[type=number]').forEach(input=>input.addEventListener('change',()=>{syncAwayPossession();savedState[input.id]=input.value;persist()}));
 $('showStats').onclick=()=>showScene('stats','MATCH STATISTICS');$('showStandings').onclick=()=>{savedState.standingsData=value('standingsData');persist();showScene('standings','LEAGUE STANDINGS')};$('standingsData').addEventListener('change',()=>{savedState.standingsData=value('standingsData');persist()});
-function renderMatchEvents(){const list=$('matchEventList');if(!list)return;list.replaceChildren();$('eventCount').textContent=String(matchEvents.length);if(!matchEvents.length){const empty=document.createElement('div');empty.className='empty-note';empty.textContent='События матча появятся после фиксации.';list.append(empty);return}matchEvents.slice().reverse().forEach(e=>{const row=document.createElement('div');row.className='log-row';const time=document.createElement('span');time.textContent=e.clock+' · '+(e.period==='ET'?'ДВ':e.period+'Т');const p=document.createElement('p');p.textContent=e.type+' · '+e.team+(e.player?' · '+e.player:'')+(e.out?' ← '+e.out:'');row.append(time,p);list.append(row)})}
+function currentSeasonName(){return value('seasonName')||value('leagueName')||'Текущий сезон'}
+function currentSeasonStats(){
+ if(!savedState.seasonStatsByName||typeof savedState.seasonStatsByName!=='object')savedState.seasonStatsByName={};
+ const season=currentSeasonName();
+ if(!savedState.seasonStatsByName[season])savedState.seasonStatsByName[season]={};
+ return savedState.seasonStatsByName[season];
+}
+function seasonPlayerKey(side,name){return (side||'home')+'|'+String(name||'').trim().toLocaleLowerCase('ru-RU')}
+function addSeasonPlayerStat(side,name,field){
+ const clean=String(name||'').trim();if(!clean)return;
+ const key=seasonPlayerKey(side,clean),stats=currentSeasonStats();
+ if(!stats[key])stats[key]={name:clean,team:value(side==='away'?'awayName':'homeName')|| (side==='away'?'Гости':'Хозяева'),goals:0,assists:0,yellow:0,red:0};
+ stats[key][field]=(Number(stats[key][field])||0)+1;
+}
+function renderSeasonStats(){
+ const stats=Object.values(currentSeasonStats());
+ const goals=stats.slice().sort((a,b)=>(b.goals||0)-(a.goals||0)||(b.assists||0)-(a.assists||0)).filter(p=>(p.goals||0)>0).slice(0,8);
+ const assists=stats.slice().sort((a,b)=>(b.assists||0)-(a.assists||0)||(b.goals||0)-(a.goals||0)).filter(p=>(p.assists||0)>0).slice(0,8);
+ const draw=(id,rows,field)=>{const box=$(id);if(!box)return;box.replaceChildren();if(!rows.length){const empty=document.createElement('div');empty.className='empty-note';empty.textContent='Показатели появятся после регистрации событий.';box.append(empty);return}rows.forEach((p,i)=>{const row=document.createElement('div');row.className='season-stat-row';const rank=document.createElement('b');rank.textContent=String(i+1).padStart(2,'0');const name=document.createElement('span');name.textContent=p.name;const team=document.createElement('small');team.textContent=p.team;const value=document.createElement('strong');value.textContent=String(p[field]||0);row.append(rank,name,team,value);box.append(row)})};
+ draw('seasonGoalsTable',goals,'goals');draw('seasonAssistsTable',assists,'assists');
+ const count=$('seasonPlayerCount');if(count)count.textContent=String(stats.length)+' PLAYERS';
+}
+function renderMatchPlayerStats(){
+ const box=$('matchPlayerStats');if(!box)return;
+ const players={};
+ const add=(side,name,team)=>{const clean=String(name||'').trim();if(!clean)return;const key=seasonPlayerKey(side,clean);if(!players[key])players[key]={name:clean,team:team||value(side==='away'?'awayName':'homeName'),goals:0,assists:0,yellow:0,red:0};};
+ parseSquad('homeSquad').forEach(p=>add('home',p.name,value('homeName')));
+ parseSquad('awaySquad').forEach(p=>add('away',p.name,value('awayName')));
+ matchEvents.forEach(e=>{
+   const side=e.side|| (e.team===(value('awayName'))?'away':'home');
+   if(e.player)add(side,e.player,e.team);
+   if(e.assist)add(side,e.assist,e.team);
+   const p=e.player?players[seasonPlayerKey(side,e.player)]:null;
+   if(p&&(e.type==='ГОЛ'||e.type==='ПЕНАЛЬТИ · ГОЛ'))p.goals++;
+   const a=e.assist?players[seasonPlayerKey(side,e.assist)]:null;
+   if(a)a.assists++;
+   if(p&&e.type==='ЖЁЛТАЯ КАРТОЧКА')p.yellow++;
+   if(p&&e.type==='КРАСНАЯ КАРТОЧКА')p.red++;
+ });
+ const rows=Object.values(players).filter(p=>p.goals||p.assists||p.yellow||p.red);
+ box.replaceChildren();
+ const count=$('matchPlayerCount');if(count)count.textContent=String(rows.length)+' PLAYERS';
+ if(!rows.length){const empty=document.createElement('div');empty.className='empty-note';empty.textContent='Игроки и показатели появятся после регистрации событий.';box.append(empty);return}
+ rows.sort((a,b)=>(b.goals+b.assists)-(a.goals+a.assists)||a.name.localeCompare(b.name,'ru'));
+ rows.slice(0,18).forEach(p=>{const row=document.createElement('div');row.className='match-player-row';const name=document.createElement('span');name.textContent=p.name;const team=document.createElement('small');team.textContent=p.team||'';const nums=document.createElement('b');nums.textContent='Г '+p.goals+' · П '+p.assists+' · Ж '+p.yellow+' · К '+p.red;row.append(name,team,nums);box.append(row)});
+}
+function updatePlayerStatsUI(){renderSeasonStats();renderMatchPlayerStats()}
+function exportSeasonStats(){
+ const rows=Object.values(currentSeasonStats()).sort((a,b)=>(b.goals||0)-(a.goals||0));
+ const quote=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
+ const csv=['Команда,Игрок,Голы,Голевые передачи,Жёлтые,Красные',...rows.map(p=>[p.team,p.name,p.goals,p.assists,p.yellow,p.red].map(quote).join(','))].join('\r\n');
+ const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='skorestream-season-stats.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),4000);
+}
+function drawSeasonStats(now){
+ const s=W/1280;drawBackdrop(now);drawHeader('СТАТИСТИКА СЕЗОНА',currentSeasonName().toUpperCase(),now);
+ const all=Object.values(currentSeasonStats()),goals=all.slice().sort((a,b)=>(b.goals||0)-(a.goals||0)).slice(0,8),assists=all.slice().sort((a,b)=>(b.assists||0)-(a.assists||0)).slice(0,8);
+ const x1=W*.08,x2=W*.53,y=H*.25,cw=W*.39,rh=43*s;
+ [[goals,x1,'БОМБАРДИРЫ','Г'],[assists,x2,'ГОЛЕВЫЕ ПЕРЕДАЧИ','П']].forEach(([rows,x,title,mark])=>{
+   rounded(x,y,cw,H*.61,10*s,'rgba(4,22,14,.86)');
+   ctx.strokeStyle='rgba(232,246,236,.17)';ctx.lineWidth=1*s;ctx.beginPath();ctx.roundRect(x,y,cw,H*.61,10*s);ctx.stroke();
+   ctx.fillStyle=getAccent();ctx.fillRect(x+1*s,y+1*s,cw-2*s,3*s);
+   drawText(title,x+18*s,y+27*s,12*s,'#FFFFFF',950);
+   drawText('ИГРОК',x+18*s,y+55*s,7.5*s,'#A9C6B4',900);
+   drawText(mark,x+cw-20*s,y+55*s,8*s,'#A9C6B4',900,'right');
+   rows.forEach((p,i)=>{const yy=y+(82+i*rh)*s;if(i%2===0)rounded(x+12*s,yy-14*s,cw-24*s,29*s,4*s,'rgba(255,255,255,.04)');drawText(String(i+1).padStart(2,'0'),x+23*s,yy,8*s,'#72D69E',950);drawTextFit(p.name,x+54*s,yy,cw-130*s,10*s,'#F1F7F3',850);drawTextFit(p.team||'',x+55*s,yy+11*s,cw-132*s,6.5*s,'#9EB4A6',750);drawText(String(p[mark==='Г'?'goals':'assists']||0),x+cw-22*s,yy,16*s,'#FFFFFF',950,'right')});
+   if(!rows.length)drawText('ПОКАЗАТЕЛИ ПОКА НЕ ЗАПИСАНЫ',x+cw/2,y+H*.3,9*s,'#9DB1A4',800,'center');
+ });
+ drawText('ГОЛЫ · ПЕРЕДАЧИ · ДИСЦИПЛИНА',W/2,H*.92,9*s,'#B6D1C0',850,'center');
+}
+function renderMatchEvents(){const list=$('matchEventList');if(!list)return;list.replaceChildren();$('eventCount').textContent=String(matchEvents.length);if(!matchEvents.length){const empty=document.createElement('div');empty.className='empty-note';empty.textContent='События матча появятся после фиксации.';list.append(empty);return}matchEvents.slice().reverse().forEach(e=>{const row=document.createElement('div');row.className='log-row';const time=document.createElement('span');time.textContent=(e.minute||e.clock)+' · '+(e.period==='ET'?'ДВ':e.period+'Т');const p=document.createElement('p');p.textContent=e.type+' · '+e.team+(e.player?' · '+e.player:'')+(e.assist?' · пас: '+e.assist:'')+(e.out?' ← '+e.out:'');row.append(time,p);list.append(row)})}
 function exportMatchReport(){const report={createdAt:new Date().toISOString(),competition:value('leagueName'),home:{name:value('homeName'),score:scoreHome,starters:value('homeSquad'),substitutes:value('homeSubs'),coach:value('homeCoach')},away:{name:value('awayName'),score:scoreAway,starters:value('awaySquad'),substitutes:value('awaySubs'),coach:value('awayCoach')},clock:clockText(),period:activePeriod,statistics:Object.fromEntries([...document.querySelectorAll('#tab-stats input[type=number]')].map(e=>[e.id,Number(e.value)||0])),officials:{main:value('refMain'),assistant1:value('refAssistant1'),assistant2:value('refAssistant2'),fourth:value('refFourth'),inspector:value('refInspector')},events:matchEvents};const blob=new Blob([JSON.stringify(report,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='skorestream-match-report.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),4000)}
 $('exportMatchReport').onclick=exportMatchReport;$('clearMatchEvents').onclick=()=>{if(confirm('Очистить протокол событий матча?')){matchEvents=[];savedState.matchEvents=[];persist();renderMatchEvents()}};
 $('showHomeLineup').onclick=()=>showScene('homeLineup','HOME LINEUP');$('showAwayLineup').onclick=()=>showScene('awayLineup','AWAY LINEUP');$('showOfficials').onclick=()=>showScene('officials','MATCH OFFICIALS');
