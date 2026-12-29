@@ -24,7 +24,7 @@ function matchMinuteLabel(){
  if(total>threshold)return threshold+'+'+(total-threshold)+"'";
  return total+"'"
 }
-function addedTimeLabel(){const n=Math.max(0,Math.min(30,Number(value('addedMinutes'))||0));return n?'+'+n+' ДОБ.':''}
+function addedTimeLabel(){const n=Math.max(0,Math.min(30,Number(value('addedMinutes'))||0));return n?'+'+n:''}
 function wallClock(){return new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}
 function log(message){const row=document.createElement('div'),time=document.createElement('span'),p=document.createElement('p');row.className='log-row';time.textContent=clockText();p.textContent=message;row.append(time,p);$('eventLog').prepend(row);while($('eventLog').children.length>30)$('eventLog').lastElementChild.remove()}
 function getAccent(){const theme=value('skin')||'ingush';return theme==='red'?'#ff6377':theme==='blue'?'#5598ff':theme==='cyan'?'#4ce0ca':'#19B56B'}
@@ -34,42 +34,54 @@ function drawText(t,x,y,size,color,weight=700,align='left'){ctx.font=weight+' '+
 function getImage(key){const src=savedState[key];if(!src)return null;if(!imageCache[key]||imageCache[key].src!==src){const image=new Image();image.src=src;imageCache[key]=image}return imageCache[key].complete&&imageCache[key].naturalWidth?imageCache[key]:null}
 function fitImage(image,x,y,w,h,contain=true){if(!image)return;const sw=image.naturalWidth,sh=image.naturalHeight;if(!sw||!sh)return;const scale=contain?Math.min(w/sw,h/sh):Math.max(w/sw,h/sh),dw=sw*scale,dh=sh*scale;ctx.drawImage(image,x+(w-dw)/2,y+(h-dh)/2,dw,dh)}
 function drawLogo(key,x,y,size,letter,color){const img=getImage(key),r=Math.max(5,size*.12);ctx.save();ctx.beginPath();ctx.roundRect(x,y,size,size,r);ctx.clip();ctx.fillStyle='#FFFFFF';ctx.fillRect(x,y,size,size);if(img)fitImage(img,x+size*.075,y+size*.055,size*.85,size*.89,true);else{ctx.fillStyle=color||getAccent();ctx.font='950 '+Math.round(size*.44)+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText((letter||'?').slice(0,1).toUpperCase(),x+size/2,y+size/2)}ctx.restore();ctx.strokeStyle='rgba(255,255,255,.82)';ctx.lineWidth=Math.max(1,size*.02);ctx.beginPath();ctx.roundRect(x,y,size,size,r);ctx.stroke()}
-function getTeamCode(side){const entered=value(side+'Code').replace(/[^\p{L}\p{N}]/gu,'').toLocaleUpperCase('ru-RU').slice(0,3);if(entered)return entered;return value(side+'Name').replace(/\s+/g,'').slice(0,3).toLocaleUpperCase('ru-RU')|| (side==='home'?'HOM':'AWY')}
+function toBroadcastLatin(input){
+ const map={А:'A',Б:'B',В:'V',Г:'G',Д:'D',Е:'E',Ё:'E',Ж:'ZH',З:'Z',И:'I',Й:'Y',К:'K',Л:'L',М:'M',Н:'N',О:'O',П:'P',Р:'R',С:'S',Т:'T',У:'U',Ф:'F',Х:'KH',Ц:'TS',Ч:'CH',Ш:'SH',Щ:'SHCH',Ъ:'',Ы:'Y',Ь:'',Э:'E',Ю:'YU',Я:'YA'};
+ return Array.from(String(input||'').toUpperCase()).map(ch=>map[ch]??ch).join('');
+}
+function getTeamCode(side){
+ const typed=String(value(side+'Code')||'').trim();
+ const source=typed||String(value(side+'Name')||'');
+ const code=toBroadcastLatin(source).replace(/[^A-Z0-9]/g,'').slice(0,3);
+ return code||(side==='home'?'HOM':'AWY');
+}
+function broadcastClockText(){
+ const base=activePeriod==='2'?45:activePeriod==='ET'?90:0;
+ const total=Math.max(0,base*60+clockSeconds);
+ return String(Math.floor(total/60)).padStart(2,'0')+':'+String(total%60).padStart(2,'0');
+}
 function drawCover(video){if(video.readyState<2)return;const sw=video.videoWidth,sh=video.videoHeight;if(!sw||!sh)return;const scale=Math.max(W/sw,H/sh),dw=sw*scale,dh=sh*scale;ctx.drawImage(video,(W-dw)/2,(H-dh)/2,dw,dh)}
 function setCanvasProfile(){W=Number(value('resolution').split('x')[0])||1280;H=Number(value('resolution').split('x')[1])||720;canvas.width=W;canvas.height=H;$('sourceResolution').textContent=W+'×'+H;$('fpsMetric').textContent=value('fps')||'30'}
 function drawScorebug(now){
  if(!graphicsEnabled||cleanOutput||!$('bugToggle').checked)return;
- const s=W/1280,accent=getAccent(),x=30*s,y=24*s,w=440*s,h=132*s;
- const homeCode=getTeamCode('home'),awayCode=getTeamCode('away'),showPenalty=value('penaltyMode')==='on';
+ const s=W/1280,x=30*s,y=24*s,w=500*s,barH=64*s;
+ const homeCode=getTeamCode('home'),awayCode=getTeamCode('away'),penalties=value('penaltyMode')==='on';
+ const timeW=188*s,timeH=48*s,timeX=x+(w-timeW)/2,timeY=y+barH-2*s;
  ctx.save();
- rounded(x,y,w,h,9*s,'rgba(5,25,16,.96)');
- ctx.strokeStyle='rgba(225,245,233,.3)';ctx.lineWidth=1*s;ctx.beginPath();ctx.roundRect(x,y,w,h,9*s);ctx.stroke();
- ctx.fillStyle='#21B978';rounded(x,y,4*s,h,2*s,'#21B978');
- const showOrg=savedState.orgBug&&$('orgBugToggle').checked&&!!getImage('orgLogo');
- if(showOrg)drawLogo('orgLogo',x+11*s,y+7*s,22*s,'S',accent);
- if($('leagueBugToggle').checked&&savedState.leagueBug){
-   const league=value('leagueName').toUpperCase().slice(0,38);
-   drawTextFit(league,x+(showOrg?42:16)*s,y+18*s,w-(showOrg?54:28)*s,8.5*s,'#D0E6D8',850);
+ // Main green strip: club code, score, colon, score, club code. No crests or extra labels.
+ rounded(x,y,w,barH,10*s,'#005A19');
+ ctx.strokeStyle='rgba(255,255,255,.16)';ctx.lineWidth=1*s;
+ ctx.beginPath();ctx.roundRect(x,y,w,barH,10*s);ctx.stroke();
+ drawText(homeCode,x+22*s,y+barH/2,24*s,'#FFFFFF',1000,'left');
+ drawScorePulse(String(scoreHome),x+w*.395,y+barH/2,28*s,'#FFFFFF',scorePulse.home);
+ drawText(':',x+w*.5,y+barH/2,25*s,'#FFFFFF',900,'center');
+ drawScorePulse(String(scoreAway),x+w*.605,y+barH/2,28*s,'#FFFFFF',scorePulse.away);
+ drawText(awayCode,x+w-22*s,y+barH/2,24*s,'#FFFFFF',1000,'right');
+ // Match clock is a white card under the score strip, as in the supplied reference.
+ rounded(timeX,timeY,timeW,timeH,10*s,'#FFFFFF');
+ ctx.strokeStyle='#005A19';ctx.lineWidth=1.5*s;
+ ctx.beginPath();ctx.roundRect(timeX,timeY,timeW,timeH,10*s);ctx.stroke();
+ drawText(broadcastClockText(),x+w/2,timeY+timeH/2,30*s,'#005A19',1000,'center');
+ // Added time appears in its own green tab below the clock.
+ const added=addedTimeLabel();
+ if(added){
+   const tagW=penalties?84*s:74*s,tagH=25*s,tagX=x+(w-tagW)/2,tagY=timeY+timeH-1*s;
+   rounded(tagX,tagY,tagW,tagH,6*s,'#005A19');
+   drawText(added,tagX+tagW/2,tagY+tagH/2,16*s,'#FFFFFF',950,'center');
  }
- const rows=[{code:homeCode,key:'homeLogo',score:scoreHome,side:'home',yy:y+31*s},{code:awayCode,key:'awayLogo',score:scoreAway,side:'away',yy:y+73*s}];
- rows.forEach((row,i)=>{
-   const bg=i===0?'rgba(255,255,255,.98)':'rgba(237,246,240,.98)';
-   rounded(x+10*s,row.yy,w-20*s,36*s,5*s,bg);
-   drawLogo(row.key,x+13*s,row.yy+3*s,30*s,row.code,accent);
-   drawText(row.code,x+54*s,row.yy+18*s,16*s,'#0E2419',1000);
-   ctx.fillStyle='rgba(14,43,27,.10)';ctx.fillRect(x+w-80*s,row.yy+5*s,1*s,26*s);
-   drawScorePulse(String(row.score).padStart(2,'0'),x+w-45*s,row.yy+18*s,20*s,'#0A2618',scorePulse[row.side]);
- });
- ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(x+12*s,y+114*s,w-24*s,1*s);
- const period=activePeriod==='ET'?'ДОП. ВРЕМЯ':activePeriod==='2'?'2 ТАЙМ':'1 ТАЙМ';
- drawText(period,x+15*s,y+124*s,7.5*s,'#D7E9DE',900);
- if(showPenalty){
-   drawText('ПЕНАЛЬТИ  '+penaltyHome+' : '+penaltyAway,x+w*.52,y+124*s,8*s,'#FFFFFF',950,'center');
-   drawText('РАУНД '+penaltyRound,x+w-15*s,y+124*s,7*s,'#C6E6D3',850,'right');
- }else{
-   const added=addedTimeLabel();
-   drawText(added,x+w*.52,y+124*s,7*s,'#9DE0B9',850,'center');
-   drawText(matchMinuteLabel(),x+w-15*s,y+124*s,12*s,'#FFFFFF',1000,'right');
+ if(penalties){
+   const tagW=90*s,tagH=22*s,tagX=x+w+8*s,tagY=y+barH-2*s;
+   rounded(tagX,tagY,tagW,tagH,6*s,'#FFFFFF');
+   drawText('PEN '+penaltyHome+':'+penaltyAway,tagX+tagW/2,tagY+tagH/2,9*s,'#005A19',950,'center');
  }
  ctx.restore();
 }
@@ -227,7 +239,7 @@ function updateScore(){
 }
 function updateClock(){
  if(clockRunning)clockSeconds=clockFrame+Math.floor((performance.now()-clockAnchor)/1000);
- const clock=$('matchClock');if(clock)clock.textContent=clockText();
+ const clock=$('matchClock');if(clock)clock.textContent=broadcastClockText();
  const minute=$('matchMinuteDisplay');if(minute)minute.textContent=matchMinuteLabel();
  const added=$('addedTimeDisplay');if(added)added.textContent=addedTimeLabel();
  if(recorder&&recorder.state==='recording'&&performance.now()-lastTimelineWrite>=500){
