@@ -9,6 +9,7 @@ on:
       - skorestream-clean-scorebug-v09
       - skorestream-graphics-lab-v10
       - skorestream-compact-panels-v11
+      - skorestream-single-preview-v11
     paths:
       - "skorestream-web/**"
       - ".github/workflows/skorestream-web-check.yml"
@@ -60,10 +61,11 @@ jobs:
           test -s skorestream-web/app.js
           test -s skorestream-web/sw.js
           grep -q "liveModeHeaderBtn" skorestream-web/index.html
-          grep -q "graphicsPreviewCanvas" skorestream-web/index.html
+          grep -q "previewCanvas" skorestream-web/index.html
           grep -q "homeFormationPreview" skorestream-web/index.html
-          grep -q "directorSelectScene" skorestream-web/index.html
+          grep -q "graphicsDirectorBtn" skorestream-web/index.html
           grep -q "inner-fold" skorestream-web/index.html
           grep -q "function setupCollapsiblePanels" skorestream-web/app.js
-          grep -q "skorestream-compact-studio-v17" skorestream-web/sw.js
+          grep -q "function renderDirectorPreview" skorestream-web/app.js
+          grep -q "skorestream-single-preview-v18" skorestream-web/sw.js
           grep -q "function drawFormationPitch" skorestream-web/app.js
