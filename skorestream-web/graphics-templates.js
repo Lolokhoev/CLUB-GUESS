@@ -14,6 +14,26 @@
       if (!response.ok) throw new Error('Graphics templates could not be loaded');
       const stream = response.body.pipeThrough(new DecompressionStream('gzip'));
       templates = await new Response(stream).json();
+      // Локализация встроенных SVG-шаблонов: вся экранная графика студии на русском.
+      const dictionary = {
+        'MATCHDAY':'ДЕНЬ МАТЧА','MATCH DAY':'ДЕНЬ МАТЧА','PRE-MATCH':'ПЕРЕД МАТЧЕМ',
+        'STARTING XI':'СТАРТОВЫЙ СОСТАВ','HOME XI':'СОСТАВ ХОЗЯЕВ','AWAY XI':'СОСТАВ ГОСТЕЙ',
+        'HALF-TIME':'ПЕРЕРЫВ','FULL-TIME':'ФИНАЛЬНЫЙ СВИСТОК','MATCH EVENT':'СОБЫТИЕ МАТЧА',
+        'GOAL':'ГОЛ','GOAL!':'ГОЛ!','SUBSTITUTION':'ЗАМЕНА','PLAYER OUT':'УХОДИТ','PLAYER IN':'ВЫХОДИТ',
+        'YELLOW CARD':'ЖЁЛТАЯ КАРТОЧКА','RED CARD':'КРАСНАЯ КАРТОЧКА','PLAYER OF THE MATCH':'ИГРОК МАТЧА',
+        'PLAYER SPOTLIGHT':'ИГРОК МАТЧА','GOALS':'ГОЛЫ','ASSISTS':'ПЕРЕДАЧИ','RATING':'ОЦЕНКА',
+        'MATCH STATISTICS':'СТАТИСТИКА МАТЧА','LEAGUE STANDINGS':'ТАБЛИЦА ЧЕМПИОНАТА',
+        'MATCH TIME':'ВРЕМЯ МАТЧА','ADDED TIME':'ДОБАВЛЕННОЕ ВРЕМЯ','MINUTE':'МИНУТА',
+        'ASSIST':'ПЕРЕДАЧА','MATCH DECIDER':'РЕШАЮЩИЙ МОМЕНТ','PENALTY SHOOTOUT':'СЕРИЯ ПЕНАЛЬТИ',
+        'OFFICIAL MATCH GRAPHICS':'ОФИЦИАЛЬНАЯ ГРАФИКА МАТЧА','SKORESTREAM':'SKORESTREAM'
+      };
+      for (const [file, source] of Object.entries(templates)) {
+        let localized = source;
+        for (const [from, to] of Object.entries(dictionary)) {
+          localized = localized.replaceAll('>' + from + '<', '>' + to + '<');
+        }
+        templates[file] = localized;
+      }
       return templates;
     })().catch(error => {
       loadPromise = null;
