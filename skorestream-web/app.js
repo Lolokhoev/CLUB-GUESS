@@ -312,6 +312,12 @@ function drawScenePreview(target,selected,now){
  finally{canvas=previous.canvas;ctx=previous.ctx;W=previous.W;H=previous.H;scene=previous.scene;stinger=previous.stinger}
 }
 function renderDirectorPreview(now){drawScenePreview($('previewCanvas'),previewScene,now)}
+ function renderGraphicsPreview(now){
+  const target=$('graphicsPreviewCanvas');if(!target)return;
+  drawScenePreview(target,graphicsPreviewScene,now);
+  const label=$('graphicsPreviewLabel');
+  if(label)label.textContent=(graphicSceneLabels[graphicsPreviewScene]||graphicsPreviewScene||'GRAPHIC').split(' · ')[0].toUpperCase();
+ }
 function render(now){ctx.fillStyle='#02060b';ctx.fillRect(0,0,W,H);
  if(scene==='stinger'&&stinger)drawBrandStinger(now);
  else if(scene==='live'){if(stream&&cameraVideo.readyState>=2)drawCover(cameraVideo);else{drawBackdrop(now);drawText('SKORESTREAM',W/2,H/2-20,48,'#d7e9f8',950,'center');drawText('PROGRAM OUTPUT / NO CAMERA SOURCE',W/2,H/2+32,12,getAccent(),850,'center')}drawLiveOverlay(now)}
@@ -331,7 +337,7 @@ function render(now){ctx.fillStyle='#02060b';ctx.fillRect(0,0,W,H);
  else if(scene==='ad')drawAdScene(now);
  if(scene==='replay'&&replayVideo.readyState>=2){ctx.drawImage(replayVideo,0,0,W,H);drawText('REPLAY',W*.08,H*.09,18,'#fff',950)}
  if(replayPipActive)drawReplayPip(now);
- renderDirectorPreview(now);updateAudioMeter();$('statsHomeLabel').textContent=value('homeName')||'ХОЗЯЕВА';$('statsAwayLabel').textContent=value('awayName')||'ГОСТИ';const ps=$('programSceneState');if(ps)ps.textContent=scene.toUpperCase();const vs=$('previewSceneState');if(vs)vs.textContent=previewScene.toUpperCase();const cs=$('directorCameraState');if(cs)cs.textContent=stream?'CONNECTED':'ОЖИДАНИЕ';const rs=$('directorRecordState');if(rs)rs.textContent=recorder&&recorder.state==='recording'?'REC':'ВЫКЛ.';
+ renderDirectorPreview(now);renderGraphicsPreview(now);updateAudioMeter();$('statsHomeLabel').textContent=value('homeName')||'ХОЗЯЕВА';$('statsAwayLabel').textContent=value('awayName')||'ГОСТИ';const ps=$('programSceneState');if(ps)ps.textContent=scene.toUpperCase();const vs=$('previewSceneState');if(vs)vs.textContent=previewScene.toUpperCase();const cs=$('directorCameraState');if(cs)cs.textContent=stream?'CONNECTED':'ОЖИДАНИЕ';const rs=$('directorRecordState');if(rs)rs.textContent=recorder&&recorder.state==='recording'?'REC':'ВЫКЛ.';
  requestAnimationFrame(render)}
 function transitionTo(next,label){scene='stinger';stinger={at:performance.now(),next,label:label||next.toUpperCase()};setStatus('ПЕРЕХОД',false);log('Переход: '+(label||next))}
 function showScene(next,label){if(next==='ad'&&!activeAd)activeAd=getActiveAd();if(next==='ad'&&!activeAd){alert('Сначала добавьте и выберите рекламный материал.');return}transitionTo(next,label);setTab(next==='ad'?'graphics':next==='stats'||next==='standings'||next==='seasonStats'?'stats':next==='playerProfile'||next==='lineups'||next.includes('Lineup')||next==='officials'?'teams':next==='live'?'match':'graphics')}
@@ -445,6 +451,7 @@ const graphicSceneLabels={pregame:'MATCHDAY · ПРЕДМАТЧЕВАЯ ЗАСТ
 function chooseGraphicPreset(next){
  graphicsPreviewScene=next;
  document.querySelectorAll('[data-graphic-scene]').forEach(button=>button.classList.toggle('active',button.dataset.graphicScene===next));
+ const label=$('graphicsPreviewLabel');if(label)label.textContent=(graphicSceneLabels[next]||next||'GRAPHIC').split(' · ')[0].toUpperCase();
 }
 document.querySelectorAll('[data-graphic-scene]').forEach(button=>button.addEventListener('click',()=>chooseGraphicPreset(button.dataset.graphicScene)));
 $('graphicsDirectorBtn').onclick=()=>{setPreview(graphicsPreviewScene);setTab('director')};
@@ -907,4 +914,40 @@ drawReplayPip=function(now){
  ctx.restore();
 };
 
+
+/* Refined broadcast package: compact two-row scorebug and clean lower third. */
+drawScorebug=function(now){
+ if(!graphicsEnabled||cleanOutput||!$('bugToggle')?.checked)return;
+ const s=W/1280,x=24*s,y=22*s,w=306*s,leftW=198*s,rowH=34*s,clockW=w-leftW,added=addedTimeLabel();
+ const period=activePeriod==='ET'?'ET':activePeriod==='2'?'2ND HALF':'1ST HALF';
+ ctx.save();ctx.shadowColor='rgba(0,0,0,.38)';ctx.shadowBlur=18*s;ctx.shadowOffsetY=5*s;
+ rounded(x,y,w,76*s,8*s,'#07150D');ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+ rounded(x,y,leftW,76*s,8*s,'#0B5F34');
+ ctx.fillStyle='rgba(255,255,255,.16)';ctx.fillRect(x+8*s,y+rowH,leftW-16*s,1*s);
+ drawText(getTeamCode('home'),x+16*s,y+rowH*.5,16*s,'#FFFFFF',950,'left');
+ drawText(String(scoreHome),x+leftW-16*s,y+rowH*.5,19*s,'#FFFFFF',1000,'right');
+ drawText(getTeamCode('away'),x+16*s,y+rowH*1.5,16*s,'#FFFFFF',950,'left');
+ drawText(String(scoreAway),x+leftW-16*s,y+rowH*1.5,19*s,'#FFFFFF',1000,'right');
+ rounded(x+leftW+3*s,y+3*s,clockW-6*s,70*s,6*s,'#F5FAF6');
+ drawText(broadcastClockText(),x+leftW+clockW/2,y+34*s,22*s,'#0B5F34',1000,'center');
+ drawText(period,x+leftW+clockW/2,y+52*s,7*s,'#426D51',900,'center');
+ if(added)drawText('+'+added,x+leftW+clockW/2,y+65*s,8*s,'#0B5F34',950,'center');
+ if(value('penaltyMode')==='on'){rounded(x+w+8*s,y+5*s,74*s,27*s,5*s,'#F5FAF6');drawText('PEN '+penaltyHome+':'+penaltyAway,x+w+45*s,y+18*s,8*s,'#0B5F34',950,'center')}
+ ctx.restore();
+};
+drawEventBanner=function(now){
+ if(!eventBanner)return;
+ const age=now-eventBanner.at,duration=4800;if(age>=duration){eventBanner=null;return}
+ const enter=Math.min(1,age/300),exit=Math.min(1,(duration-age)/650),alpha=Math.min(enter,exit),s=W/1280,e=matchEvents[matchEvents.length-1]||null,side=e?.side||'home';
+ const x=28*s,y=H-136*s+(1-enter)*18*s,w=720*s,h=104*s;
+ ctx.save();ctx.globalAlpha=alpha;ctx.shadowColor='rgba(0,0,0,.36)';ctx.shadowBlur=20*s;ctx.shadowOffsetY=5*s;
+ rounded(x,y,w,h,9*s,'rgba(5,17,10,.96)');ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+ rounded(x+18*s,y+18*s,78*s,68*s,7*s,'#F5FAF6');
+ drawText(getTeamCode(side),x+57*s,y+52*s,15*s,'#0B5F34',1000,'center');
+ drawText(String(e?.type||eventBanner.title||'MATCH EVENT').toUpperCase(),x+118*s,y+32*s,9*s,'#80DDA4',950);
+ drawTextFit(e?.player||eventBanner.title||'MATCH EVENT',x+118*s,y+66*s,w-220*s,23*s,'#FFFFFF',1000);
+ drawText(eventMinute(e),x+w-20*s,y+68*s,18*s,'#FFFFFF',950,'right');
+ if(e?.assist)drawTextFit('ASSIST · '+e.assist,x+118*s,y+88*s,w-230*s,8*s,'#A9C6B3',800);
+ ctx.restore();
+};
 setupCollapsiblePanels();safeLoad();setupCollapsiblePanels();safeLoad();restoreFields();setCanvasProfile();updateScore();updateClock();updateMomentList();updateReplayActionButtons();renderMatchEvents();updatePlayerStatsUI();syncAwayPossession();refreshMediaDevices();setStatus('СТУДИЯ ГОТОВА',false);render(performance.now());
