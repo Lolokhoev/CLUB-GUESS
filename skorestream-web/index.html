@@ -28,13 +28,14 @@
 </section>
 <aside class="control-column">
  <nav class="tabs" aria-label="Разделы студии">
-  <button class="tab active" data-tab="match">МАТЧ</button><button class="tab" data-tab="teams">КОМАНДЫ</button><button class="tab" data-tab="director">ЭФИР</button><button class="tab" data-tab="graphics">ГРАФИКА</button><button class="tab" data-tab="stats">СТАТИСТИКА</button><button class="tab" data-tab="replay">ПОВТОРЫ</button><button class="tab" data-tab="settings">НАСТРОЙКИ</button>
+  <button class="tab active" data-tab="match">МАТЧ</button><button class="tab" data-tab="teams">КОМАНДЫ</button><button class="tab" data-tab="director">LIVE</button><button class="tab" data-tab="graphics">ГРАФИКА</button><button class="tab" data-tab="stats">ДАННЫЕ</button>
  </nav>
  <div class="tab-content">
   <section class="tab-panel" id="tab-director">
    <div class="panel-card director-card"><div class="card-heading"><div><span class="eyebrow">LIVE PRODUCTION / 01</span><h2>РЕЖИССЁРСКИЙ ПУЛЬТ</h2></div><span class="on-air-badge">PREVIEW / PROGRAM</span></div>
     <div class="preview-monitor"><div class="monitor-head"><b>PREVIEW</b><span>НЕ В ЭФИРЕ</span></div><canvas id="previewCanvas" width="640" height="360"></canvas></div>
     <p class="helper">Следующую сцену выбери в «Графика». Здесь остаются предпросмотр, переход и вывод PROGRAM.</p>
+    <button class="section-link" type="button" data-open-tab="replay"><span>ПОВТОРЫ И ОБЗОРЫ</span><b>ОТКРЫТЬ →</b></button>
     <div class="two-fields"><label class="field-label">ПЕРЕХОД<select id="transitionStyle"><option value="stinger">SKORE STINGER</option><option value="cut">CUT · МГНОВЕННО</option></select></label></div>
     <div class="button-row director-actions"><button id="takeProgram" class="action-button primary">ВЫВЕСТИ В ЭФИР →</button></div>
     
@@ -87,6 +88,7 @@
   </section>
 
   <section class="tab-panel" id="tab-stats">
+    <button class="section-link" type="button" data-open-tab="settings"><span>НАСТРОЙКИ СТУДИИ</span><b>ОТКРЫТЬ →</b></button>
    <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">MATCH DATA</span><h2>СТАТИСТИКА МАТЧА</h2></div><span class="micro-tag">MANUAL INPUT</span></div><p class="helper">Вводи показатели по ходу матча. Они используются в статистической заставке и отчёте.</p>
     <div class="stats-editor-head"><span>ПОКАЗАТЕЛЬ</span><b id="statsHomeLabel">ХОЗЯЕВА</b><b id="statsAwayLabel">ГОСТИ</b></div>
     <div class="stats-editor-row"><span>Владение, %</span><input id="homePossession" type="number" min="0" max="100" value="50"><b id="awayPossession">50</b></div>
