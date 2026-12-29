@@ -180,6 +180,11 @@
    <div class="panel-card graphics-workbench">
     <div class="card-heading"><div><span class="eyebrow">SKORE GRAPHICS LAB</span><h2>ВЫБОР СЦЕНЫ</h2></div><span class="micro-tag">SCENE SELECT</span></div>
     <p class="helper">Выбери одну сцену. Затем открой «Эфир», проверь единственный предпросмотр и нажми TAKE TO PROGRAM.</p>
+     <div class="graphics-preview-wrap graphics-live-preview">
+      <div class="graphics-preview-heading"><span><i class="preview-dot"></i> GRAPHICS PREVIEW</span><b id="graphicsPreviewLabel">MATCHDAY</b></div>
+      <canvas id="graphicsPreviewCanvas" width="1280" height="720" aria-label="Предпросмотр выбранной графической сцены"></canvas>
+      <div class="graphics-preview-foot"><span>16:9 · 1280×720</span><span>PREVIEW ONLY</span></div>
+     </div>
     <div class="graphic-preset-grid">
      <button class="graphic-preset active" data-graphic-scene="pregame"><span class="graphic-preset-icon">VS</span><b>MATCHDAY</b><small>Матч и эмблемы</small></button>
      <button class="graphic-preset" data-graphic-scene="homeLineup"><span class="graphic-preset-icon">XI</span><b>HOME XI</b><small>Стартовый состав</small></button>
@@ -192,7 +197,7 @@
      <button class="graphic-preset" data-graphic-scene="stats"><span class="graphic-preset-icon">STAT</span><b>MATCH STATS</b><small>Показатели встречи</small></button>
      <button class="graphic-preset" data-graphic-scene="standings"><span class="graphic-preset-icon">TABLE</span><b>LEAGUE TABLE</b><small>Турнирная таблица</small></button>
     </div>
-    <button id="graphicsDirectorBtn" class="action-button primary full">ОТКРЫТЬ ПУЛЬТ РЕЖИССЁРА →</button>
+    <button id="graphicsDirectorBtn" class="action-button primary full">ПЕРЕЙТИ В LIVE И ВЫВЕСТИ СЦЕНУ →</button>
     <div class="graphics-kit-status" id="graphicsKitStatus"><span class="kit-status-dot"></span><b>ГРАФИЧЕСКИЙ КОМПЛЕКТ</b><span>Загрузка 17 векторных шаблонов…</span></div>
     <details class="graphic-group-fold"><summary>СОБЫТИЯ МАТЧА <span>5 шаблонов</span></summary>
      <div class="graphic-preset-grid event-graphic-grid">
