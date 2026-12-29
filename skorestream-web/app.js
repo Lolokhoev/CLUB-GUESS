@@ -239,6 +239,7 @@ function updateClock(){
 setInterval(updateClock,200);
 function adjustScore(side,delta){if(side==='home'){scoreHome=Math.max(0,Math.min(99,scoreHome+delta));scorePulse.home=performance.now()}else{scoreAway=Math.max(0,Math.min(99,scoreAway+delta));scorePulse.away=performance.now()}updateScore();const name=value(side==='home'?'homeName':'awayName');log((delta>0?'Гол: ':'Изменение счёта: ')+name);if(delta>0){setEvent('ГОЛ',name,getAccent());saveMoment('ГОЛ · '+name)}}
 function parseImageFile(file,maxW,maxH){return new Promise((resolve,reject)=>{if(!file||!file.type.startsWith('image/'))return reject(new Error('Выбери изображение'));if(file.size>12*1024*1024)return reject(new Error('Файл больше 12 МБ'));const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{try{const scale=Math.min(1,maxW/img.naturalWidth,maxH/img.naturalHeight),w=Math.max(1,Math.round(img.naturalWidth*scale)),h=Math.max(1,Math.round(img.naturalHeight*scale)),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);const data=c.toDataURL('image/webp',.84);URL.revokeObjectURL(url);resolve(data)}catch(e){URL.revokeObjectURL(url);reject(e)}};img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('Не удалось прочитать изображение'))};img.src=url})}
+function parsePngLogo(file,maxW,maxH){return new Promise((resolve,reject)=>{if(!file||file.type!=='image/png')return reject(new Error('Эмблему нужно загрузить в формате PNG.'));if(file.size>12*1024*1024)return reject(new Error('PNG-файл больше 12 МБ.'));const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{try{const scale=Math.min(1,maxW/img.naturalWidth,maxH/img.naturalHeight),w=Math.max(1,Math.round(img.naturalWidth*scale)),h=Math.max(1,Math.round(img.naturalHeight*scale)),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);const data=c.toDataURL('image/png');URL.revokeObjectURL(url);resolve(data)}catch(e){URL.revokeObjectURL(url);reject(e)}};img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('Не удалось прочитать PNG-файл'))};img.src=url})}
 function showLogoPreview(id,data,letter){const el=$(id);if(!el)return;el.replaceChildren();if(data){const img=document.createElement('img');img.src=data;img.alt='Эмблема';el.append(img)}else el.textContent=letter}
 function refreshBrandPreviews(){showLogoPreview('homeLogoPreview',savedState.homeLogo,value('homeName').slice(0,1)||'H');showLogoPreview('awayLogoPreview',savedState.awayLogo,value('awayName').slice(0,1)||'A');showLogoPreview('orgLogoPreview',savedState.orgLogo,'S');$('homeLogoStatus').textContent=savedState.homeLogo?'UPLOADED':'NO LOGO';$('awayLogoStatus').textContent=savedState.awayLogo?'UPLOADED':'NO LOGO';$('orgLogoStatus').textContent=savedState.orgLogo?'UPLOADED':'OPTIONAL'}
 function renderAdList(){const list=$('adList');list.replaceChildren();$('adCount').textContent=savedState.ads.length+' ADS';if(!savedState.ads.length){const empty=document.createElement('div');empty.className='empty-note';empty.textContent='Добавьте баннер или логотип партнёра.';list.append(empty);$('playAd').disabled=true;return}
@@ -552,7 +553,7 @@ $('playReplayFromMinute').onclick=()=>{
 function matchMinuteLabelFrom(period,minute){const base=period==='2'?45:period==='ET'?90:0;return (base+minute)+'’'}
 function downloadRecording(){const blob=getRecordingBlob();if(!blob||!blob.size){alert('Сначала начни запись.');return}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='skorestream-match.webm';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)}
 $('downloadBtn').onclick=$('downloadBtnAlt').onclick=downloadRecording;
-async function handleImageUpload(inputId,key,previewId,statusId){$(inputId).addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{const data=await parseImageFile(file,800,800);savedState[key]=data;imageCache[key]=null;persist();refreshBrandPreviews();log('Эмблема обновлена: '+key)}catch(err){alert(err.message)}})}
+async function handleImageUpload(inputId,key,previewId,statusId){$(inputId).addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{const data=await parsePngLogo(file,900,900);savedState[key]=data;imageCache[key]=null;persist();refreshBrandPreviews();log('PNG-эмблема обновлена: '+key)}catch(err){alert(err.message)}finally{e.target.value=''}})}
 handleImageUpload('homeLogoFile','homeLogo','homeLogoPreview','homeLogoStatus');handleImageUpload('awayLogoFile','awayLogo','awayLogoPreview','awayLogoStatus');handleImageUpload('orgLogoFile','orgLogo','orgLogoPreview','orgLogoStatus');
 $('adFile').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{adImageTemp=await parseImageFile(file,1400,900);$('adPreview').replaceChildren();const img=document.createElement('img');img.src=adImageTemp;$('adPreview').append(img)}catch(err){alert(err.message)}});
 const persistedFields=['leagueName','homeName','awayName','homeCode','awayCode','orgName','homeSquad','awaySquad','homeSubs','awaySubs','homeCoach','awayCoach','playerName','playerNumber','playerPosition','playerTeam','standingsData','seasonName','addedMinutes','penaltyMode','penaltyRound','homePossession','homeShots','awayShots','homeShotsTarget','awayShotsTarget','homeCorners','awayCorners','homeFouls','awayFouls','homeYellow','awayYellow','homeRed','awayRed','refMain','refAssistant1','refAssistant2','refFourth','refInspector'];
@@ -563,6 +564,29 @@ persistedFields.forEach(id=>$(id)?.addEventListener('change',()=>{savedState[id]
 ['bugStyle','skin'].forEach(id=>$(id).addEventListener('change',()=>{savedState[id]=value(id);persist()}));
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
 async function enterStudio(){ $('introScreen').classList.add('dismissed');try{if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen()}catch(e){log('Полноэкранный режим недоступен')}}
+async function enterBroadcastMode(){
+ if(broadcastMode){await exitBroadcastMode();return}
+ broadcastMode=true;document.body.classList.add('broadcast-live');
+ $('liveModeBtn').textContent='ЗАВЕРШИТЬ ЭФИР';
+ try{
+   if(!document.fullscreenElement&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();
+   if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape');
+ }catch(e){log('Автоповорот недоступен: поверни телефон горизонтально')}
+ scene='live';stinger=null;setTab('director');
+ if(!stream){try{await startCamera()}catch(e){log('Камера не запустилась: '+e.message)}}
+ setStatus('ЭФИРНЫЙ РЕЖИМ · PROGRAM',!!stream);
+ log('Открыт горизонтальный эфирный режим');
+}
+async function exitBroadcastMode(){
+ broadcastMode=false;document.body.classList.remove('broadcast-live');
+ try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock()}catch(e){}
+ try{if(document.fullscreenElement)await document.exitFullscreen()}catch(e){}
+ $('liveModeBtn').textContent='◉ НАЧАТЬ ЭФИР';
+ setTab('match');scene='live';stinger=null;setStatus(stream?'КАМЕРА АКТИВНА':'СТУДИЯ ГОТОВА',!!stream);
+ log('Возврат к подготовке матча');
+}
+$('liveModeBtn').onclick=enterBroadcastMode;
+document.addEventListener('fullscreenchange',()=>{if(broadcastMode&&!document.fullscreenElement){broadcastMode=false;document.body.classList.remove('broadcast-live');try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock()}catch(e){}$('liveModeBtn').textContent='◉ НАЧАТЬ ЭФИР';setTab('match')}});
 $('enterStudio').onclick=enterStudio;$('fullscreenBtn').onclick=async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen()}catch(e){log('Полноэкранный режим недоступен')}};
 $('introAgain').onclick=()=>$('introScreen').classList.remove('dismissed');$('showIntroBtn').onclick=$('showIntroBtnAlt').onclick=()=>transitionTo('lineups','СОСТАВЫ КОМАНД · '+value('leagueName'));
 $('clearLog').onclick=()=>$('eventLog').replaceChildren();
@@ -573,4 +597,4 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installProm
 $('installBtn').onclick=async()=>{if(installPrompt){installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('installBtn').hidden=true}else alert('Открой меню Chrome и выбери «Добавить на главный экран».')};
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&recorder&&recorder.state==='recording')log('Внимание: Android может приостановить запись в фоне')});
-safeLoad();restoreFields();setCanvasProfile();updateScore();updateClock();updateMomentList();renderMatchEvents();syncAwayPossession();refreshMediaDevices();setStatus('СТУДИЯ ГОТОВА',false);render(performance.now());
+safeLoad();restoreFields();setCanvasProfile();updateScore();updateClock();updateMomentList();updateReplayActionButtons();renderMatchEvents();updatePlayerStatsUI();syncAwayPossession();refreshMediaDevices();setStatus('СТУДИЯ ГОТОВА',false);render(performance.now());
