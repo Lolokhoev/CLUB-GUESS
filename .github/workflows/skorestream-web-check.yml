@@ -59,6 +59,8 @@ jobs:
           test -s skorestream-web/index.html
           test -s skorestream-web/styles.css
           test -s skorestream-web/app.js
+          test -s skorestream-web/graphics-templates.js
+          test -s skorestream-web/graphics/templates.json.gz
           test -s skorestream-web/sw.js
           grep -q "liveModeHeaderBtn" skorestream-web/index.html
           grep -q "previewCanvas" skorestream-web/index.html
@@ -67,5 +69,18 @@ jobs:
           grep -q "inner-fold" skorestream-web/index.html
           grep -q "function setupCollapsiblePanels" skorestream-web/app.js
           grep -q "function renderDirectorPreview" skorestream-web/app.js
-          grep -q "skorestream-single-preview-v18" skorestream-web/sw.js
+          grep -q "skorestream-graphics-kit-v19" skorestream-web/sw.js
           grep -q "function drawFormationPitch" skorestream-web/app.js
+
+      - name: Validate bundled graphics kit
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const zlib = require('node:zlib');
+          const pack = JSON.parse(zlib.gunzipSync(fs.readFileSync('skorestream-web/graphics/templates.json.gz')));
+          if (Object.keys(pack).length !== 17) throw new Error('Expected 17 SVG templates, got ' + Object.keys(pack).length);
+          for (const [name, svg] of Object.entries(pack)) {
+            if (!name.endsWith('.svg') || !svg.includes('<svg')) throw new Error('Invalid template: ' + name);
+          }
+          console.log('Validated ' + Object.keys(pack).length + ' SVG templates.');
+          NODE
