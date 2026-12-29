@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#07140D"><meta name="description" content="SKORESTREAM — профессиональная студия футбольных трансляций">
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="stylesheet" href="./styles.css">
-<title>SKORESTREAM 0.11.1 — Single Preview</title></head><body>
+<title>SKORESTREAM 0.12.0 — Graphics Kit</title></head><body>
 <div class="rotate-guard"><div class="rotate-icon">↻</div><b>ПОВЕРНИТЕ ТЕЛЕФОН</b><span>Студия рассчитана на горизонтальный экран 16:9</span></div>
 <div class="intro-screen" id="introScreen">
  <div class="intro-grid"></div><div class="intro-orbit one"></div><div class="intro-orbit two"></div><div class="intro-sweep"></div>
@@ -14,7 +14,7 @@
 <header class="topbar">
  <div class="brand-lockup"><div class="brand-symbol">S<span>.</span></div><div><div class="brand-name">SKORE<span>STREAM</span></div><div class="brand-caption">LEAGUE BROADCAST SUITE</div></div></div>
  <div class="top-status"><i id="statusLed"></i><span id="statusText">СТУДИЯ ГОТОВА</span><em></em><small>PROGRAM</small><b id="programName">LIVE</b></div>
- <div class="top-actions"><button class="icon-button live-quick-toggle" id="liveModeHeaderBtn" title="Открыть эфирный режим">◉</button><span class="version-tag">V0.11.1</span><button class="icon-button" id="introAgain" title="Открыть заставку">✦</button><button class="icon-button" id="fullscreenBtn" title="Полный экран">⛶</button><button class="icon-button" id="installBtn" hidden title="Установить">↓</button></div>
+ <div class="top-actions"><button class="icon-button live-quick-toggle" id="liveModeHeaderBtn" title="Открыть эфирный режим">◉</button><span class="version-tag">V0.12.0</span><button class="icon-button" id="introAgain" title="Открыть заставку">✦</button><button class="icon-button" id="fullscreenBtn" title="Полный экран">⛶</button><button class="icon-button" id="installBtn" hidden title="Установить">↓</button></div>
 </header>
 <main class="studio-layout">
 <section class="stage-column">
@@ -191,7 +191,16 @@
      <button class="graphic-preset" data-graphic-scene="standings"><span class="graphic-preset-icon">TABLE</span><b>LEAGUE TABLE</b><small>Турнирная таблица</small></button>
     </div>
     <button id="graphicsDirectorBtn" class="action-button primary full">ОТКРЫТЬ ПУЛЬТ РЕЖИССЁРА →</button>
-    <div class="canva-template-note"><span class="eyebrow">CANVA DESIGN TEMPLATES</span><b>ГОТОВЫЕ МАКЕТЫ ПОДКЛЮЧИМ ПОСЛЕ ЗАГРУЗКИ ТВОИХ PNG</b><p>Пока не используем новые автоматические обложки. Сцены будут собираться на основе твоих утверждённых дизайнов.</p></div>
+    <div class="graphics-kit-status" id="graphicsKitStatus"><span class="kit-status-dot"></span><b>ГРАФИЧЕСКИЙ КОМПЛЕКТ</b><span>Загрузка 17 векторных шаблонов…</span></div>
+    <details class="graphic-group-fold"><summary>СОБЫТИЯ МАТЧА <span>5 шаблонов</span></summary>
+     <div class="graphic-preset-grid event-graphic-grid">
+      <button class="graphic-preset" data-graphic-scene="goalGraphic"><span class="graphic-preset-icon">GOAL</span><b>GOAL</b><small>Автор и ассист</small></button>
+      <button class="graphic-preset" data-graphic-scene="substitutionGraphic"><span class="graphic-preset-icon">SUB</span><b>SUBSTITUTION</b><small>Замена игроков</small></button>
+      <button class="graphic-preset" data-graphic-scene="yellowCardGraphic"><span class="graphic-preset-icon">YC</span><b>YELLOW CARD</b><small>Жёлтая карточка</small></button>
+      <button class="graphic-preset" data-graphic-scene="redCardGraphic"><span class="graphic-preset-icon">RC</span><b>RED CARD</b><small>Красная карточка</small></button>
+      <button class="graphic-preset" data-graphic-scene="shootoutGraphic"><span class="graphic-preset-icon">PEN</span><b>PENALTY SHOOTOUT</b><small>Серия пенальти</small></button>
+     </div></details>
+    <div class="social-export-row"><button id="exportInstagramPost" class="action-button">СОХРАНИТЬ POST 4:5</button><button id="exportInstagramStory" class="action-button">СОХРАНИТЬ STORY 9:16</button></div>
    </div>
    <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">ON-AIR GRAPHICS</span><h2>ЭФИРНОЕ ОФОРМЛЕНИЕ</h2></div><span class="micro-tag">16:9</span></div>
     <p class="helper">Минимальное табло в верхнем левом углу: три английские буквы, счёт, игровое время и добавленные минуты. Без эмблем во время игры.</p>
@@ -268,4 +277,4 @@
 </main>
 <footer class="bottom-bar"><span>SKORESTREAM <b>LEAGUE BROADCAST SUITE</b></span><span id="footerState">NO CAMERA SOURCE</span><span>PROGRAM OUTPUT <i>◆</i></span></footer>
 </div>
-<script src="./app.js" defer></script></body></html>
+<script src="./graphics-templates.js" defer></script><script src="./app.js" defer></script></body></html>

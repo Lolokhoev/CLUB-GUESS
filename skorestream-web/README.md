@@ -1,4 +1,4 @@
-# SKORESTREAM 0.11.1 — Compact Studio / Single Preview
+# SKORESTREAM 0.12.0 — Integrated Graphics Kit
 
 SKORESTREAM is a football match preparation and broadcast control room for Android Chrome and an installable PWA. Match preparation stays portrait; entering the live desk requests full-screen landscape 16:9.
 
@@ -81,3 +81,18 @@ Match setup, emblems, formation positions, match events and season statistics ar
 - The web app selects one camera input at a time; it does not mix several physical cameras simultaneously.
 - The camera and microphone require HTTPS permissions. Android Chrome is the primary target.
 - Match, season and tactical formation data remain local to the current browser/device.
+
+
+## Version 0.12 — Integrated graphics kit
+
+- Bundle 17 vector SVG master templates in `graphics/templates.json.gz`.
+- Load and render SVG masters in the single Preview/Program canvas.
+- Matchday, lineups, halftime, fulltime, match statistics and standings receive dynamic match data.
+- The lineup template is used for 4-3-3; the existing tactical canvas remains available for other formations.
+- The live scorebug uses two stacked club rows, three-letter Latin codes, score and match minute (including `45+2′` / `90+5′`), without crests.
+- Match event graphics cover goals, substitutions, yellow/red cards and penalty shootout.
+- Lower third and replay PIP use the matching vector frame templates.
+- Export Matchday graphics to Instagram 4:5 and Story 9:16 PNG.
+- All templates are bundled locally for PWA/offline use.
+
+The web/PWA version still does not publish RTMP to VK Video. Native Android direct RTMP is separate and must be tested against a real VK broadcast before being described as operational.

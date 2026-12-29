@@ -1,5 +1,5 @@
-const CACHE='skorestream-single-preview-v18';
-const FILES=['./','./index.html','./styles.css','./app.js','./manifest.webmanifest','./icon.svg','./prepare.html'];
+const CACHE='skorestream-graphics-kit-v19';
+const FILES=['./','./index.html','./styles.css','./app.js','./graphics-templates.js','./graphics/templates.json.gz','./manifest.webmanifest','./icon.svg','./prepare.html'];
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)).then(()=>self.skipWaiting()));
 });
