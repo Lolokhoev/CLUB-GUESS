@@ -832,7 +832,8 @@ drawReplayPip=function(now){
  ctx.save();ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=18*s;rounded(x,y,w,h,12*s,'#fff');ctx.shadowBlur=0;ctx.save();ctx.beginPath();ctx.roundRect(vx,vy,vw,vh,6*s);ctx.clip();
  const sw=replayVideo.videoWidth||16,sh=replayVideo.videoHeight||9,scale=Math.max(vw/sw,vh/sh),dw=sw*scale,dh=sh*scale;ctx.drawImage(replayVideo,vx+(vw-dw)/2,vy+(vh-dh)/2,dw,dh);ctx.restore();
  const sec=Math.max(0,replayVideo.currentTime||0),time=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(Math.floor(sec%60)).padStart(2,'0');
- if(!drawTemplateOverlay('15_replay_pip_frame.svg',{0:'REPLAY',1:time},x,y,w,h)){graphicsLegacy.replay(now)}
+ if(!drawTemplateOverlay('15_replay_pip_frame.svg',{0:'REPLAY',1:''},x,y,w,h)){graphicsLegacy.replay(now)}
+ else drawText(time,x+w*.86,y+h*.89,9*s,'#FFFFFF',900,'right');
  ctx.restore();
 };
 drawMatchday=function(now){
@@ -871,7 +872,6 @@ drawStandings=function(now){
 };
 drawPlayerProfile=function(now){if(graphicsPlayer())return;graphicsLegacy.player(now)};
 function drawPenaltyShootout(now){if(graphicsShootout()){drawTemplateCrest('homeLogo',292,460,120,115);drawTemplateCrest('awayLogo',1510,460,120,115);return}drawBackdrop(now);drawHeader('PENALTY SHOOTOUT','MATCH DECIDER',now)}
-function drawGraphicsEvent(kind,now){let ok=kind==='goalGraphic'?graphicsGoal():kind==='substitutionGraphic'?graphicsSub():kind==='yellowCardGraphic'?graphicsCard('ЖЁЛТАЯ КАРТОЧКА'):kind==='redCardGraphic'?graphicsCard('КРАСНАЯ КАРТОЧКА'):false;if(!ok){drawBackdrop(now);drawHeader('MATCH EVENT','NO EVENT RECORDED',now)}}
 window.SKORE_GFX?.load().then(pack=>{graphicsKitReady=!!pack;const status=$('graphicsKitStatus');if(status)status.innerHTML=pack?'<span class="kit-status-dot ready"></span><b>17 ШАБЛОНОВ ПОДКЛЮЧЕНО</b><span>SVG · MATCHDAY · XI · EVENTS · LIVE · SOCIAL</span>':'<span class="kit-status-dot"></span><b>ШАБЛОНЫ НЕ ЗАГРУЖЕНЫ</b><span>Проверьте подключение и перезагрузите страницу.</span>'});
 
 
