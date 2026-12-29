@@ -58,6 +58,12 @@ jobs:
           mkdir -p dist/skorestream
           cp -R skorestream-web/. dist/skorestream/
 
+      - name: Publish GTA Ingushetia prototype
+        run: |
+          mkdir -p dist/gta-ingushetia
+          cp -R gta-ingushetia/. dist/gta-ingushetia/
+          test -s dist/gta-ingushetia/index.html
+
       - name: Check seller finder syntax
         run: |
           node --check finder/app.js
