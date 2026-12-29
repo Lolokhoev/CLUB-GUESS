@@ -550,7 +550,6 @@ $('graphicsDirectorBtn').onclick=()=>{setPreview(graphicsPreviewScene);setTab('d
 $('exportGraphicBtn').onclick=exportGraphicPoster;
 $('graphicExportScene').addEventListener('change',()=>chooseGraphicPreset(value('graphicExportScene')));
 chooseGraphicPreset('pregame');
-$('sceneLive').onclick=()=>{stopAd(false);transitionTo('live','BACK TO LIVE')};$('sceneClean').onclick=()=>{cleanOutput=!cleanOutput;log(cleanOutput?'Чистый кадр':'Графика возвращена')};
 $('showAllLineups').onclick=()=>showScene('lineups','СОСТАВЫ КОМАНД');
 $('showPlayerProfile').onclick=()=>showScene('playerProfile','PLAYER PROFILE');
 $('showSeasonStats').onclick=()=>showScene('seasonStats','SEASON PLAYER STATISTICS');
