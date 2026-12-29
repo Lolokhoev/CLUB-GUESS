@@ -108,10 +108,12 @@ const glassMat=new THREE.MeshStandardMaterial({color:0x8ba9b7,metalness:.15,roug
 const lampMat=new THREE.MeshStandardMaterial({color:0xffe6a3,emissive:0x8b6428,emissiveIntensity:1.2});
 function makeCar(kind='sedan',color=0x9ca6ad){
  const car=new THREE.Group(),paint=new THREE.MeshStandardMaterial({color,metalness:.48,roughness:.34});
- const van=kind==='van',suv=kind==='suv',length=van?5.4:suv?4.25:4.15,width=van?2.05:suv?1.95:1.82;
+ const van=kind==='gazelle',suv=kind==='niva'||kind==='patriot',length=van?5.4:suv?4.25:kind==='vesta'?4.45:4.15,width=van?2.05:suv?1.95:1.82;
  const body=new THREE.Mesh(new THREE.BoxGeometry(width,.72,length),paint);body.position.y=.78;car.add(body);
  const cabin=new THREE.Mesh(new THREE.BoxGeometry(width*.86,van?1.15:.92,length*(van?.48:.53)),glassMat);
- cabin.position.set(0,1.52,van?-.12:-.05);car.add(cabin);
+ cabin.position.set(0,1.52,van?-.12:(kind==='niva'||kind==='patriot'?-0.02:-.05));car.add(cabin);
+ const grille=new THREE.Mesh(new THREE.BoxGeometry(width*.34,.18,.07),new THREE.MeshStandardMaterial({color:0x171b1e,metalness:.2,roughness:.65}));grille.position.set(0,.82,length*.505);car.add(grille);
+ if(suv){const railMat=new THREE.MeshStandardMaterial({color:0x30373b,metalness:.7});for(const x of [-width*.34,width*.34]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.06,.07,length*.55),railMat);rail.position.set(x,2.18,-.05);car.add(rail);}}
  const roof=new THREE.Mesh(new THREE.BoxGeometry(width*.88,.12,length*(van?.48:.54)),paint);roof.position.set(0,2.08,van?-.12:-.05);car.add(roof);
  const bumperMat=new THREE.MeshStandardMaterial({color:0x252a2d,roughness:.8});
  for(const z of [-length*.48,length*.48]){const bumper=new THREE.Mesh(new THREE.BoxGeometry(width*1.02,.2,.16),bumperMat);bumper.position.set(0,.52,z);car.add(bumper);}
@@ -147,7 +149,7 @@ function makePedestrian(){
 function populateLife(){
  if(vehicleList.length)return;
  const colors=[0xe4e6e5,0x23282d,0x8b969d,0x6b3030,0x1e4a77,0xb6b0a1,0xeeeeec];
- const kinds=['sedan','sedan','sedan','suv','van'];
+ const kinds=['granta','priora','vesta','niva','gazelle','patriot'];
  for(let i=0;i<16;i++){
   const car=makeCar(kinds[i%kinds.length],colors[i%colors.length]);
   const a=i/16*Math.PI*2,rad=34+(i%4)*13;
@@ -156,7 +158,7 @@ function populateLife(){
   vehicleList.push(car);
  }
  for(let i=0;i<7;i++){
-  const car=makeCar(i%3===0?'suv':'sedan',colors[(i+2)%colors.length]);
+  const car=makeCar(i%4===0?'niva':i%3===0?'priora':'granta',colors[(i+2)%colors.length]);
   const seg=roadSegments[i%Math.max(1,roadSegments.length)];
   if(seg){car.position.set(seg.x,0,seg.z);car.rotation.y=seg.angle;}
   else car.position.set(-65+i*20,0,-95);
@@ -247,7 +249,7 @@ function makePlayer(){
  g.position.set(0,0,0);scene.add(g);return g;
 }
 const player=makePlayer();
-const playerState={x:0,z:0,y:0,vy:0,yaw:0,pitch:.26,moveX:0,moveY:0,running:false,grounded:true};
+const playerState={x:0,z:0,y:0,vy:0,yaw:0,pitch:.26,moveX:0,moveY:0,running:false,grounded:true,inCar:false,vehicle:null,carSpeed:0,gas:false,brake:false};
 let mapReady=false,buildCount=0,roadCount=0;
 function makeBuildingGeometry(points,height){
  const shape=new THREE.Shape();shape.moveTo(points[0].x,-points[0].z);
@@ -335,7 +337,7 @@ function animate(now){
  const dt=Math.min(.04,(now-last)/1000||.016);last=now;
  const forward=-playerState.moveY,strafe=playerState.moveX;
  const mag=Math.hypot(forward,strafe);
- if(mag>.08){
+ if(mag>.08&&!playerState.inCar){
   const f=forward/mag,s=strafe/mag;
   const speed=playerState.running?9:4.8;
   const dx=(Math.sin(playerState.yaw)*f+Math.cos(playerState.yaw)*s)*speed*dt;
