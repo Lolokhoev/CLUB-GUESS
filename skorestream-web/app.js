@@ -429,7 +429,7 @@ function parseImageFile(file,maxW,maxH){return new Promise((resolve,reject)=>{if
 function parsePngLogo(file,maxW,maxH){return new Promise((resolve,reject)=>{if(!file||file.type!=='image/png')return reject(new Error('Эмблему нужно загрузить в формате PNG.'));if(file.size>12*1024*1024)return reject(new Error('PNG-файл больше 12 МБ.'));const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{try{const scale=Math.min(1,maxW/img.naturalWidth,maxH/img.naturalHeight),w=Math.max(1,Math.round(img.naturalWidth*scale)),h=Math.max(1,Math.round(img.naturalHeight*scale)),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);const data=c.toDataURL('image/png');URL.revokeObjectURL(url);resolve(data)}catch(e){URL.revokeObjectURL(url);reject(e)}};img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('Не удалось прочитать PNG-файл'))};img.src=url})}
 function showLogoPreview(id,data,letter){const el=$(id);if(!el)return;el.replaceChildren();if(data){const img=document.createElement('img');img.src=data;img.alt='Эмблема';el.append(img)}else el.textContent=letter}
 function refreshBrandPreviews(){showLogoPreview('homeLogoPreview',savedState.homeLogo,value('homeName').slice(0,1)||'H');showLogoPreview('awayLogoPreview',savedState.awayLogo,value('awayName').slice(0,1)||'A');$('homeLogoStatus').textContent=savedState.homeLogo?'PNG ГОТОВ':'PNG НЕ ДОБАВЛЕН';$('awayLogoStatus').textContent=savedState.awayLogo?'PNG ГОТОВ':'PNG НЕ ДОБАВЛЕН'}
-function renderAdList(){const list=$('adList');list.replaceChildren();$('adCount').textContent=savedState.ads.length+' ADS';if(!savedState.ads.length){const empty=document.createElement('div');empty.className='empty-note';empty.textContent='Добавьте баннер или логотип партнёра.';list.append(empty);$('playAd').disabled=true;return}
+function renderAdList(){const list=$('adList');list.replaceChildren();$('adCount').textContent=savedState.ads.length+' РЕКЛАМЫ';if(!savedState.ads.length){const empty=document.createElement('div');empty.className='empty-note';empty.textContent='Добавьте баннер или логотип партнёра.';list.append(empty);$('playAd').disabled=true;return}
  savedState.ads.forEach(ad=>{const row=document.createElement('div');row.className='ad-item';if(ad.image){const img=document.createElement('img');img.src=ad.image;row.append(img)}const name=document.createElement('span');name.textContent=ad.name;const select=document.createElement('button');select.textContent=activeAdId===ad.id?'✓':'ВЫБРАТЬ';select.onclick=()=>{activeAdId=ad.id;renderAdList();log('Выбран партнёр: '+ad.name)};const del=document.createElement('button');del.textContent='×';del.title='Удалить';del.onclick=()=>{savedState.ads=savedState.ads.filter(x=>x.id!==ad.id);if(activeAdId===ad.id)activeAdId=savedState.ads[0]?.id||null;persist();renderAdList()};row.append(name,select,del);list.append(row)});$('playAd').disabled=!activeAdId}
 function getActiveAd(){return savedState.ads.find(a=>a.id===activeAdId)||null}
 let activeAd=null;
@@ -444,7 +444,7 @@ function applyMicGain(){if(micGain)micGain.gain.value=micMuted?0:Number($('micVo
 function updateAudioMeter(){if(!audioAnalyser)return;const data=new Uint8Array(audioAnalyser.fftSize);audioAnalyser.getByteTimeDomainData(data);let sum=0;for(const n of data){const v=(n-128)/128;sum+=v*v}const rms=Math.sqrt(sum/data.length),level=Math.min(100,Math.max(0,rms*230)),meter=$('audioLevel'),label=$('audioLevelLabel');if(meter)meter.style.width=level+'%';if(label)label.textContent=level>1?(20*Math.log10(rms)).toFixed(0)+' dB':'— dB'}
 async function startCamera(){setCanvasProfile();const [width,height]=value('resolution').split('x').map(Number),device=value('cameraDevice'),audioDeviceId=value('audioDevice');const video={width:{ideal:width},height:{ideal:height},frameRate:{ideal:Number(value('fps'))}};if(device)video.deviceId={exact:device};else video.facingMode={ideal:facing};const audio={echoCancellation:true,noiseSuppression:true};if(audioDeviceId)audio.deviceId={exact:audioDeviceId};stream=await navigator.mediaDevices.getUserMedia({video,audio});cameraVideo.srcObject=stream;await cameraVideo.play();await setupAudioPipeline(stream);await refreshMediaDevices();$('frameEmpty').style.display='none';$('cameraBtn').textContent='ВЫКЛЮЧИТЬ КАМЕРУ';$('flipBtn').disabled=false;$('recordBtn').disabled=false;$('cameraInfo').textContent='Источник: '+cameraVideo.videoWidth+'×'+cameraVideo.videoHeight;setStatus('КАМЕРА АКТИВНА',true);log('Камера подключена · '+cameraVideo.videoWidth+'×'+cameraVideo.videoHeight)}
 function stopCamera(){if(recorder&&recorder.state==='recording'){alert('Сначала останови запись.');return}if(stream)stream.getTracks().forEach(t=>t.stop());closeAudioPipeline();stream=null;cameraVideo.srcObject=null;$('frameEmpty').style.display='flex';$('cameraBtn').textContent='◉ КАМЕРА';$('flipBtn').disabled=true;$('recordBtn').disabled=true;$('cameraInfo').textContent='Источник: не подключён';setStatus('СТУДИЯ ГОТОВА',false)}
-$('cameraBtn').onclick=async()=>{try{if(stream)stopCamera();else await startCamera()}catch(e){alert('Камера недоступна: '+e.message+' Проверь HTTPS и разрешение браузера.')}};
+$('cameraBtn').onclick=async()=>{try{if(stream)stopCamera();else await startCamera()}catch(e){alert('Камера недоступна: '+e.message+' Проверь защищённое соединение и разрешение браузера.')}};
 $('flipBtn').onclick=async()=>{if(!stream)return;if(recorder&&recorder.state==='recording'){alert('Останови запись перед переключением камеры.');return}facing=facing==='environment'?'user':'environment';$('cameraDevice').value='';stream.getTracks().forEach(t=>t.stop());closeAudioPipeline();stream=null;cameraVideo.srcObject=null;try{await startCamera()}catch(e){alert('Не удалось переключить камеру: '+e.message)}};
 $('homePlus').onclick=()=>adjustScore('home',1);$('homeMinus').onclick=()=>adjustScore('home',-1);$('awayPlus').onclick=()=>adjustScore('away',1);$('awayMinus').onclick=()=>adjustScore('away',-1);
 $('clockStart').onclick=()=>{if(clockRunning){clockFrame=clockSeconds;clockRunning=false;$('clockStart').textContent='ПРОДОЛЖИТЬ'}else{clockAnchor=performance.now();clockRunning=true;$('clockStart').textContent='ПАУЗА'}};
@@ -543,7 +543,7 @@ function renderSeasonStats(){
  const assists=stats.slice().sort((a,b)=>(b.assists||0)-(a.assists||0)||(b.goals||0)-(a.goals||0)).filter(p=>(p.assists||0)>0).slice(0,8);
  const draw=(id,rows,field)=>{const box=$(id);if(!box)return;box.replaceChildren();if(!rows.length){const empty=document.createElement('div');empty.className='empty-note';empty.textContent='Показатели появятся после регистрации событий.';box.append(empty);return}rows.forEach((p,i)=>{const row=document.createElement('div');row.className='season-stat-row';const rank=document.createElement('b');rank.textContent=String(i+1).padStart(2,'0');const name=document.createElement('span');name.textContent=p.name;const team=document.createElement('small');team.textContent=p.team;const value=document.createElement('strong');value.textContent=String(p[field]||0);row.append(rank,name,team,value);box.append(row)})};
  draw('seasonGoalsTable',goals,'goals');draw('seasonAssistsTable',assists,'assists');
- const count=$('seasonPlayerCount');if(count)count.textContent=String(stats.length)+' PLAYERS';
+ const count=$('seasonPlayerCount');if(count)count.textContent=String(stats.length)+' ИГРОКОВ';
 }
 function renderMatchPlayerStats(){
  const box=$('matchPlayerStats');if(!box)return;
@@ -565,7 +565,7 @@ function renderMatchPlayerStats(){
  });
  const rows=Object.values(players).filter(p=>p.goals||p.assists||p.penalties||p.yellow||p.red);
  box.replaceChildren();
- const count=$('matchPlayerCount');if(count)count.textContent=String(rows.length)+' PLAYERS';
+ const count=$('matchPlayerCount');if(count)count.textContent=String(rows.length)+' ИГРОКОВ';
  if(!rows.length){const empty=document.createElement('div');empty.className='empty-note';empty.textContent='Игроки и показатели появятся после регистрации событий.';box.append(empty);return}
  rows.sort((a,b)=>(b.goals+b.assists)-(a.goals+a.assists)||a.name.localeCompare(b.name,'ru'));
  rows.slice(0,18).forEach(p=>{const row=document.createElement('div');row.className='match-player-row';const name=document.createElement('span');name.textContent=p.name;const team=document.createElement('small');team.textContent=p.team||'';const nums=document.createElement('b');nums.textContent='Г '+p.goals+' · А '+p.assists+' · ПЕН '+(p.penalties||0)+' · Ж '+p.yellow+' · К '+p.red;row.append(name,team,nums);box.append(row)});
@@ -612,7 +612,7 @@ function updateReplayActionButtons(){
 }
 function updateMomentList(){
  const list=$('replayList');if(!list)return;
- list.replaceChildren();$('replayCount').textContent=moments.length+' MOMENTS';
+ list.replaceChildren();$('replayCount').textContent=moments.length+' ЭПИЗОДОВ';
  $('saveMomentBtn').disabled=!(recorder&&recorder.state==='recording');
  $('replayBtn').disabled=!moments.length;$('replayBtnAlt').disabled=!moments.length;$('playQueueBtn').disabled=!moments.length;
  $('playLastReplayPip').disabled=!moments.length;
@@ -636,7 +636,7 @@ async function flushCurrentRecording(){
 }
 $('recordBtn').onclick=()=>{
  if(!stream)return;
- if(recorder&&recorder.state==='recording'){recorder.stop();$('recordBtn').classList.remove('recording');$('recordBtn').textContent='● REC';return}
+ if(recorder&&recorder.state==='recording'){recorder.stop();$('recordBtn').classList.remove('recording');$('recordBtn').textContent='● ЗАПИСЬ';return}
  if(!window.MediaRecorder||!canvas.captureStream){alert('Запись видео не поддерживается этим браузером.');return}
  recordChunks=[];moments=[];lastRecording=null;clockTimeline=[];recordStartedAt=performance.now();lastTimelineWrite=recordStartedAt;
  clockTimeline.push({period:activePeriod,clockSeconds,recordSeconds:0});
@@ -650,7 +650,7 @@ $('recordBtn').onclick=()=>{
  recorder.ondataavailable=e=>{
    if(e.data&&e.data.size){
      recordChunks.push(e.data);$('downloadBtn').disabled=false;
-     $('recordInfo').textContent='REC · '+Math.floor((performance.now()-recordStartedAt)/1000)+' СЕК.';$('sysRecord').textContent='REC';
+     $('recordInfo').textContent='ЗАПИСЬ · '+Math.floor((performance.now()-recordStartedAt)/1000)+' СЕК.';$('sysRecord').textContent='ЗАПИСЬ';
    }
  };
  recorder.onstop=()=>{
@@ -659,7 +659,7 @@ $('recordBtn').onclick=()=>{
    $('downloadBtn').disabled=false;$('saveMomentBtn').disabled=!stream;
    out.getTracks().forEach(t=>t.stop());$('sysRecord').textContent='ГОТОВО';log('Запись программы завершена');updateMomentList();
  };
- recorder.start(1000);$('recordBtn').classList.add('recording');$('recordBtn').textContent='■ STOP';$('recordInfo').textContent='REC · 00 СЕК.';log('Запись программы начата');
+ recorder.start(1000);$('recordBtn').classList.add('recording');$('recordBtn').textContent='■ СТОП';$('recordInfo').textContent='ЗАПИСЬ · 00 СЕК.';log('Запись программы начата');
 };
 $('saveMomentBtn').onclick=()=>saveMoment('ВАЖНЫЙ МОМЕНТ');
 function drawReplayPip(now){
@@ -866,7 +866,7 @@ async function exportSocialGraphic(file){
   };
   if(story)await Promise.all([logo('homeLogo',175,530,150,155),logo('awayLogo',755,530,150,155)]);
   else await Promise.all([logo('homeLogo',225,555,170,170),logo('awayLogo',1045,555,170,170)]);
-  const blob=await new Promise(resolve=>out.toBlob(resolve,'image/png'));if(!blob)throw new Error('PNG export failed.');
+  const blob=await new Promise(resolve=>out.toBlob(resolve,'image/png'));if(!blob)throw new Error('Не удалось создать изображение PNG.');
   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=story?'SKORESTREAM_matchday_story.png':'SKORESTREAM_matchday_instagram.png';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);log('Экспортирован '+(story?'Instagram Story':'Instagram Post'));
  }catch(e){alert(e.message||'Ошибка экспорта')}
 }
