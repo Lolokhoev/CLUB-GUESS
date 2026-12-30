@@ -47,6 +47,12 @@
     .note{font-size:10px;line-height:1.5;color:#8f9189;margin-top:12px}
     #journal{position:fixed;left:14px;top:104px;width:min(310px,calc(100% - 28px));padding:14px;border-radius:16px;background:var(--panel);border:1px solid var(--line);display:none;pointer-events:auto}
     #journal h3{margin:0 0 8px;font-size:13px}#journal p{font-size:11px;line-height:1.6;color:#c9c4b8;margin:0}
+    #rotateHint{position:fixed;inset:0;z-index:20;display:none;place-items:center;padding:24px;background:rgba(9,15,17,.96);text-align:center}
+    #rotateHint .rotate-card{max-width:340px;padding:26px 22px;border:1px solid var(--line);border-radius:22px;background:#172124;box-shadow:0 24px 70px #0009}
+    #rotateHint .rotate-icon{font-size:48px;line-height:1;margin-bottom:16px;display:block}
+    #rotateHint strong{display:block;font-size:18px;margin-bottom:8px}
+    #rotateHint p{margin:0;color:#b9b7ae;font-size:12px;line-height:1.6}
+    @media(orientation:portrait){#rotateHint{display:grid}}
     @media(orientation:portrait){.topbar{top:8px}.brand,.objective{padding:8px 10px}.brand b{font-size:11px}.objective strong{font-size:10px}#map{top:84px;width:92px;height:92px}.stick{width:106px;height:106px;left:12px;bottom:12px}.actions{right:10px;bottom:12px;gap:6px}.btn{min-width:48px;height:50px;padding:0 8px}.btn .ico{font-size:16px}#dialogue{bottom:82px}}
     @media(max-width:620px){.brand small{display:none}.objective{max-width:56%}.objective strong{font-size:10px}}
   </style>
@@ -66,6 +72,13 @@
     <button id="nextDialogue">Продолжить</button>
   </div>
   <div id="toast"></div>
+  <div id="rotateHint" aria-live="polite">
+    <div class="rotate-card">
+      <span class="rotate-icon">↻</span>
+      <strong>Поверните телефон</strong>
+      <p>Игра рассчитана на горизонтальный экран. Поверните устройство боком, чтобы продолжить.</p>
+    </div>
+  </div>
   <div class="controls">
     <div class="stick" id="stick"><div class="knob" id="knob"></div></div>
     <div class="actions">
