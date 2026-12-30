@@ -350,7 +350,7 @@ function drawScenePreview(target,selected,now){
  try{
    canvas=target;ctx=target.getContext('2d',{alpha:false});W=target.width;H=target.height;scene=selected;stinger=null;
    ctx.fillStyle='#02060b';ctx.fillRect(0,0,W,H);
-   if(scene==='live'){if(stream&&cameraVideo.readyState>=2)drawCover(cameraVideo);else{drawBackdrop(now);drawText('ПРЕДПРОСМОТР · ЭФИР',W/2,H/2,24,'#d7e9f8',900,'center')}drawLiveOverlay(now)}
+   if(scene==='live'){if(stream&&cameraVideo.readyState>=2)drawCover(cameraVideo);else drawStudioStandby(now);drawLiveOverlay(now)}
    else if(scene==='lineups')drawTeamLineups(now);
    else if(scene==='homeLineup')drawLineup('home',now);
    else if(scene==='awayLineup')drawLineup('away',now);
@@ -379,7 +379,7 @@ function renderDirectorPreview(now){drawScenePreview($('previewCanvas'),previewS
  }
 function render(now){ctx.fillStyle='#02060b';ctx.fillRect(0,0,W,H);
  if(scene==='stinger'&&stinger)drawBrandStinger(now);
- else if(scene==='live'){if(stream&&cameraVideo.readyState>=2)drawCover(cameraVideo);else{drawBackdrop(now);drawText('SKORESTREAM',W/2,H/2-20,48,'#d7e9f8',950,'center');drawText('ВЫХОД ЭФИРА / НЕТ КАМЕРЫ',W/2,H/2+32,12,getAccent(),850,'center')}drawLiveOverlay(now)}
+ else if(scene==='live'){if(stream&&cameraVideo.readyState>=2)drawCover(cameraVideo);else drawStudioStandby(now);drawLiveOverlay(now)}
  else if(scene==='homeLineup')drawLineup('home',now);
  else if(scene==='awayLineup')drawLineup('away',now);
  else if(scene==='officials')drawOfficials(now);
@@ -396,7 +396,7 @@ function render(now){ctx.fillStyle='#02060b';ctx.fillRect(0,0,W,H);
  else if(scene==='ad')drawAdScene(now);
  if(scene==='replay'&&replayVideo.readyState>=2){ctx.drawImage(replayVideo,0,0,W,H);drawText('ПОВТОР',W*.08,H*.09,18,'#fff',950)}
  if(replayPipActive)drawReplayPip(now);
- renderDirectorPreview(now);renderGraphicsPreview(now);updateAudioMeter();$('statsHomeLabel').textContent=value('homeName')||'ХОЗЯЕВА';$('statsAwayLabel').textContent=value('awayName')||'ГОСТИ';const ps=$('programSceneState');if(ps)ps.textContent=(graphicSceneLabels[scene]||scene).toUpperCase();const vs=$('previewSceneState');if(vs)vs.textContent=(graphicSceneLabels[previewScene]||previewScene).toUpperCase();const cs=$('directorCameraState');if(cs)cs.textContent=stream?'ПОДКЛЮЧЕНО':'ОЖИДАНИЕ';const rs=$('directorRecordState');if(rs)rs.textContent=recorder&&recorder.state==='recording'?'ЗАПИСЬ':'ВЫКЛ.';
+ renderDirectorPreview(now);renderGraphicsPreview(now);updateStudioMonitors();updateAudioMeter();$('statsHomeLabel').textContent=value('homeName')||'ХОЗЯЕВА';$('statsAwayLabel').textContent=value('awayName')||'ГОСТИ';const ps=$('programSceneState');if(ps)ps.textContent=(graphicSceneLabels[scene]||scene).toUpperCase();const vs=$('previewSceneState');if(vs)vs.textContent=(graphicSceneLabels[previewScene]||previewScene).toUpperCase();const cs=$('directorCameraState');if(cs)cs.textContent=stream?'ПОДКЛЮЧЕНО':'ОЖИДАНИЕ';const rs=$('directorRecordState');if(rs)rs.textContent=recorder&&recorder.state==='recording'?'ЗАПИСЬ':'ВЫКЛ.';
  requestAnimationFrame(render)}
 function transitionTo(next,label){scene='stinger';stinger={at:performance.now(),next,label:label||next.toUpperCase()};setStatus('ПЕРЕХОД',false);log('Переход: '+(label||next))}
 function showScene(next,label){if(next==='ad'&&!activeAd)activeAd=getActiveAd();if(next==='ad'&&!activeAd){alert('Сначала добавьте и выберите рекламный материал.');return}transitionTo(next,label);setTab(next==='ad'?'graphics':next==='stats'||next==='standings'||next==='seasonStats'?'stats':next==='playerProfile'||next==='lineups'||next.includes('Lineup')||next==='officials'?'teams':next==='live'?'match':'graphics')}
@@ -508,9 +508,10 @@ $('bugToggle').onchange=e=>{savedState.bugEnabled=e.target.checked;persist()};
 
 const graphicSceneLabels={pregame:'ПРЕДМАТЧЕВАЯ ЗАСТАВКА',homeLineup:'СОСТАВ ХОЗЯЕВ',awayLineup:'СОСТАВ ГОСТЕЙ',halftime:'ПЕРЕРЫВ',fulltime:'ИТОГ МАТЧА',officials:'СУДЕЙСКАЯ БРИГАДА',playerProfile:'КАРТОЧКА ИГРОКА',seasonStats:'СТАТИСТИКА СЕЗОНА',stats:'СТАТИСТИКА МАТЧА',standings:'ТУРНИРНАЯ ТАБЛИЦА'};
 function chooseGraphicPreset(next){
- graphicsPreviewScene=next;
+ graphicsPreviewScene=next;setPreview(next);
  document.querySelectorAll('[data-graphic-scene]').forEach(button=>button.classList.toggle('active',button.dataset.graphicScene===next));
  const label=$('graphicsPreviewLabel');if(label)label.textContent=(graphicSceneLabels[next]||next||'ГРАФИКА').split(' · ')[0].toUpperCase();
+ updateStudioMonitors();
 }
 document.querySelectorAll('[data-graphic-scene]').forEach(button=>button.addEventListener('click',()=>chooseGraphicPreset(button.dataset.graphicScene)));
 $('graphicsDirectorBtn').onclick=()=>{setPreview(graphicsPreviewScene);setTab('director')};
@@ -522,8 +523,21 @@ $('seasonName').addEventListener('change',()=>{savedState.seasonName=value('seas
 $('playerPortraitFile').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{savedState.playerPortrait=await parseImageFile(file,900,1200);persist();updatePlayerPortraitPreview();log('Фото игрока обновлено')}catch(err){alert(err.message)}});
 ['playerName','playerNumber','playerPosition','playerTeam'].forEach(id=>$(id).addEventListener('change',()=>{savedState[id]=value(id);persist();updatePlayerPortraitPreview()}));
 
-function setPreview(next){if(next==='ad'&&!getActiveAd()){alert('Сначала добавь и выбери рекламный материал.');return}previewScene=next;log('ПРЕДПРОСМОТР: '+next)}
-$('takeProgram').onclick=()=>{const next=previewScene;if(next==='ad'&&!getActiveAd()){alert('Сначала выбери рекламный материал.');return}if(value('transitionStyle')==='cut'){scene=next;stinger=null;setStatus(stream?'КАМЕРА АКТИВНА':'СЦЕНА В ЭФИРЕ',!!stream);log('СКЛЕЙКА В ЭФИР: '+next)}else transitionTo(next,'В ЭФИР · '+next.toUpperCase());setTab('director')};
+function setPreview(next){
+ if(next==='ad'&&!getActiveAd()){alert('Сначала добавьте и выберите рекламный материал.');return}
+ previewScene=next;updateStudioMonitors();log('PREVIEW: '+(graphicSceneLabels[next]||next));
+}
+$('takeProgram').onclick=()=>{
+ const next=previewScene;
+ if(next==='ad'&&!getActiveAd()){alert('Сначала выберите рекламный материал.');return}
+ if(value('transitionStyle')==='cut'){scene=next;stinger=null;setStatus(stream?'КАМЕРА АКТИВНА':'СЦЕНА В ПРОГРАММЕ',!!stream);log('TAKE · '+next)}
+ else transitionTo(next,'В ПРОГРАММЕ · '+next.toUpperCase());
+ updateStudioMonitors();
+};
+$('clearProgramBtn').onclick=()=>{
+ scene='live';stinger=null;eventBanner=null;replayPipActive=false;
+ setStatus(stream?'КАМЕРА АКТИВНА':'СТУДИЯ ГОТОВА',!!stream);updateStudioMonitors();log('Графика снята с PROGRAM');
+};
 $('micVolume').oninput=applyMicGain;$('micMute').onclick=()=>{micMuted=!micMuted;applyMicGain();setControlLabel('micMute',micMuted?'МИКРОФОН ВЫКЛ.':'МИКРОФОН ВКЛ.');$('micMute').classList.toggle('danger-action',micMuted);log(micMuted?'Микрофон выключен':'Микрофон включён')};
 async function restartSelectedSource(){if(!stream)return;if(recorder&&recorder.state==='recording'){alert('Останови запись перед сменой источника.');return}stream.getTracks().forEach(t=>t.stop());closeAudioPipeline();stream=null;cameraVideo.srcObject=null;try{await startCamera()}catch(e){alert('Не удалось переключить источник: '+e.message)}}
 $('cameraDevice').onchange=restartSelectedSource;$('audioDevice').onchange=restartSelectedSource;
@@ -776,20 +790,21 @@ async function enterBroadcastMode(){
  broadcastMode=true;document.body.classList.add('broadcast-live');syncLiveModeButtons();
  try{
    if(!document.fullscreenElement&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();
-   if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape');
- }catch(e){log('Если телефон не повернулся автоматически, поверни его горизонтально')}
+   if(screen.orientation&&typeof screen.orientation.lock==='function')await screen.orientation.lock('landscape');
+ }catch(e){log('Автоповорот недоступен. Пульт остаётся активным — поверните телефон вручную.')}
+ updateBroadcastOrientation();
  scene='live';stinger=null;setTab('director');
  if(!stream){try{await startCamera()}catch(e){log('Камера не запустилась: '+e.message)}}
- setStatus('ЭФИРНЫЙ РЕЖИМ · ПРОГРАММА',!!stream);
- log('Открыт горизонтальный эфирный режим');
+ setStatus('РЕЖИМ ПРОИЗВОДСТВА · ЛОКАЛЬНЫЙ PROGRAM',!!stream);
+ updateStudioMonitors();log('Открыт режим производства');
 }
 async function exitBroadcastMode(){
- broadcastMode=false;document.body.classList.remove('broadcast-live');
+ broadcastMode=false;document.body.classList.remove('broadcast-live','portrait-live-fallback');
  try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock()}catch(e){}
  try{if(document.fullscreenElement)await document.exitFullscreen()}catch(e){}
- syncLiveModeButtons();
+ syncLiveModeButtons();updateBroadcastOrientation();
  setTab('match');scene='live';stinger=null;setStatus(stream?'КАМЕРА АКТИВНА':'СТУДИЯ ГОТОВА',!!stream);
- log('Возврат к подготовке матча');
+ updateStudioMonitors();log('Возврат к подготовке матча');
 }
 $('liveModeBtn').onclick=enterBroadcastMode;$('liveModeHeaderBtn').onclick=enterBroadcastMode;
 document.addEventListener('fullscreenchange',()=>{if(broadcastMode&&!document.fullscreenElement){broadcastMode=false;document.body.classList.remove('broadcast-live');try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock()}catch(e){}syncLiveModeButtons();setTab('match')}});
@@ -801,7 +816,7 @@ $('resolution').addEventListener('change',async()=>{if(recorder&&recorder.state=
 $('fps').addEventListener('change',()=>{$('fpsMetric').textContent=value('fps')});
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('installBtn').hidden=false});
 $('installBtn').onclick=async()=>{if(installPrompt){installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('installBtn').hidden=true}else alert('Открой меню Chrome и выбери «Добавить на главный экран».')};
-if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=0.17.0').catch(()=>{}));
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=0.18.0').catch(()=>{}));
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&recorder&&recorder.state==='recording')log('Внимание: Android может приостановить запись в фоне')});
 function setPanelExpanded(card,expanded){
  if(!card)return;
@@ -1224,3 +1239,45 @@ drawBrandStinger=function(now){
 };
 
 setupCollapsiblePanels();safeLoad();setupCollapsiblePanels();safeLoad();restoreFields();setupTeamEditor();setCanvasProfile();updateScore();updateClock();updateMomentList();updateReplayActionButtons();renderMatchEvents();updatePlayerStatsUI();syncAwayPossession();refreshMediaDevices();setStatus('СТУДИЯ ГОТОВА',false);render(performance.now());
+
+
+/* SKORESTREAM 0.18 — persistent monitor wall, production state and graceful orientation */
+function updateStudioMonitors(){
+ const sceneName=graphicSceneLabels[scene]||({live:'КАМЕРА / ЛОКАЛЬНЫЙ ВЫХОД',stinger:'ПЕРЕХОД'}[scene]||String(scene||'').toUpperCase());
+ const previewName=graphicSceneLabels[previewScene]||String(previewScene||'').toUpperCase();
+ const p=$('programSceneMonitor'),v=$('previewSceneMonitor'),status=$('programMonitorStatus'),feed=$('programFeedStatus');
+ if(p)p.textContent=sceneName;
+ if(v)v.textContent=previewName;
+ if(status){status.textContent=recorder&&recorder.state==='recording'?'RECORDING':scene==='live'?'STANDBY':'ON AIR';status.classList.toggle('is-on-air',scene!=='live')}
+ if(feed)feed.textContent=stream?'СИГНАЛ '+(cameraVideo.videoWidth||0)+'×'+(cameraVideo.videoHeight||0):'КАМЕРА НЕ ПОДКЛЮЧЕНА · ЛОКАЛЬНЫЙ ВЫХОД';
+ const notice=$('orientationNotice');
+ if(notice)notice.hidden=!(broadcastMode&&(window.innerHeight>window.innerWidth));
+}
+function updateBroadcastOrientation(){
+ const portrait=window.innerHeight>window.innerWidth;
+ document.body.classList.toggle('portrait-live-fallback',!!broadcastMode&&portrait);
+ const notice=$('orientationNotice');if(notice)notice.hidden=!(broadcastMode&&portrait);
+}
+function drawStudioStandby(now){
+ const s=W/1280,meta=getPreparationMeta();drawBackdrop(now);
+ ctx.fillStyle='rgba(10,16,27,.56)';ctx.fillRect(0,0,W,H);
+ ctx.fillStyle='#7586FF';ctx.fillRect(W*.055,H*.14,4*s,H*.69);
+ drawText('SKORESTREAM  /  MATCH BROADCAST',W*.075,H*.18,9*s,'#AEB9D8',900,'left');
+ drawTextFit('ПРОГРАММА ГОТОВА',W*.075,H*.30,W*.70,36*s,'#F4F6FB',950,'left');
+ drawText('ЛОКАЛЬНЫЙ ВЫХОД · 16:9',W*.075,H*.365,W*.52,10*s,'#AEB9D8',800,'left');
+ const y=H*.46,h=H*.31,boxW=W*.34,left=W*.075,right=W*.585;
+ rounded(left,y,boxW,h,9*s,'rgba(248,250,255,.97)');rounded(right,y,boxW,h,9*s,'rgba(248,250,255,.97)');
+ const logo=Math.min(88*s,H*.18);
+ drawLogo('homeLogo',left+(boxW-logo)/2,y+12*s,logo,value('homeName'),'#7586FF');
+ drawLogo('awayLogo',right+(boxW-logo)/2,y+12*s,logo,value('awayName'),'#8E81E6');
+ drawTextFit(value('homeName')||'ХОЗЯЕВА',left+boxW/2,y+h*.78,boxW*.85,14*s,'#20283A',950,'center');
+ drawTextFit(value('awayName')||'ГОСТИ',right+boxW/2,y+h*.78,boxW*.85,14*s,'#20283A',950,'center');
+ rounded(W*.455,y+h*.32,W*.09,H*.10,6*s,'#7586FF');drawText('VS',W*.5,y+h*.37,14*s,'#FFFFFF',950,'center');
+ const details=[meta.matchDate?new Date(meta.matchDate+'T12:00:00').toLocaleDateString('ru-RU'):'',meta.matchTime||'',meta.matchVenue||''].filter(Boolean).join(' · ');
+ drawTextFit((value('leagueName')||'ЧЕМПИОНАТ').toUpperCase(),W*.075,H*.86,W*.84,9*s,'#D9DFED',900,'left');
+ drawTextFit(details||'ПОДКЛЮЧИТЕ КАМЕРУ ДЛЯ ВИДЕОСИГНАЛА',W*.075,H*.91,W*.84,8*s,'#AEB9D8',800,'left');
+ ctx.save();ctx.fillStyle='#F05265';ctx.beginPath();ctx.arc(W*.91,H*.18,4*s,0,Math.PI*2);ctx.fill();drawText('NO CAMERA',W*.94,H*.18,8*s,'#F3B1BA',900,'right');ctx.restore();
+}
+window.addEventListener('resize',()=>{updateBroadcastOrientation();updateStudioMonitors()},{passive:true});
+window.addEventListener('orientationchange',()=>{setTimeout(()=>{updateBroadcastOrientation();updateStudioMonitors()},120)},{passive:true});
+if(screen.orientation&&screen.orientation.addEventListener)screen.orientation.addEventListener('change',()=>{updateBroadcastOrientation();updateStudioMonitors()});
