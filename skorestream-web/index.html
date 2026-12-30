@@ -57,6 +57,7 @@
     </div>
     <label class="field-label">СТАДИОН / ПЛОЩАДКА<input id="matchVenue" maxlength="80" placeholder="Место проведения"></label>
    </div>
+   <div class="panel-card match-team-picker"><div class="card-heading"><div><span class="eyebrow">ВЫБОР ИЗ БАЗЫ КОМАНД</span><h2>УЧАСТНИКИ МАТЧА</h2></div></div><div class="two-fields"><label class="field-label">ХОЗЯЕВА<select id="homeTeamLibrarySelect"></select></label><label class="field-label">ГОСТИ<select id="awayTeamLibrarySelect"></select></label></div><p class="helper">Составы и эмблемы загружаются из сохранённых карточек команд.</p></div>
    <div class="panel-card match-score-card"><div class="card-heading"><div><span class="eyebrow">ЭФИРНОЕ ТАБЛО</span><h2>СЧЁТ И ВРЕМЯ</h2></div><span class="micro-tag">ЭФИР 16:9</span></div>
     <div class="score-control">
      <div class="team-box"><div class="team-side">ХОЗЯЕВА · <span id="homeScoreCode">ХОЗ</span></div><div id="homeScore" class="score-number">0</div><div class="score-tools"><button id="homeMinus" aria-label="Уменьшить счёт хозяев">−</button><button id="homePlus" aria-label="Увеличить счёт хозяев">+</button></div></div>
@@ -112,6 +113,18 @@
    <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">СОБЫТИЯ МАТЧА</span><h2>ПРОТОКОЛ СОБЫТИЙ</h2></div><span id="eventCount" class="micro-tag">0</span></div><div id="matchEventList" class="event-log"><div class="empty-note">События матча появятся после фиксации.</div></div><button id="clearMatchEvents" class="action-button full danger-action">ОЧИСТИТЬ ПРОТОКОЛ</button></div>
   </section>
   <section class="tab-panel" id="tab-teams">
+   <div class="panel-card team-library-card">
+    <div class="card-heading"><div><span class="eyebrow">БАЗА КЛУБОВ · ЛОКАЛЬНОЕ ХРАНЕНИЕ</span><h2>МОИ КОМАНДЫ</h2></div><span id="teamLibraryCount" class="micro-tag">0 КОМАНД</span></div>
+    <p class="helper">Создай команду один раз. Эмблема, состав и данные сохраняются на этом устройстве для следующих матчей.</p>
+    <div class="team-library-toolbar"><label class="field-label">ВЫБРАТЬ КОМАНДУ<select id="teamLibrarySelect"></select></label><button id="teamNewBtn" class="action-button primary">＋ НОВАЯ КОМАНДА</button></div>
+    <div class="team-editor-grid"><label class="field-label">НАЗВАНИЕ<input id="teamEditName" maxlength="36" placeholder="Название команды"></label><label class="field-label">КОД В ЭФИРЕ<input id="teamEditCode" maxlength="3" placeholder="HAM"></label></div>
+    <div class="team-logo-editor"><div id="teamEditLogoPreview" class="team-logo-preview">БЕЗ ЭМБЛЕМЫ</div><div class="team-logo-actions"><input class="file-input" id="teamEditLogoFile" type="file" accept="image/png"><label for="teamEditLogoFile" class="upload-button">ЗАГРУЗИТЬ PNG</label><button id="teamRemoveLogoBtn" class="text-button" type="button">УДАЛИТЬ ЭМБЛЕМУ</button></div></div>
+    <div class="team-editor-actions"><button id="teamSaveBtn" class="action-button primary">СОХРАНИТЬ КОМАНДУ</button><button id="teamDeleteBtn" class="action-button danger-action">УДАЛИТЬ КОМАНДУ</button></div>
+    <div class="team-roster-heading"><div><span class="eyebrow">СОСТАВ КОМАНДЫ</span><h3>ИГРОКИ</h3></div><span id="teamPlayerCount" class="micro-tag">0 ИГРОКОВ</span></div>
+    <div class="team-player-form"><label class="field-label">ИМЯ И ФАМИЛИЯ<input id="teamPlayerName" maxlength="48" placeholder="Имя Фамилия"></label><div class="team-editor-grid"><label class="field-label">НОМЕР<input id="teamPlayerNumber" type="number" min="1" max="99" placeholder="10"></label><label class="field-label">ПОЗИЦИЯ<select id="teamPlayerPosition"><option>Вратарь</option><option>Защитник</option><option>Полузащитник</option><option>Нападающий</option></select></label></div><div class="team-player-options"><label><input id="teamPlayerStarter" type="checkbox" checked> Основной состав</label><label><input id="teamPlayerCaptain" type="checkbox"> Капитан</label></div><button id="teamAddPlayerBtn" class="action-button primary full">＋ ДОБАВИТЬ ИГРОКА</button></div>
+    <div id="teamPlayerList" class="team-player-list"><div class="empty-note">Добавь первого игрока.</div></div>
+    <div class="team-apply-row"><label class="field-label">ИСПОЛЬЗОВАТЬ В МАТЧЕ<select id="teamApplySide"><option value="home">Как хозяев</option><option value="away">Как гостей</option></select></label><button id="teamApplyBtn" class="action-button primary">ПРИМЕНИТЬ →</button></div>
+   </div>
    <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">ОФОРМЛЕНИЕ КОМАНД</span><h2>КОМАНДЫ И ЭМБЛЕМЫ</h2></div><span class="micro-tag">ЛОКАЛЬНО</span></div>
     <div class="identity-grid">
      <div class="identity-box team-identity-card">
