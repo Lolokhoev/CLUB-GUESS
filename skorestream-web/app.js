@@ -1394,7 +1394,7 @@ function sk19Lineup(side){
  const s=sk19Scale(),home=side==='home',name=value(side+'Name')||(home?'ХОЗЯЕВА':'ГОСТИ'),formation=value(side+'Formation')||'4-3-3';
  const x=W*.055,y=H*.285,pitchW=W*.615,pitchH=H*.61,bx=W*.695,bw=W*.25;
  sk19Background('TEAM LINEUP','СТАРТОВЫЙ СОСТАВ',name.toUpperCase()+' · '+formation);
- const logo=Math.min(56*s,H*.1);drawLogo(side+'Logo',x,y-H*.105,logo,name,home?SK19.accent:SK19.violet);
+ const logo=Math.min(52*s,H*.085);drawLogo(side+'Logo',W*.875,H*.145,logo,name,home?SK19.accent:SK19.violet);
  /* club identity is already established in the scene header */
  
  sk19DrawPitch(x,y,pitchW,pitchH,side);
@@ -1469,7 +1469,7 @@ function sk19Standings(){
   if(i%2===0)rounded(x+11*s,yy-13*s,w-22*s,30*s,4*s,'#E6EAF0');
   const vals=[String(i+1),r[0]||'—',r[1]||'—',r[2]||'—',r[3]||'—',r[4]||'—',r[5]||'—'];
   vals.forEach((v,j)=>drawTextFit(v,x+w*cols[j],yy,j===1?w*.31:40*s,j===1?9*s:8*s,j===0&&i===0?SK19.accent:SK19.ink,j===0?950:850,j===1?'left':'center'));
-  if(i===0){rounded(x+w*.95,yy-10*s,25*s,20*s,4*s,SK19.accent);drawText('1',x+w*.95+12*s,yy,7*s,'#FFFFFF',950,'center')}
+  if(i===0){ctx.fillStyle=SK19.accent;ctx.fillRect(x+12*s,yy-10*s,3*s,20*s)}
  });
  if(!rows.length)drawText('ДОБАВЬТЕ ТАБЛИЦУ ЧЕМПИОНАТА В РАЗДЕЛЕ «ДАННЫЕ»',W/2,y+h*.52,w*.8,9*s,'#748095',850,'center');
  sk19Footer('ТУРНИРНАЯ ТАБЛИЦА','LEAGUE STANDINGS');
