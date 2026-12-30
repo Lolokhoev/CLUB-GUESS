@@ -21,7 +21,7 @@ function sign(text,x,y,z){const m=new THREE.Mesh(new THREE.PlaneGeometry(2.4,.6)
 function makeRoom(){
  // Main concrete floor and outer shell
  box(26,.35,30,0,-.2,-4,mats.floor,false);
- box(26,.35,.5,0,3.2,-19,mats.concrete);box(.5,3.2,8.5,-13,1.4,-14.75,mats.concrete);box(.5,3.2,18,-13,1.4,2,mats.concrete);box(.5,3.2,8,13,1.4,-14,mats.concrete);box(.5,3.2,16,13,1.4,-1,mats.concrete);
+ box(26,.35,.5,0,3.2,-19,mats.concrete);box(.5,3.2,8.5,-13,1.4,-14.75,mats.concrete);box(.5,3.2,18,-13,1.4,2,mats.concrete);box(.5,3.2,4.9,13,1.4,-16.55,mats.concrete);box(.5,3.2,22.9,13,1.4,-.45,mats.concrete);
  box(26,.35,.5,0,3.2,11,mats.concrete);
  // Main hall corridor and room dividers; doors have gaps for passage.
  box(.5,3.2,15,-5,1.4,-11,mats.concrete);box(.5,3.2,15,5,1.4,-11,mats.concrete);
