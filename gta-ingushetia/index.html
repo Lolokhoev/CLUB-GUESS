@@ -67,7 +67,7 @@
 <div class="hud">
  <div class="top">
   <div class="brand"><b>GTA ИНГУШЕТИЯ</b><small>Новый Редант · первый прототип</small></div>
-  <div class="top-right"><div class="status"><div id="status">Подготовка 3D-сцены…</div><div id="counter">Загрузка мира</div><div id="clockHud">ДЕНЬ · 13:00</div><div style="font-size:10px;color:#b8c6d8;margin-top:5px">Школа №5 · школа №24 на территории</div></div><button id="menuBtn" aria-label="Настройки">⚙</button></div>
+  <div class="top-right"><div class="status"><div id="status">Подготовка 3D-сцены…</div><div id="counter">Загрузка мира</div><div id="clockHud">ДЕНЬ · 13:00</div><div id="fpsHud">FPS --</div><div style="font-size:10px;color:#b8c6d8;margin-top:5px">Школа №5 · школа №24 на территории</div></div><button id="menuBtn" aria-label="Настройки">⚙</button></div>
  </div>
  <div id="toast"></div><canvas id="miniMap" width="260" height="260"></canvas><div id="missionHud"><strong id="missionTitle">НОВОЕ ЗАДАНИЕ</strong><span id="missionDistance">Нажми «Задание»</span></div><button id="missionBtn" class="action small">ЗАДАНИЕ</button><div id="speedHud"><strong id="speedValue">0</strong><small>КМ/Ч</small></div>
  <div id="lookZone"><div id="crosshair"></div></div>
@@ -208,10 +208,10 @@ function populateLife(){
  }
  for(let i=0;i<7;i++){
   const car=makeCar(i%4===0?'niva':i%3===0?'priora':'granta',colors[(i+2)%colors.length]);
-  const seg=roadSegments[i%Math.max(1,roadSegments.length)];
-  if(seg){car.position.set(seg.x,0,seg.z);car.rotation.y=seg.angle;}
+  const seg=roadSegments[(i*7)%Math.max(1,roadSegments.length)];
+  if(seg){car.position.set(seg.x,0,seg.z);car.rotation.y=Math.PI/2-seg.angle;}
   else car.position.set(-65+i*20,0,-95);
-  scene.add(car);trafficList.push({mesh:car,segment:seg||null,t:Math.random()*40,phase:i});
+  scene.add(car);trafficList.push({mesh:car,segment:seg||null,t:seg?(Math.random()-.5)*(seg.length||80):Math.random()*40,phase:i});
  }
  for(let i=0;i<22;i++){
   const p=makePedestrian();const a=i/22*Math.PI*2,rad=42+(i%5)*10;
@@ -398,7 +398,7 @@ async function loadOSM(){
  const roadMats=[0x343b40,0x454c50,0x596064].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
  roadGroups.forEach((g,i)=>mergeInto(scene,g,roadMats[i]));
  buildCount=b;roadCount=r;
- addStreetFurniture();populateLife();
+ buildWorldCollision();addStreetFurniture();populateLife();createMissionMarker();worldLoaded=true;
  statusEl.textContent='Мир загружен';
  counterEl.textContent=b.toLocaleString('ru-RU')+' зданий · '+r.toLocaleString('ru-RU')+' сегментов дорог';
  showToast('Геометрия Нового Реданта загружена');
@@ -416,8 +416,8 @@ function applyWeather(mode){
 }
 function updateWeather(dt){
  if(settings.weather==='clear')return;const p=weatherGeometry.attributes.position.array,fall=settings.weather==='snow'?4.2:18;
- for(let i=0;i<weatherCount;i++){const k=i*3;p[k+1]-=fall*dt;p[k]+=dt*(settings.weather==='snow'?1.1:.25);if(p[k+1]<playerState.y-.5){p[k]=playerState.x+(Math.random()-.5)*90;p[k+1]=playerState.y+22+Math.random()*18;p[k+2]=playerState.z+(Math.random()-.5)*90;}}
- weatherGeometry.attributes.position.needsUpdate=true;
+ for(let i=0;i<weatherCount;i++){const k=i*3;p[k+1]-=fall*dt;p[k]+=dt*(settings.weather==='snow'?1.1:.25);if(p[k+1]<-.5){p[k]=(Math.random()-.5)*90;p[k+1]=22+Math.random()*18;p[k+2]=(Math.random()-.5)*90;}}
+ weatherParticles.position.set(playerState.x,playerState.y,playerState.z);weatherGeometry.attributes.position.needsUpdate=true;
 }
 function updateSceneTime(dt){
  if(settings.timeMode==='auto')gameHours=(gameHours+dt*.026)%24;else gameHours=settings.timeMode==='night'?22:13;
