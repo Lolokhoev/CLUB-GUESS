@@ -72,8 +72,8 @@
     </div>
    </div>
    <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">СОБЫТИЯ МАТЧА</span><h2>СОБЫТИЯ МАТЧА</h2></div></div>
-    <div class="two-fields"><label class="field-label">КОМАНДА СОБЫТИЯ<select id="eventTeam"><option value="home">Хозяева</option><option value="away">Гости</option></select></label><label class="field-label">АВТОР / ИГРОК<input id="eventPlayer" placeholder="№ · Имя Фамилия"></label></div>
-    <div class="two-fields"><label class="field-label">АВТОР ПАСА<input id="eventAssist" placeholder="Имя ассистента"></label><label class="field-label">ЗАМЕНА · УХОДИТ<input id="eventPlayerOut" placeholder="Фамилия игрока"></label></div>
+    <datalist id="livePlayerOptions"></datalist><div class="two-fields"><label class="field-label">КОМАНДА СОБЫТИЯ<select id="eventTeam"><option value="home">Хозяева</option><option value="away">Гости</option></select></label><label class="field-label">АВТОР / ИГРОК<input id="eventPlayer" list="livePlayerOptions" placeholder="Выбери или введи игрока"></label></div>
+    <div class="two-fields"><label class="field-label">АВТОР ПАСА<input id="eventAssist" list="livePlayerOptions" placeholder="Ассистент"></label><label class="field-label">ЗАМЕНА · УХОДИТ<input id="eventPlayerOut" list="livePlayerOptions" placeholder="Кто уходит"></label></div>
     <div class="event-grid"><button id="goalEvent" class="event-button goal">⚽<b>ГОЛ</b></button><button id="yellowEvent" class="event-button yellow">▰<b>ЖЁЛТАЯ</b></button><button id="redEvent" class="event-button red">▰<b>КРАСНАЯ</b></button><button id="subEvent" class="event-button blue">⇄<b>ЗАМЕНА</b></button></div>
    </div>
    <div class="panel-card penalty-card">
