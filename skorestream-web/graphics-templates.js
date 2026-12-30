@@ -4,6 +4,21 @@
   let templates = null;
   let loadPromise = null;
   const cache = new Map();
+  function retintSvgPalette(markup) {
+    return markup.replace(/#[0-9a-f]{6}(?:[0-9a-f]{2})?/gi, color => {
+      const raw=color.slice(1),hex=raw.slice(0,6),alpha=raw.length===8?raw.slice(6):'';
+      const r=parseInt(hex.slice(0,2),16),g=parseInt(hex.slice(2,4),16),b=parseInt(hex.slice(4,6),16);
+      const max=Math.max(r,g,b)/255,min=Math.min(r,g,b)/255,d=max-min;
+      let h=0,s=0,l=(max+min)/2;
+      if(d){s=d/(1-Math.abs(2*l-1));if(max===r/255)h=((g-b)/255/d)%6*60;else if(max===g/255)h=((b-r)/255/d+2)*60;else h=((r-g)/255/d+4)*60;if(h<0)h+=360;}
+      if(!(h>=72&&h<=168&&s>=.13&&g>r*1.08&&g>b*1.08))return color;
+      h=246;s=Math.min(.62,Math.max(.22,s));
+      const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs((h/60)%2-1)),m=l-c/2;
+      let rr=0,gg=0,bb=0;
+      if(h<60){rr=c;gg=x;}else if(h<120){rr=x;gg=c;}else if(h<180){gg=c;bb=x;}else if(h<240){gg=x;bb=c;}else if(h<300){rr=x;bb=c;}else{rr=c;bb=x;}
+      return '#'+[rr,gg,bb].map(v=>Math.round((v+m)*255).toString(16).padStart(2,'0')).join('')+alpha;
+    });
+  }
 
   async function load() {
     if (templates) return templates;
@@ -32,7 +47,7 @@
         for (const [from, to] of Object.entries(dictionary)) {
           localized = localized.replaceAll('>' + from + '<', '>' + to + '<');
         }
-        templates[file] = localized;
+        templates[file] = retintSvgPalette(localized);
       }
       return templates;
     })().catch(error => {

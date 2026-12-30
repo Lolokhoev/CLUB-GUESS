@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#F1F3F8"><meta name="description" content="SKORESTREAM — профессиональная студия футбольных трансляций">
-<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="stylesheet" href="./styles.css">
-<title>SKORESTREAM 0.13.0 — Студия футбольных трансляций</title></head><body>
+<meta name="theme-color" content="#F4F6FB"><meta name="description" content="SKORESTREAM — профессиональная студия футбольных трансляций">
+<link rel="manifest" href="./manifest.webmanifest?v=0.14.0"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="stylesheet" href="./styles.css?v=0.14.0">
+<title>SKORESTREAM 0.14.0 — Студия футбольных трансляций</title></head><body>
 <div class="rotate-guard"><div class="rotate-icon">↻</div><b>ПОВЕРНИТЕ ТЕЛЕФОН</b><span>Студия рассчитана на горизонтальный экран 16:9</span></div>
 <div class="intro-screen" id="introScreen">
  <div class="intro-grid"></div><div class="intro-orbit one"></div><div class="intro-orbit two"></div><div class="intro-sweep"></div>
@@ -14,7 +14,7 @@
 <header class="topbar">
  <div class="brand-lockup"><div class="brand-symbol">S<span>.</span></div><div><div class="brand-name">SKORE<span>STREAM</span></div><div class="brand-caption">СТУДИЯ ТРАНСЛЯЦИИ</div></div></div>
  <div class="top-status"><i id="statusLed"></i><span id="statusText">СТУДИЯ ГОТОВА</span><em></em><small>ЭФИР</small><b id="programName">В ЭФИРЕ</b></div>
- <div class="top-actions"><button class="icon-button live-quick-toggle" id="liveModeHeaderBtn" title="Открыть эфирный режим">◉</button><span class="version-tag">ВЕРСИЯ 0.13.0</span><button class="icon-button" id="introAgain" title="Открыть заставку">✦</button><button class="icon-button" id="fullscreenBtn" title="Полный экран">⛶</button><button class="icon-button" id="installBtn" hidden title="Установить">↓</button></div>
+ <div class="top-actions"><button class="icon-button live-quick-toggle" id="liveModeHeaderBtn" title="Открыть эфирный режим">◉</button><span class="version-tag">ВЕРСИЯ 0.14.0</span><button class="icon-button" id="introAgain" title="Открыть заставку">✦</button><button class="icon-button" id="fullscreenBtn" title="Полный экран">⛶</button><button class="icon-button" id="installBtn" hidden title="Установить">↓</button></div>
 </header>
 <main class="studio-layout">
 <section class="stage-column">
@@ -28,7 +28,11 @@
 </section>
 <aside class="control-column">
  <nav class="tabs" aria-label="Разделы студии">
-  <button class="tab active" data-tab="match">МАТЧ</button><button class="tab" data-tab="teams">СОСТАВЫ</button><button class="tab" data-tab="director">РЕЖИССУРА</button><button class="tab" data-tab="graphics">ОФОРМЛЕНИЕ</button><button class="tab" data-tab="stats">СТАТИСТИКА</button>
+  <button class="tab active" data-tab="match"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 8 4-2 4 2 1 5-5 5-5-5zM8 8l-3 3m11-3 3 3M7 13h10"/></svg><span>МАТЧ</span></button>
+  <button class="tab" data-tab="teams"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.4-3.1 2.4-4.8 6-4.8s5.6 1.7 6 4.8M16 5.2a3.1 3.1 0 0 1 0 5.9M17 14.5c2.4.4 3.7 1.9 4 4.5"/></svg><span>КОМАНДЫ</span></button>
+  <button class="tab" data-tab="director"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 20V8l5-4 5 4v12M9 10h6M9 14h6"/><circle cx="12" cy="7" r="1"/></svg><span>ЭФИР</span></button>
+  <button class="tab" data-tab="graphics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg><span>ГРАФИКА</span></button>
+  <button class="tab" data-tab="stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11m5 9V5m5 15v-7m5 7V8M2 20h20"/></svg><span>ДАННЫЕ</span></button>
  </nav>
  <div class="tab-content">
   <section class="tab-panel" id="tab-director">
@@ -57,6 +61,7 @@
     </div>
     <label class="field-label">СТАДИОН / ПЛОЩАДКА<input id="matchVenue" maxlength="80" placeholder="Место проведения"></label>
    </div>
+   <div class="panel-card match-team-picker"><div class="card-heading"><div><span class="eyebrow">ВЫБОР ИЗ БАЗЫ КОМАНД</span><h2>УЧАСТНИКИ МАТЧА</h2></div></div><div class="two-fields"><label class="field-label">ХОЗЯЕВА<select id="homeTeamLibrarySelect"></select></label><label class="field-label">ГОСТИ<select id="awayTeamLibrarySelect"></select></label></div><p class="helper">Составы и эмблемы загружаются из сохранённых карточек команд.</p></div>
    <div class="panel-card match-score-card"><div class="card-heading"><div><span class="eyebrow">ЭФИРНОЕ ТАБЛО</span><h2>СЧЁТ И ВРЕМЯ</h2></div><span class="micro-tag">ЭФИР 16:9</span></div>
     <div class="score-control">
      <div class="team-box"><div class="team-side">ХОЗЯЕВА · <span id="homeScoreCode">ХОЗ</span></div><div id="homeScore" class="score-number">0</div><div class="score-tools"><button id="homeMinus" aria-label="Уменьшить счёт хозяев">−</button><button id="homePlus" aria-label="Увеличить счёт хозяев">+</button></div></div>
@@ -71,8 +76,8 @@
     </div>
    </div>
    <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">СОБЫТИЯ МАТЧА</span><h2>СОБЫТИЯ МАТЧА</h2></div></div>
-    <div class="two-fields"><label class="field-label">КОМАНДА СОБЫТИЯ<select id="eventTeam"><option value="home">Хозяева</option><option value="away">Гости</option></select></label><label class="field-label">АВТОР / ИГРОК<input id="eventPlayer" placeholder="№ · Имя Фамилия"></label></div>
-    <div class="two-fields"><label class="field-label">АВТОР ПАСА<input id="eventAssist" placeholder="Имя ассистента"></label><label class="field-label">ЗАМЕНА · УХОДИТ<input id="eventPlayerOut" placeholder="Фамилия игрока"></label></div>
+    <datalist id="livePlayerOptions"></datalist><div class="two-fields"><label class="field-label">КОМАНДА СОБЫТИЯ<select id="eventTeam"><option value="home">Хозяева</option><option value="away">Гости</option></select></label><label class="field-label">АВТОР / ИГРОК<input id="eventPlayer" list="livePlayerOptions" placeholder="Выбери или введи игрока"></label></div>
+    <div class="two-fields"><label class="field-label">АВТОР ПАСА<input id="eventAssist" list="livePlayerOptions" placeholder="Ассистент"></label><label class="field-label">ЗАМЕНА · УХОДИТ<input id="eventPlayerOut" list="livePlayerOptions" placeholder="Кто уходит"></label></div>
     <div class="event-grid"><button id="goalEvent" class="event-button goal">⚽<b>ГОЛ</b></button><button id="yellowEvent" class="event-button yellow">▰<b>ЖЁЛТАЯ</b></button><button id="redEvent" class="event-button red">▰<b>КРАСНАЯ</b></button><button id="subEvent" class="event-button blue">⇄<b>ЗАМЕНА</b></button></div>
    </div>
    <div class="panel-card penalty-card">
@@ -112,41 +117,16 @@
    <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">СОБЫТИЯ МАТЧА</span><h2>ПРОТОКОЛ СОБЫТИЙ</h2></div><span id="eventCount" class="micro-tag">0</span></div><div id="matchEventList" class="event-log"><div class="empty-note">События матча появятся после фиксации.</div></div><button id="clearMatchEvents" class="action-button full danger-action">ОЧИСТИТЬ ПРОТОКОЛ</button></div>
   </section>
   <section class="tab-panel" id="tab-teams">
-   <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">ОФОРМЛЕНИЕ КОМАНД</span><h2>КОМАНДЫ И ЭМБЛЕМЫ</h2></div><span class="micro-tag">ЛОКАЛЬНО</span></div>
-    <div class="identity-grid">
-     <div class="identity-box team-identity-card">
-      <div class="identity-head"><b>ХОЗЯЕВА</b><span id="homeLogoStatus">PNG</span></div>
-      <label class="field-label">НАЗВАНИЕ КОМАНДЫ<input id="homeName" value="АЛЬТ" maxlength="20" aria-label="Название команды хозяев"></label>
-      <label class="field-label">КОД В ЭФИРЕ<input id="homeCode" maxlength="3" placeholder="ALT" aria-label="Английский код команды хозяев"></label>
-      <div class="logo-preview" id="homeLogoPreview">H</div>
-      <input class="file-input" id="homeLogoFile" type="file" accept="image/png">
-      <label for="homeLogoFile" class="upload-button">ЗАГРУЗИТЬ PNG</label>
-     </div>
-     <div class="identity-box team-identity-card">
-      <div class="identity-head"><b>ГОСТИ</b><span id="awayLogoStatus">PNG</span></div>
-      <label class="field-label">НАЗВАНИЕ КОМАНДЫ<input id="awayName" value="БАРТ" maxlength="20" aria-label="Название команды гостей"></label>
-      <label class="field-label">КОД В ЭФИРЕ<input id="awayCode" maxlength="3" placeholder="BAR" aria-label="Английский код команды гостей"></label>
-      <div class="logo-preview" id="awayLogoPreview">A</div>
-      <input class="file-input" id="awayLogoFile" type="file" accept="image/png">
-      <label for="awayLogoFile" class="upload-button">ЗАГРУЗИТЬ PNG</label>
-     </div>
-    </div>
-    <p class="helper">Эмблемы показываются в матч-дей заставке, в перерыве и после матча. Во время игры на табло остаются только коды команд и счёт.</p>
-   </div>
-   <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">СОСТАВЫ</span><h2>СОСТАВЫ КОМАНД</h2></div></div>
-    <details class="inner-fold" open>
-     <summary><b>ХОЗЯЕВА</b><span>СТАРТОВЫЙ СОСТАВ / ЗАПАСНЫЕ</span></summary>
-     <label class="field-label">ОСНОВНОЙ СОСТАВ<textarea id="homeSquad" rows="6" placeholder="1; Имя Фамилия; Вратарь&#10;4; Имя Фамилия; Защитник&#10;10; Имя Фамилия; Нападающий"></textarea></label>
-     <label class="field-label">ЗАПАСНЫЕ<textarea id="homeSubs" rows="3" placeholder="12; Имя Фамилия; Вратарь&#10;17; Имя Фамилия; Защитник"></textarea></label>
-     <label class="field-label">ГЛАВНЫЙ ТРЕНЕР<input id="homeCoach" placeholder="Имя Фамилия"></label>
-    </details>
-    <details class="inner-fold">
-     <summary><b>ГОСТИ</b><span>СТАРТОВЫЙ СОСТАВ / ЗАПАСНЫЕ</span></summary>
-     <label class="field-label">ОСНОВНОЙ СОСТАВ<textarea id="awaySquad" rows="6" placeholder="1; Имя Фамилия; Вратарь&#10;7; Имя Фамилия; Полузащитник&#10;9; Имя Фамилия; Нападающий"></textarea></label>
-     <label class="field-label">ЗАПАСНЫЕ<textarea id="awaySubs" rows="3" placeholder="12; Имя Фамилия; Вратарь&#10;18; Имя Фамилия; Полузащитник"></textarea></label>
-     <label class="field-label">ГЛАВНЫЙ ТРЕНЕР<input id="awayCoach" placeholder="Имя Фамилия"></label>
-    </details>
-    <p class="helper">Формат игроков: номер; имя; позиция. Основной состав — до 11 игроков. Запасные — до 10.</p>
+   <div class="panel-card team-library-card">
+    <div class="card-heading"><div><span class="eyebrow">БАЗА КЛУБОВ · ЛОКАЛЬНОЕ ХРАНЕНИЕ</span><h2>МОИ КОМАНДЫ</h2></div><span id="teamLibraryCount" class="micro-tag">0 КОМАНД</span></div>
+    <p class="helper">Создай команду один раз. Эмблема, состав и данные сохраняются на этом устройстве для следующих матчей.</p>
+    <div class="team-library-toolbar"><label class="field-label">ВЫБРАТЬ КОМАНДУ<select id="teamLibrarySelect"></select></label><button id="teamNewBtn" class="action-button primary">＋ НОВАЯ КОМАНДА</button></div>
+    <div class="team-editor-grid"><label class="field-label">НАЗВАНИЕ КОМАНДЫ<input id="teamEditName" maxlength="36" placeholder="Название команды"></label><label class="field-label">КОД В ЭФИРЕ<input id="teamEditCode" maxlength="3" placeholder="HAM"></label></div><label class="field-label">ГЛАВНЫЙ ТРЕНЕР<input id="teamEditCoach" maxlength="48" placeholder="Имя и фамилия"></label>
+    <div class="team-logo-editor"><div id="teamEditLogoPreview" class="team-logo-preview">БЕЗ ЭМБЛЕМЫ</div><div class="team-logo-actions"><input class="file-input" id="teamEditLogoFile" type="file" accept="image/png"><label for="teamEditLogoFile" class="upload-button">ЗАГРУЗИТЬ PNG</label><button id="teamRemoveLogoBtn" class="text-button" type="button">УДАЛИТЬ ЭМБЛЕМУ</button></div></div>
+    <div class="team-editor-actions"><button id="teamSaveBtn" class="action-button primary">СОХРАНИТЬ КОМАНДУ</button><button id="teamDeleteBtn" class="action-button danger-action">УДАЛИТЬ КОМАНДУ</button></div>
+    <div class="team-roster-heading"><div><span class="eyebrow">СОСТАВ КОМАНДЫ</span><h3>ИГРОКИ</h3></div><span id="teamPlayerCount" class="micro-tag">0 ИГРОКОВ</span></div>
+    <div class="team-player-form"><label class="field-label">ИМЯ И ФАМИЛИЯ<input id="teamPlayerName" maxlength="48" placeholder="Имя Фамилия"></label><div class="team-editor-grid"><label class="field-label">НОМЕР<input id="teamPlayerNumber" type="number" min="1" max="99" placeholder="10"></label><label class="field-label">ПОЗИЦИЯ<select id="teamPlayerPosition"><option>Вратарь</option><option>Защитник</option><option>Полузащитник</option><option>Нападающий</option></select></label></div><div class="team-player-options"><label><input id="teamPlayerStarter" type="checkbox" checked> Основной состав</label><label><input id="teamPlayerCaptain" type="checkbox"> Капитан</label></div><div class="team-player-form-actions"><button id="teamAddPlayerBtn" class="action-button primary full">＋ ДОБАВИТЬ ИГРОКА</button><button id="teamCancelEditBtn" class="action-button full" type="button" hidden>ОТМЕНА</button></div></div>
+    <div id="teamPlayerList" class="team-player-list"><div class="empty-note">Добавь первого игрока.</div></div>
     <details class="inner-fold formation-fold">
      <summary><b>ТАКТИЧЕСКАЯ СХЕМА</b><span>4-3-3 / 4-4-2 / 4-2-3-1 И ДРУГИЕ</span></summary>
      <div class="formation-builder">
@@ -162,18 +142,20 @@
       <p class="helper">Перетаскивай номера игроков пальцем. Расстановка сохранится и появится в стартовом составе в эфире.</p>
      </div>
     </details>
+    <div class="team-apply-row"><label class="field-label">ИСПОЛЬЗОВАТЬ В МАТЧЕ<select id="teamApplySide"><option value="home">Как хозяев</option><option value="away">Как гостей</option></select></label><button id="teamApplyBtn" class="action-button primary">ПРИМЕНИТЬ →</button></div>
    </div>
-   <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">ГРАФИКА ИГРОКОВ</span><h2>КАРТОЧКА ИГРОКА</h2></div><span class="micro-tag">КАРТОЧКА ИГРОКА</span></div>
-    <div class="ad-upload-row"><div id="playerPortraitPreview" class="player-portrait-preview">№</div><div><input class="file-input" id="playerPortraitFile" type="file" accept="image/*"><label for="playerPortraitFile" class="upload-button">ЗАГРУЗИТЬ ФОТО</label><p class="helper">Фото игрока для полноэкранной эфирной карточки.</p></div></div>
-    <label class="field-label">ИГРОК<input id="playerName" placeholder="Имя Фамилия" maxlength="42"></label>
-    <div class="two-fields"><label class="field-label">НОМЕР<input id="playerNumber" placeholder="10" maxlength="3"></label><label class="field-label">ПОЗИЦИЯ<input id="playerPosition" placeholder="Нападающий" maxlength="28"></label></div>
-    <label class="field-label">КОМАНДА<select id="playerTeam"><option value="home">Хозяева</option><option value="away">Гости</option></select></label>
-   </div>
-   <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">СУДЕЙСКАЯ БРИГАДА</span><h2>СУДЕЙСКАЯ БРИГАДА</h2></div></div>
-    <label class="field-label">ГЛАВНЫЙ СУДЬЯ<input id="refMain" placeholder="Имя Фамилия"></label>
-    <div class="two-fields"><label class="field-label">ПОМОЩНИК 1<input id="refAssistant1" placeholder="Имя Фамилия"></label><label class="field-label">ПОМОЩНИК 2<input id="refAssistant2" placeholder="Имя Фамилия"></label></div>
-    <div class="two-fields"><label class="field-label">4-Й СУДЬЯ<input id="refFourth" placeholder="Имя Фамилия"></label><label class="field-label">ИНСПЕКТОР<input id="refInspector" placeholder="Имя Фамилия"></label></div>
-   </div>
+   
+   
+   
+   
+  <div id="legacyTeamCompatibility" hidden aria-hidden="true">
+ <input id="homeName" value="АЛЬТ"><input id="homeCode" value="ALT">
+ <div id="homeLogoPreview"></div><span id="homeLogoStatus"></span><input id="homeLogoFile" type="file" accept="image/png">
+ <textarea id="homeSquad"></textarea><textarea id="homeSubs"></textarea><input id="homeCoach">
+ <input id="awayName" value="БАРТ"><input id="awayCode" value="BAR">
+ <div id="awayLogoPreview"></div><span id="awayLogoStatus"></span><input id="awayLogoFile" type="file" accept="image/png">
+ <textarea id="awaySquad"></textarea><textarea id="awaySubs"></textarea><input id="awayCoach">
+</div>
   </section>
 
   <section class="tab-panel" id="tab-graphics">
@@ -232,6 +214,17 @@
     <div class="two-fields"><label class="field-label">ДЛИТЕЛЬНОСТЬ<select id="adDuration"><option value="8">8 секунд</option><option value="12" selected>12 секунд</option><option value="20">20 секунд</option></select></label><label class="field-label">ФОРМАТ<select id="adFormat"><option value="full">Полноэкранная заставка</option><option value="banner">Плашка поверх эфира</option></select></label></div>
     <div class="button-row"><button id="playAd" class="action-button primary" disabled>▶ ВЫВЕСТИ В ЭФИР</button><button id="stopAd" class="action-button">ЗАКРЫТЬ РЕКЛАМУ</button></div>
    </div>
+  <details class="graphics-support-fold"><summary>КАРТОЧКА ИГРОКА<span>НАСТРОЙКИ ГРАФИКИ</span></summary><div class="panel-card"><div class="card-heading"><div><span class="eyebrow">ГРАФИКА ИГРОКОВ</span><h2>КАРТОЧКА ИГРОКА</h2></div><span class="micro-tag">КАРТОЧКА ИГРОКА</span></div>
+    <div class="ad-upload-row"><div id="playerPortraitPreview" class="player-portrait-preview">№</div><div><input class="file-input" id="playerPortraitFile" type="file" accept="image/*"><label for="playerPortraitFile" class="upload-button">ЗАГРУЗИТЬ ФОТО</label><p class="helper">Фото игрока для полноэкранной эфирной карточки.</p></div></div>
+    <label class="field-label">ИГРОК<input id="playerName" placeholder="Имя Фамилия" maxlength="42"></label>
+    <div class="two-fields"><label class="field-label">НОМЕР<input id="playerNumber" placeholder="10" maxlength="3"></label><label class="field-label">ПОЗИЦИЯ<input id="playerPosition" placeholder="Нападающий" maxlength="28"></label></div>
+    <label class="field-label">КОМАНДА<select id="playerTeam"><option value="home">Хозяева</option><option value="away">Гости</option></select></label>
+   </div></details>
+<details class="graphics-support-fold"><summary>СУДЕЙСКАЯ БРИГАДА<span>НАСТРОЙКИ ГРАФИКИ</span></summary><div class="panel-card"><div class="card-heading"><div><span class="eyebrow">СУДЕЙСКАЯ БРИГАДА</span><h2>СУДЕЙСКАЯ БРИГАДА</h2></div></div>
+    <label class="field-label">ГЛАВНЫЙ СУДЬЯ<input id="refMain" placeholder="Имя Фамилия"></label>
+    <div class="two-fields"><label class="field-label">ПОМОЩНИК 1<input id="refAssistant1" placeholder="Имя Фамилия"></label><label class="field-label">ПОМОЩНИК 2<input id="refAssistant2" placeholder="Имя Фамилия"></label></div>
+    <div class="two-fields"><label class="field-label">4-Й СУДЬЯ<input id="refFourth" placeholder="Имя Фамилия"></label><label class="field-label">ИНСПЕКТОР<input id="refInspector" placeholder="Имя Фамилия"></label></div>
+   </div></details>
   </section>
 
   
@@ -284,4 +277,4 @@
 </main>
 <footer class="bottom-bar"><span>SKORESTREAM <b>СТУДИЯ ТРАНСЛЯЦИИ</b></span><span id="footerState">НЕТ ИСТОЧНИКА КАМЕРЫ</span><span>ВЫХОД ЭФИРА <i>◆</i></span></footer>
 </div>
-<script src="./graphics-templates.js" defer></script><script src="./app.js" defer></script></body></html>
+<script src="./graphics-templates.js?v=0.14.0" defer></script><script src="./app.js?v=0.14.0" defer></script></body></html>
