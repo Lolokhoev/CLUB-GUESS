@@ -46,6 +46,10 @@
 .setting input{accent-color:#2877ff}.setting input[type=range]{width:120px}
 .settings-actions{display:flex;gap:10px;margin-top:18px}.settings-actions button{flex:1;border:0;border-radius:13px;padding:13px;font-weight:700;color:white;background:#2368d8}.settings-actions .secondary{background:#26384e}
 #gasBtn,#brakeBtn,#interactBtn{display:none}
+#staminaHud{position:absolute;left:24px;bottom:142px;width:126px;pointer-events:none;z-index:4;text-shadow:0 2px 6px #0008}
+#staminaHud small{display:block;color:#dce7f3;font-size:9px;letter-spacing:.1em;margin-top:4px}
+#staminaTrack{height:6px;border-radius:8px;background:#102034aa;overflow:hidden;border:1px solid #ffffff44}
+#staminaFill{display:block;height:100%;width:100%;background:linear-gradient(90deg,#6ac1ff,#d6edff);border-radius:8px;transition:width .12s}
 #speedHud{display:none;position:absolute;right:18px;bottom:92px;min-width:110px;padding:10px 13px;border:1px solid #ffffff24;border-radius:15px;background:#0d192bd9;backdrop-filter:blur(14px);text-align:center;box-shadow:0 10px 28px #0004}
 #speedHud strong{display:block;font-size:26px;line-height:1.05;font-variant-numeric:tabular-nums}#speedHud small{font-size:10px;color:#a8bad0;letter-spacing:.12em}
 @media(max-height:430px){.settings-panel{padding:15px}.setting{padding:9px 0}}
@@ -69,7 +73,7 @@
   <div class="brand"><b>GTA ИНГУШЕТИЯ</b><small>Новый Редант · WORLD UPDATE 2.0</small></div>
   <div class="top-right"><div class="status"><div id="status">Подготовка 3D-сцены…</div><div id="counter">Загрузка мира</div><div id="clockHud">ДЕНЬ · 13:00</div><div id="fpsHud">FPS --</div><div id="xpHud">XP 0</div><div style="font-size:10px;color:#b8c6d8;margin-top:5px">Школа №5 · школа №24 на территории</div></div><button id="menuBtn" aria-label="Настройки">⚙</button></div>
  </div>
- <div id="toast"></div><canvas id="miniMap" width="260" height="260"></canvas><div id="missionHud"><strong id="missionTitle">НОВОЕ ЗАДАНИЕ</strong><span id="missionDistance">Нажми «Задание»</span></div><button id="missionBtn" class="action small">ЗАДАНИЕ</button><div id="speedHud"><strong id="speedValue">0</strong><small>КМ/Ч</small></div>
+ <div id="toast"></div><div id="staminaHud"><div id="staminaTrack"><i id="staminaFill"></i></div><small>ВЫНОСЛИВОСТЬ</small></div><canvas id="miniMap" width="260" height="260"></canvas><div id="missionHud"><strong id="missionTitle">НОВОЕ ЗАДАНИЕ</strong><span id="missionDistance">Нажми «Задание»</span></div><button id="missionBtn" class="action small">ЗАДАНИЕ</button><div id="speedHud"><strong id="speedValue">0</strong><small>КМ/Ч</small></div>
  <div id="lookZone"><div id="crosshair"></div></div>
  <div class="controls">
   <div id="joystick"><div class="stick-base"></div><div id="stick"></div></div>
@@ -134,14 +138,27 @@ function playSfx(type='tap'){
  if(!settings.sound)return;
  try{const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;audioContext=audioContext||new AudioCtx();if(audioContext.state==='suspended')audioContext.resume();
   const osc=audioContext.createOscillator(),gain=audioContext.createGain(),now=audioContext.currentTime;
-  const freq=type==='mission'?760:type==='horn'?190:type==='interact'?430:540;
-  osc.type=type==='horn'?'sawtooth':'sine';osc.frequency.setValueAtTime(freq,now);
+  const freq=type==='mission'?760:type==='horn'?190:type==='interact'?430:type==='step'?105:540;
+  osc.type=type==='horn'?'sawtooth':type==='step'?'triangle':'sine';osc.frequency.setValueAtTime(freq,now);
   if(type==='mission')osc.frequency.exponentialRampToValueAtTime(980,now+.18);
-  gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(type==='horn'?.08:.035,now+.015);gain.gain.exponentialRampToValueAtTime(.0001,now+(type==='horn'?.32:.16));
+  gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(type==='horn'?.08:type==='step'?.018:.035,now+.015);gain.gain.exponentialRampToValueAtTime(.0001,now+(type==='horn'?.32:type==='step'?.07:.16));
   osc.connect(gain);gain.connect(audioContext.destination);osc.start(now);osc.stop(now+(type==='horn'?.34:.18));
  }catch(e){}
 }
 
+function ensureEngineAudio(){
+ if(!settings.sound||!audioContext||engineOsc)return;
+ try{engineOsc=audioContext.createOscillator();engineFilter=audioContext.createBiquadFilter();engineGain=audioContext.createGain();engineOsc.type='sawtooth';engineOsc.frequency.value=52;engineFilter.type='lowpass';engineFilter.frequency.value=230;engineGain.gain.value=.0001;engineOsc.connect(engineFilter);engineFilter.connect(engineGain);engineGain.connect(audioContext.destination);engineOsc.start();}catch(e){engineOsc=null;engineGain=null;engineFilter=null;}
+}
+function updateEngineAudio(dt){
+ if(!settings.sound){if(engineGain&&audioContext)engineGain.gain.setTargetAtTime(.0001,audioContext.currentTime,.12);return;}
+ ensureEngineAudio();if(!engineOsc||!audioContext)return;
+ const speed=Math.abs(playerState.carSpeed),active=playerState.inCar;
+ const freq=active?48+speed*5.2+(playerState.gas?18:0):42;
+ engineOsc.frequency.setTargetAtTime(freq,audioContext.currentTime,.08);
+ engineFilter.frequency.setTargetAtTime(active?210+speed*20:110,audioContext.currentTime,.12);
+ engineGain.gain.setTargetAtTime(active?.035+Math.min(.035,speed*.0015):.0001,audioContext.currentTime,.1);
+}
 const vehicleList=[],trafficList=[],pedestrians=[],worldObstacles=[];
 const roadSegments=[],poiData=[],poiMeshes=[];const worldOctree=new Octree();let collisionReady=false,worldLoaded=false,paused=true,gameStarted=false;
 const wheelGeo=new THREE.CylinderGeometry(.34,.34,.18,12);
@@ -300,7 +317,8 @@ function makePlayer(){
  g.userData.limbs=limbs;g.position.set(0,0,0);scene.add(g);return g;
 }
 const player=makePlayer();
-const playerState={x:0,z:0,y:0,vy:0,yaw:0,pitch:.26,moveX:0,moveY:0,running:false,grounded:true,inCar:false,vehicle:null,carSpeed:0,gas:false,brake:false,walkPhase:0,xp:0};
+const playerState={x:0,z:0,y:0,vy:0,yaw:0,pitch:.26,moveX:0,moveY:0,running:false,grounded:true,inCar:false,vehicle:null,carSpeed:0,gas:false,brake:false,walkPhase:0,stamina:100,xp:0};
+let lastStepPhase=0,engineOsc=null,engineGain=null,engineFilter=null;
 const playerCollider=new Capsule(new THREE.Vector3(0,.35,0),new THREE.Vector3(0,1.35,0),.35);
 const cameraDesired=new THREE.Vector3(),cameraFocus=new THREE.Vector3();
 let cameraReady=false,gameHours=13,environmentTick=0,fpsFrames=0,fpsTime=0,lastFPS=0;
@@ -500,7 +518,7 @@ function animate(now){
  if(!paused){
   const forward=-playerState.moveY,strafe=playerState.moveX,mag=Math.hypot(forward,strafe);playerState.walkPhase+=(mag>.08?dt*(playerState.running?13:8):0);
   if(!playerState.inCar){
-   let dx=0,dz=0;if(mag>.08){const f=forward/mag,side=strafe/mag,speed=playerState.running?7.2:4.2;dx=(Math.sin(playerState.yaw)*f+Math.cos(playerState.yaw)*side)*speed*dt;dz=(-Math.cos(playerState.yaw)*f+Math.sin(playerState.yaw)*side)*speed*dt;player.rotation.y=Math.atan2(dx,dz);}
+   let dx=0,dz=0;if(mag>.08){const f=forward/mag,side=strafe/mag,speed=wantsRun?7.2:4.2;dx=(Math.sin(playerState.yaw)*f+Math.cos(playerState.yaw)*side)*speed*dt;dz=(-Math.cos(playerState.yaw)*f+Math.sin(playerState.yaw)*side)*speed*dt;player.rotation.y=Math.atan2(dx,dz);}
    playerState.vy-=19*dt;let dy=playerState.vy*dt;if(playerState.y+dy<=0){dy=-playerState.y;playerState.vy=0;playerState.grounded=true;}else playerState.grounded=false;movePlayerCollision(dx,dy,dz);
    if(playerState.y<.02&&playerState.vy===0){playerState.y=0;playerState.grounded=true;}player.position.set(playerState.x,playerState.y,playerState.z);
    const moving=mag>.08;player.userData.limbs.forEach((limb,i)=>{limb.rotation.x=moving?Math.sin(playerState.walkPhase+(i%2)*Math.PI)*.62:0;});
@@ -509,7 +527,7 @@ function animate(now){
   updateLife(dt,now);updateSceneTime(dt);updateWeather(dt);updateMission(dt);miniMapTime+=dt;if(miniMapTime>.18){drawMiniMap();miniMapTime=0;}
   fpsFrames++;fpsTime+=frameDelta;if(fpsTime>=.75){lastFPS=Math.round(fpsFrames/fpsTime);fpsFrames=0;fpsTime=0;const stat=document.querySelector('#fpsHud');if(stat)stat.textContent='FPS '+lastFPS;}
  }
- syncVehicleControls();cameraUpdate(dt);renderer.render(scene,camera);
+ updateEngineAudio(dt);syncVehicleControls();cameraUpdate(dt);renderer.render(scene,camera);
 }
 renderer.setAnimationLoop(animate);
 const joystick=document.querySelector('#joystick'),stick=document.querySelector('#stick');
@@ -528,7 +546,6 @@ look.addEventListener('pointerup',endLook);look.addEventListener('pointercancel'
 const runBtn=document.querySelector('#runBtn');
 runBtn.addEventListener('pointerdown',()=>{playerState.running=true;runBtn.style.background='#245a9c';});
 ['pointerup','pointercancel','pointerleave'].forEach(ev=>runBtn.addEventListener(ev,()=>{playerState.running=false;runBtn.style.background='';}));
-document.querySelector('#jumpBtn').addEventListener('pointerdown',()=>{if(!playerState.inCar&&playerState.grounded){playerState.vy=7.4;playerState.grounded=false;}});
 const interactBtn=document.querySelector('#interactBtn'),gasBtn=document.querySelector('#gasBtn'),brakeBtn=document.querySelector('#brakeBtn'),jumpBtn=document.querySelector('#jumpBtn');
 function nearestVehicle(maxDistance=12){let found=null,best=maxDistance;for(const v of vehicleList){const d=Math.hypot(v.position.x-playerState.x,v.position.z-playerState.z);if(d<best){best=d;found=v;}}return found?{item:found,distance:best}:null;}
 function nearestPedestrian(maxDistance=4.5){let found=null,best=maxDistance;for(const p of pedestrians){const d=Math.hypot(p.position.x-playerState.x,p.position.z-playerState.z);if(d<best){best=d;found=p;}}return found?{item:found,distance:best}:null;}
@@ -580,7 +597,7 @@ document.querySelector('#startBtn').addEventListener('click',async()=>{
  try{if(screen.orientation?.lock)await screen.orientation.lock('landscape');}catch(e){}
  if(!mapReady){try{await loadOSM();mapReady=true;}catch(err){console.warn(err);addFallback();statusEl.textContent='Резервная 3D-сцена';counterEl.textContent='Нет связи с картой OSM';showToast('Не удалось загрузить карту — включена резервная сцена');}}
  if(!worldLoaded){addFallback();worldLoaded=true;}
- document.querySelector('#quality').value=settings.quality;document.querySelector('#sensitivity').value=String(settings.sensitivity);document.querySelector('#cameraDistance').value=String(settings.cameraDistance);document.querySelector('#xpHud').textContent='XP '+playerState.xp;document.querySelector('#hints').checked=!!settings.hints;document.querySelector('#vibration').checked=!!settings.vibration;document.querySelector('#weather').value=settings.weather;document.querySelector('#timeMode').value=settings.timeMode;document.querySelector('#sound').checked=!!settings.sound;document.querySelector('#miniMapToggle').checked=!!settings.minimap;
+ playSfx('tap');ensureEngineAudio();document.querySelector('#quality').value=settings.quality;document.querySelector('#sensitivity').value=String(settings.sensitivity);document.querySelector('#cameraDistance').value=String(settings.cameraDistance);document.querySelector('#xpHud').textContent='XP '+playerState.xp;document.querySelector('#hints').checked=!!settings.hints;document.querySelector('#vibration').checked=!!settings.vibration;document.querySelector('#weather').value=settings.weather;document.querySelector('#timeMode').value=settings.timeMode;document.querySelector('#sound').checked=!!settings.sound;document.querySelector('#miniMapToggle').checked=!!settings.minimap;
  applyQuality();applyWeather(settings.weather);updateSceneTime(0);drawMiniMap();syncVehicleControls();setPaused(false);showToast('Добро пожаловать в Новый Редант');
 });
 if(!['low','medium','high'].includes(settings.quality))settings.quality='medium';if(!['clear','rain','snow'].includes(settings.weather))settings.weather='clear';if(!['auto','day','night'].includes(settings.timeMode))settings.timeMode='auto';
