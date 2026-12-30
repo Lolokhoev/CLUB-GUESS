@@ -670,7 +670,12 @@ let last=performance.now(),miniMapTime=0;
 function animate(now){
  const frameDelta=Math.min(.04,(now-last)/1000||.016);last=now;const dt=paused?0:frameDelta;
  if(!paused){
-  const forward=-playerState.moveY,strafe=playerState.moveX,mag=Math.hypot(forward,strafe);playerState.walkPhase+=(mag>.08?dt*(playerState.running?13:8):0);
+  const forward=-playerState.moveY,strafe=playerState.moveX,mag=Math.hypot(forward,strafe);
+  const wantsRun=!playerState.inCar&&playerState.running&&mag>.08&&playerState.stamina>0;
+  if(wantsRun)playerState.stamina=Math.max(0,playerState.stamina-24*dt);else playerState.stamina=Math.min(100,playerState.stamina+15*dt);
+  if(playerState.stamina<=0)playerState.running=false;
+  playerState.walkPhase+=(mag>.08?dt*(wantsRun?13:8):0);
+  const staminaFill=document.querySelector('#staminaFill');if(staminaFill)staminaFill.style.width=playerState.stamina.toFixed(1)+'%';
   if(!playerState.inCar){
    let dx=0,dz=0;if(mag>.08){const f=forward/mag,side=strafe/mag,speed=wantsRun?7.2:4.2;dx=(Math.sin(playerState.yaw)*f+Math.cos(playerState.yaw)*side)*speed*dt;dz=(-Math.cos(playerState.yaw)*f+Math.sin(playerState.yaw)*side)*speed*dt;player.rotation.y=Math.atan2(dx,dz);}
    playerState.vy-=19*dt;let dy=playerState.vy*dt;if(playerState.y+dy<=0){dy=-playerState.y;playerState.vy=0;playerState.grounded=true;}else playerState.grounded=false;movePlayerCollision(dx,dy,dz);
@@ -715,7 +720,7 @@ function syncVehicleControls(){
  gasBtn.style.display=playerState.inCar?'grid':'none';brakeBtn.style.display=playerState.inCar?'grid':'none';
  interactBtn.style.display=(playerState.inCar||carNear||pedNear)?'grid':'none';interactBtn.textContent=playerState.inCar?'ВЫЙТИ':carNear?'СЕСТЬ':'ОБЩАТЬСЯ';
  runBtn.style.display=playerState.inCar?'none':'grid';jumpBtn.style.display='grid';jumpBtn.textContent=playerState.inCar?'СИГНАЛ':'ПРЫЖОК';
- document.querySelector('#speedHud').style.display=playerState.inCar?'block':'none';document.querySelector('#speedValue').textContent=String(Math.round(Math.abs(playerState.carSpeed)*3.6));document.querySelector('#vehicleName').textContent=playerState.vehicle?.userData?.kind||'АВТОМОБИЛЬ';
+ document.querySelector('#speedHud').style.display=playerState.inCar?'block':'none';document.querySelector('#staminaHud').style.display=playerState.inCar?'none':'block';document.querySelector('#speedValue').textContent=String(Math.round(Math.abs(playerState.carSpeed)*3.6));document.querySelector('#vehicleName').textContent=playerState.vehicle?.userData?.kind||'АВТОМОБИЛЬ';
 }
 document.querySelector('#missionBtn').addEventListener('click',()=>{if(mission.active){mission.active=false;if(mission.marker)mission.marker.visible=false;document.querySelector('#missionHud').style.display='none';document.querySelector('#missionBtn').textContent='ЗАДАНИЕ';showToast('Задание отменено');}else{if(mission.completed>0)createMissionMarker();startMission();}});
 document.querySelector('#fullBtn').addEventListener('click',async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();if(screen.orientation?.lock)await screen.orientation.lock('landscape');}catch(e){showToast('Поворот экрана включи на телефоне');}});
