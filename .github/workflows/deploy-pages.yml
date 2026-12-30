@@ -64,7 +64,7 @@ jobs:
           cp -R gta-ingushetia/. dist/gta-ingushetia/
           test -s dist/gta-ingushetia/index.html
 
-      - name: Publish abandoned complex game\n        run: |\n          mkdir -p dist/abandoned-complex\n          cp -R abandoned-complex/. dist/abandoned-complex/\n          test -s dist/abandoned-complex/index.html\n          test -s dist/abandoned-complex/game.js\n\n      - name: Check seller finder syntax
+      - name: Check abandoned complex game syntax\n        run: node --check abandoned-complex/game.js\n\n      - name: Publish abandoned complex game\n        run: |\n          mkdir -p dist/abandoned-complex\n          cp -R abandoned-complex/. dist/abandoned-complex/\n          test -s dist/abandoned-complex/index.html\n          test -s dist/abandoned-complex/game.js\n\n      - name: Check seller finder syntax
         run: |
           node --check finder/app.js
           node --check finder/data.js
