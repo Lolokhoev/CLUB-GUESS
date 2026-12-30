@@ -2,8 +2,8 @@
 <html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#111821"><meta name="description" content="SKORESTREAM — профессиональная студия футбольных трансляций">
-<link rel="manifest" href="./manifest.webmanifest?v=0.20.0"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="stylesheet" href="./styles.css?v=0.20.0">
-<title>SKORESTREAM 0.20.0 — Студия футбольных трансляций</title></head><body>
+<link rel="manifest" href="./manifest.webmanifest?v=0.21.0"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="stylesheet" href="./styles.css?v=0.21.0">
+<title>SKORESTREAM 0.21.0 — Студия футбольных трансляций</title></head><body>
 <div class="rotate-guard"><div class="rotate-icon">↻</div><b>ПОВЕРНИТЕ ТЕЛЕФОН</b><span>Студия рассчитана на горизонтальный экран 16:9</span></div>
 <div class="intro-screen dismissed" id="introScreen">
  <div class="intro-grid"></div><div class="intro-orbit one"></div><div class="intro-orbit two"></div><div class="intro-sweep"></div>
@@ -14,7 +14,7 @@
 <header class="topbar">
  <div class="brand-lockup"><div class="brand-symbol">S<span>.</span></div><div><div class="brand-name">SKORE<span>STREAM</span></div><div class="brand-caption">СТУДИЯ ТРАНСЛЯЦИИ</div></div></div>
  <div class="top-status"><i id="statusLed"></i><span id="statusText">СТУДИЯ ГОТОВА</span><em></em><small>ЭФИР</small><b id="programName">В ЭФИРЕ</b></div>
- <div class="top-actions"><button class="icon-button live-quick-toggle" id="liveModeHeaderBtn" title="Открыть эфирный режим" aria-label="Открыть эфирный режим"><span data-control-icon><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9a10 10 0 0 0 0 6M19 9a10 10 0 0 1 0 6M8 11a6 6 0 0 0 0 2M16 11a6 6 0 0 1 0 2"/><circle cx="12" cy="12" r="2"/><path d="M12 14v7"/></svg></span></button><span class="version-tag">ВЕРСИЯ 0.20.0</span><button class="icon-button" id="introAgain" title="Открыть заставку" aria-label="Открыть заставку"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1-4.4-4.3 6.1-.9L12 3Z"/></svg></button><button class="icon-button" id="fullscreenBtn" title="Полный экран" aria-label="Полный экран"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 3H4a1 1 0 0 0-1 1v4M16 3h4a1 1 0 0 1 1 1v4M3 16v4a1 1 0 0 0 1 1h4M21 16v4a1 1 0 0 1-1 1h-4"/></svg></button><button class="icon-button" id="installBtn" hidden title="Установить" aria-label="Установить"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></svg></button></div>
+ <div class="top-actions"><button class="icon-button live-quick-toggle" id="liveModeHeaderBtn" title="Открыть эфирный режим" aria-label="Открыть эфирный режим"><span data-control-icon><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9a10 10 0 0 0 0 6M19 9a10 10 0 0 1 0 6M8 11a6 6 0 0 0 0 2M16 11a6 6 0 0 1 0 2"/><circle cx="12" cy="12" r="2"/><path d="M12 14v7"/></svg></span></button><span class="version-tag">ВЕРСИЯ 0.21.0</span><button class="icon-button" id="introAgain" title="Открыть заставку" aria-label="Открыть заставку"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1-4.4-4.3 6.1-.9L12 3Z"/></svg></button><button class="icon-button" id="fullscreenBtn" title="Полный экран" aria-label="Полный экран"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 3H4a1 1 0 0 0-1 1v4M16 3h4a1 1 0 0 1 1 1v4M3 16v4a1 1 0 0 0 1 1h4M21 16v4a1 1 0 0 1-1 1h-4"/></svg></button><button class="icon-button" id="installBtn" hidden title="Установить" aria-label="Установить"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></svg></button></div>
 </header>
 <main class="studio-layout">
 <section class="stage-column">
@@ -51,7 +51,18 @@
   <section class="tab-panel" id="tab-director">
    <div class="panel-card director-card"><div class="card-heading"><div><span class="eyebrow">ПРЯМОЙ ЭФИР / 01</span><h2>РЕЖИССЁРСКИЙ ПУЛЬТ</h2></div><span class="on-air-badge">ПРЕДПРОСМОТР / ЭФИР</span></div>
     
-    <p class="helper">Выбери сцену в разделе «Графика», проверь предпросмотр и выведи её в эфир.</p>
+    <p class="helper">Собери порядок графических сцен заранее. Выбирай cue для PREVIEW, затем нажимай TAKE на мониторе, чтобы вывести его в программу.</p>
+     <section class="scene-queue-panel" aria-label="Очередь эфирных сцен">
+      <div class="scene-queue-head"><div><span class="eyebrow">CUE LIST / РЕЖИССУРА</span><strong>ОЧЕРЕДЬ СЦЕН</strong></div><span id="sceneQueueCount" class="micro-tag">0 СЦЕН</span></div>
+      <div id="sceneQueueCurrent" class="scene-queue-current">PREVIEW · ПРЕДМАТЧЕВАЯ ЗАСТАВКА</div>
+      <div class="scene-queue-actions">
+       <button id="sceneQueueAdd" class="scene-queue-add" type="button">＋ ДОБАВИТЬ PREVIEW</button>
+       <button id="sceneQueuePrev" type="button" aria-label="Предыдущая сцена" title="Предыдущая сцена">←</button>
+       <button id="sceneQueueNext" type="button" aria-label="Следующая сцена" title="Следующая сцена">→</button>
+       <button id="sceneQueueClear" class="scene-queue-clear" type="button">ОЧИСТИТЬ</button>
+      </div>
+      <div id="sceneQueueList" class="scene-queue-list"><div class="scene-queue-empty">Очередь пуста. Выбери сцену и добавь её в список.</div></div>
+     </section>
     <button class="section-link" type="button" data-open-tab="replay"><span>ПОВТОРЫ И ОБЗОРЫ</span><b>ОТКРЫТЬ →</b></button>
     <div class="two-fields"><label class="field-label">ПЕРЕХОД<select id="transitionStyle"><option value="stinger">ЗАСТАВКА SKORE</option><option value="cut">СКЛЕЙКА · МГНОВЕННО</option></select></label></div>
     
@@ -308,4 +319,4 @@
 </main>
 <footer class="bottom-bar"><span>SKORESTREAM <b>СТУДИЯ ТРАНСЛЯЦИИ</b></span><span id="footerState">НЕТ ИСТОЧНИКА КАМЕРЫ</span><span>ВЫХОД ЭФИРА <i>◆</i></span></footer>
 </div>
-<script src="./graphics-templates.js?v=0.20.0" defer></script><script src="./app.js?v=0.20.0" defer></script></body></html>
+<script src="./graphics-templates.js?v=0.21.0" defer></script><script src="./app.js?v=0.21.0" defer></script></body></html>
