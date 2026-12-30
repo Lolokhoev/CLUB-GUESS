@@ -162,7 +162,7 @@ function updateEngineAudio(dt){
  engineGain.gain.setTargetAtTime(active?.035+Math.min(.035,speed*.0015):.0001,audioContext.currentTime,.1);
 }
 const vehicleList=[],trafficList=[],pedestrians=[],worldObstacles=[];
-const roadSegments=[],poiData=[],poiMeshes=[];const worldOctree=new Octree();let collisionReady=false,worldLoaded=false,paused=true,gameStarted=false;
+const roadSegments=[],roadPaths=[],poiData=[],poiMeshes=[];const worldOctree=new Octree();let collisionReady=false,worldLoaded=false,paused=true,gameStarted=false;
 const wheelGeo=new THREE.CylinderGeometry(.34,.34,.18,12);
 wheelGeo.rotateZ(Math.PI/2);
 const wheelMat=new THREE.MeshStandardMaterial({color:0x171a1d,roughness:.95});
@@ -288,34 +288,24 @@ async function loadPedestrianAssets(){
 }
 
 function makeCar(kind='sedan',color=0x9ca6ad){
- const car=new THREE.Group(),paint=new THREE.MeshStandardMaterial({color,metalness:.48,roughness:.34});
+ const car=new THREE.Group(),visual=new THREE.Group(),paint=new THREE.MeshStandardMaterial({color,metalness:.48,roughness:.34});
+ visual.rotation.y=Math.PI;car.add(visual);
  const van=kind==='gazelle',suv=kind==='niva'||kind==='patriot',length=van?5.4:suv?4.25:kind==='vesta'?4.45:4.15,width=van?2.05:suv?1.95:1.82;
- const body=new THREE.Mesh(new THREE.BoxGeometry(width,.72,length),paint);body.position.y=.78;car.add(body);
- const cabin=new THREE.Mesh(new THREE.BoxGeometry(width*.86,van?1.15:.92,length*(van?.48:.53)),glassMat);
- cabin.position.set(0,1.52,van?-.12:(kind==='niva'||kind==='patriot'?-0.02:-.05));car.add(cabin);
- const grille=new THREE.Mesh(new THREE.BoxGeometry(width*.34,.18,.07),new THREE.MeshStandardMaterial({color:0x171b1e,metalness:.2,roughness:.65}));grille.position.set(0,.82,length*.505);car.add(grille);
- if(suv){const railMat=new THREE.MeshStandardMaterial({color:0x30373b,metalness:.7});for(const x of [-width*.34,width*.34]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.06,.07,length*.55),railMat);rail.position.set(x,2.18,-.05);car.add(rail);}}
- const roof=new THREE.Mesh(new THREE.BoxGeometry(width*.88,.12,length*(van?.48:.54)),paint);roof.position.set(0,2.08,van?-.12:-.05);car.add(roof);
- const bumperMat=new THREE.MeshStandardMaterial({color:0x252a2d,roughness:.8});
- for(const z of [-length*.48,length*.48]){const bumper=new THREE.Mesh(new THREE.BoxGeometry(width*1.02,.2,.16),bumperMat);bumper.position.set(0,.52,z);car.add(bumper);}
- for(const x of [-width*.5,width*.5]){
-  for(const z of [-length*.31,length*.31]){
-   const w=new THREE.Mesh(wheelGeo,wheelMat);w.position.set(x,.43,z);car.add(w);
-  }
- }
- for(const x of [-.57,.57]){
-  const h=new THREE.Mesh(new THREE.BoxGeometry(.32,.18,.06),lampMat);h.position.set(x,.91,length*.505);car.add(h);
-  const tail=new THREE.Mesh(new THREE.BoxGeometry(.25,.16,.06),new THREE.MeshStandardMaterial({color:0x9e2525,emissive:0x3d0808}));tail.position.set(x,.9,-length*.505);car.add(tail);
- }
- const wheels=car.children.filter(c=>c.geometry===wheelGeo);
-  const mirrorsMat=new THREE.MeshStandardMaterial({color:0x252a2d,metalness:.25});
-  for(const x of [-1,1]){const mirror=new THREE.Mesh(new THREE.BoxGeometry(.2,.12,.25),mirrorsMat);mirror.position.set(x*(width*.52),1.48,length*.19);car.add(mirror);}
-  const plate=new THREE.Mesh(new THREE.BoxGeometry(.62,.16,.035),new THREE.MeshStandardMaterial({color:0xe9ecef,roughness:.7}));plate.position.set(0,.64,length*.515);car.add(plate);
-  const trimMat=new THREE.MeshStandardMaterial({color:0x31383d,metalness:.25});
-  for(const z of [-length*.18,length*.18]){const trim=new THREE.Mesh(new THREE.BoxGeometry(width+.025,.07,.07),trimMat);trim.position.set(0,.77,z);car.add(trim);}
-  car.userData={length,width,kind,wheels,frontWheels:wheels.filter(w=>w.position.z>0)};
- return car;
+ const body=new THREE.Mesh(new THREE.BoxGeometry(width,.72,length),paint);body.position.y=.78;visual.add(body);
+ const cabin=new THREE.Mesh(new THREE.BoxGeometry(width*.86,van?1.15:.92,length*(van?.48:.53)),glassMat);cabin.position.set(0,1.52,van?-.12:(kind==='niva'||kind==='patriot'?-0.02:-.05));visual.add(cabin);
+ const grille=new THREE.Mesh(new THREE.BoxGeometry(width*.34,.18,.07),new THREE.MeshStandardMaterial({color:0x171b1e,metalness:.2,roughness:.65}));grille.position.set(0,.82,length*.505);visual.add(grille);
+ if(suv){const railMat=new THREE.MeshStandardMaterial({color:0x30373b,metalness:.7});for(const x of [-width*.34,width*.34]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.06,.07,length*.55),railMat);rail.position.set(x,2.18,-.05);visual.add(rail);}}
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(width*.88,.12,length*(van?.48:.54)),paint);roof.position.set(0,2.08,van?-.12:-.05);visual.add(roof);
+ const bumperMat=new THREE.MeshStandardMaterial({color:0x252a2d,roughness:.8});for(const z of [-length*.48,length*.48]){const bumper=new THREE.Mesh(new THREE.BoxGeometry(width*1.02,.2,.16),bumperMat);bumper.position.set(0,.52,z);visual.add(bumper);}
+ for(const x of [-width*.5,width*.5])for(const z of [-length*.31,length*.31]){const w=new THREE.Mesh(wheelGeo,wheelMat);w.position.set(x,.43,z);visual.add(w);}
+ for(const x of [-.57,.57]){const h=new THREE.Mesh(new THREE.BoxGeometry(.32,.18,.06),lampMat);h.position.set(x,.91,length*.505);visual.add(h);const tail=new THREE.Mesh(new THREE.BoxGeometry(.25,.16,.06),new THREE.MeshStandardMaterial({color:0x9e2525,emissive:0x3d0808}));tail.position.set(x,.9,-length*.505);visual.add(tail);}
+ const wheels=visual.children.filter(c=>c.geometry===wheelGeo),mirrorsMat=new THREE.MeshStandardMaterial({color:0x252a2d,metalness:.25});
+ for(const x of [-1,1]){const mirror=new THREE.Mesh(new THREE.BoxGeometry(.2,.12,.25),mirrorsMat);mirror.position.set(x*(width*.52),1.48,length*.19);visual.add(mirror);}
+ const plate=new THREE.Mesh(new THREE.BoxGeometry(.62,.16,.035),new THREE.MeshStandardMaterial({color:0xe9ecef,roughness:.7}));plate.position.set(0,.64,length*.515);visual.add(plate);
+ const trimMat=new THREE.MeshStandardMaterial({color:0x31383d,metalness:.25});for(const z of [-length*.18,length*.18]){const trim=new THREE.Mesh(new THREE.BoxGeometry(width+.025,.07,.07),trimMat);trim.position.set(0,.77,z);visual.add(trim);}
+ car.userData={length,width,kind,wheels,frontWheels:wheels.filter(w=>w.position.z>0)};return car;
 }
+
 function makePedestrian(){
  const g=new THREE.Group();
  const skin=new THREE.MeshStandardMaterial({color:0xc58f6b,roughness:.9});
@@ -333,6 +323,22 @@ function makePedestrian(){
  g.userData={limbs,phase:Math.random()*6.28,origin:new THREE.Vector3(),radius:6+Math.random()*14,speed:.35+Math.random()*.5};
  return g;
 }
+function makeRoadPath(points){
+ const cumulative=[0];let total=0;
+ for(let i=1;i<points.length;i++){total+=Math.hypot(points[i].x-points[i-1].x,points[i].z-points[i-1].z);cumulative.push(total);}
+ return {points,cumulative,total};
+}
+function pointOnRoadPath(path,distance,direction=1){
+ const total=path.total;if(!total||path.points.length<2)return {x:0,z:0,yaw:0};
+ let along=distance%total;if(along<0)along+=total;
+ if(direction<0)along=(total-along)%total;
+ let index=0;while(index<path.points.length-2&&path.cumulative[index+1]<along)index++;
+ const a=path.points[index],b=path.points[index+1],segmentLength=Math.max(.001,path.cumulative[index+1]-path.cumulative[index]);
+ const t=THREE.MathUtils.clamp((along-path.cumulative[index])/segmentLength,0,1);
+ const dx=(b.x-a.x)*direction,dz=(b.z-a.z)*direction;
+ return {x:THREE.MathUtils.lerp(a.x,b.x,t),z:THREE.MathUtils.lerp(a.z,b.z,t),yaw:Math.atan2(dx,-dz)};
+}
+
 function populateLife(){
  if(vehicleList.length)return;
  const colors=[0xe4e6e5,0x23282d,0x8b969d,0x6b3030,0x1e4a77,0xb6b0a1,0xeeeeec];
@@ -340,16 +346,15 @@ function populateLife(){
  for(let i=0;i<16;i++){
   const car=makeCar(kinds[i%kinds.length],colors[i%colors.length]);
   const a=i/16*Math.PI*2,rad=34+(i%4)*13,seg=roadSegments[(i*11)%Math.max(1,roadSegments.length)];
-  if(seg){const side=i%2?1:-1;car.position.set(seg.x+Math.sin(seg.angle)*side*6.2,0,seg.z+Math.cos(seg.angle)*side*6.2);car.rotation.y=Math.PI/2+seg.angle;}
+  if(seg){const side=i%2?1:-1;car.position.set(seg.x+Math.sin(seg.angle)*side*6.2,0,seg.z+Math.cos(seg.angle)*side*6.2);car.rotation.y=Math.PI/2-seg.angle;}
   else{car.position.set(Math.cos(a)*rad,0,Math.sin(a)*rad);car.rotation.y=a+Math.PI/2;}
   scene.add(car);vehicleList.push(car);
  }
  for(let i=0;i<7;i++){
   const car=makeCar(i%4===0?'niva':i%3===0?'priora':'granta',colors[(i+2)%colors.length]);
-  const seg=roadSegments[(i*7)%Math.max(1,roadSegments.length)];
-  if(seg){car.position.set(seg.x,0,seg.z);car.rotation.y=Math.PI/2+seg.angle;}
-  else car.position.set(-65+i*20,0,-95);
-  scene.add(car);trafficList.push({mesh:car,segment:seg||null,t:seg?(Math.random()-.5)*(seg.length||80):Math.random()*40,phase:i});
+  const path=roadPaths.length?roadPaths[(i*3)%roadPaths.length]:null,direction=i%2?1:-1,progress=path?Math.random()*path.total:0;
+  if(path){const pos=pointOnRoadPath(path,progress,direction);car.position.set(pos.x,0,pos.z);car.rotation.y=pos.yaw;}else car.position.set(-65+i*20,0,-95);
+  scene.add(car);trafficList.push({mesh:car,path,progress,direction,phase:i});
  }
  for(let i=0;i<28;i++){
   const p=makePedestrian();const a=i/28*Math.PI*2,rad=42+(i%5)*10;
@@ -412,7 +417,14 @@ function vehicleBlockedAt(x,z,own){
 }
 function updateLife(dt,now){
  for(const p of pedestrians){const u=p.userData;u.phase+=dt*u.speed*3;if(u.talkUntil&&now<u.talkUntil){setPedestrianAnimation(p,'idle');if(u.anim)u.anim.mixer.update(dt);else u.limbs.forEach((limb,i)=>limb.rotation.x=i>1?Math.sin(u.phase*2)*.7:0);continue;}p.position.x=u.origin.x+Math.cos(u.phase*.35)*u.radius;p.position.z=u.origin.z+Math.sin(u.phase*.35)*u.radius;p.rotation.y=Math.atan2(-Math.sin(u.phase*.35),Math.cos(u.phase*.35));setPedestrianAnimation(p,'walk');if(u.anim){u.anim.mixer.update(dt);}else u.limbs.forEach((limb,i)=>limb.rotation.x=Math.sin(u.phase+(i%2)*Math.PI)*.38);}
- for(const t of trafficList){const seg=t.segment;if(seg){const half=(seg.length||180)*.44;t.t+=dt*(2.5+t.phase*.12);if(t.t>half)t.t=-half;t.mesh.position.x=seg.x+Math.cos(seg.angle)*t.t;t.mesh.position.z=seg.z-Math.sin(seg.angle)*t.t;t.mesh.rotation.y=Math.PI/2+seg.angle;}t.mesh.userData.wheels.forEach(w=>w.rotation.x+=dt*5);}
+ for(const t of trafficList){
+  if(t.path&&t.path.total>0){
+   const previous=t.progress;t.progress=(t.progress+dt*(4.2+t.phase*.35))%t.path.total;
+   const pos=pointOnRoadPath(t.path,t.progress,t.direction);
+   if(!vehicleBlockedAt(pos.x,pos.z,t.mesh)){t.mesh.position.set(pos.x,0,pos.z);t.mesh.rotation.y=pos.yaw;}else t.progress=previous;
+  }
+  t.mesh.userData.wheels.forEach(w=>w.rotation.x+=dt*5);
+ }
  if(playerState.inCar&&playerState.vehicle){
   const v=playerState.vehicle,throttle=playerState.gas,brake=playerState.brake;
   const targetSpeed=throttle?18:brake?(playerState.carSpeed>.75?0:-6.5):0;
@@ -484,7 +496,9 @@ function addFallback(){
   }
  }
  for(let i=0;i<58;i++){const x=((i*67)%900)-450,z=((i*113)%900)-450;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.25,2.1,6),new THREE.MeshStandardMaterial({color:0x604a36}));trunk.position.set(x,1.05,z);scene.add(trunk);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.7,1),new THREE.MeshStandardMaterial({color:0x486a43,roughness:1}));crown.position.set(x,3,z);crown.scale.y=1.3;scene.add(crown);}
- roadSegments.push({x:0,z:-60,angle:0,length:980},{x:118,z:0,angle:Math.PI/2,length:980},{x:-118,z:0,angle:Math.PI/2,length:980});buildCount=made;roadCount=14;buildWorldCollision();addPoiMarkers();addStreetFurniture();populateLife();createMissionMarker();worldLoaded=true;counterEl.textContent=made+' домов · '+roadCount+' улиц · офлайн-сцена';
+ roadSegments.push({x:0,z:-60,angle:0,length:980},{x:118,z:0,angle:Math.PI/2,length:980},{x:-118,z:0,angle:Math.PI/2,length:980});
+  roadPaths.length=0;for(let i=-3;i<=3;i++){roadPaths.push(makeRoadPath([{x:i*118,z:-490},{x:i*118,z:490}]));roadPaths.push(makeRoadPath([{x:-490,z:i*118},{x:490,z:i*118}]));}
+  buildCount=made;roadCount=14;buildWorldCollision();addPoiMarkers();addStreetFurniture();populateLife();createMissionMarker();worldLoaded=true;counterEl.textContent=made+' домов · '+roadCount+' улиц · офлайн-сцена';
 }
 async function loadOSM(){
  statusEl.textContent='Загрузка данных карты…';
@@ -524,6 +538,7 @@ async function loadOSM(){
    addHouseDetails(pts,height,roofGeos,windowGeos,doorGeos,fenceGeos);b++;
   }
   if(way.tags?.highway&&pts.length>=2&&r<2400){
+   const path=makeRoadPath(pts.map(p=>({x:p.x,z:p.z})));if(path.total>35)roadPaths.push(path);
    const tag=way.tags.highway;
    const width=tag==='motorway'||tag==='trunk'||tag==='primary'?10:tag==='secondary'||tag==='tertiary'?7:tag==='residential'?5:3.2;
    const group=width>=9?0:width>=5?1:2;
