@@ -73,7 +73,7 @@
   <div class="brand"><b>GTA ИНГУШЕТИЯ</b><small>Новый Редант · WORLD UPDATE 2.0</small></div>
   <div class="top-right"><div class="status"><div id="status">Подготовка 3D-сцены…</div><div id="counter">Загрузка мира</div><div id="clockHud">ДЕНЬ · 13:00</div><div id="fpsHud">FPS --</div><div id="xpHud">XP 0</div><div style="font-size:10px;color:#b8c6d8;margin-top:5px">Школа №5 · школа №24 на территории</div></div><button id="menuBtn" aria-label="Настройки">⚙</button></div>
  </div>
- <div id="toast"></div><div id="staminaHud"><div id="staminaTrack"><i id="staminaFill"></i></div><small>ВЫНОСЛИВОСТЬ</small></div><canvas id="miniMap" width="260" height="260"></canvas><div id="missionHud"><strong id="missionTitle">НОВОЕ ЗАДАНИЕ</strong><span id="missionDistance">Нажми «Задание»</span></div><button id="missionBtn" class="action small">ЗАДАНИЕ</button><div id="speedHud"><strong id="speedValue">0</strong><small>КМ/Ч</small></div>
+ <div id="toast"></div><div id="staminaHud"><div id="staminaTrack"><i id="staminaFill"></i></div><small>ВЫНОСЛИВОСТЬ</small></div><canvas id="miniMap" width="260" height="260"></canvas><div id="missionHud"><strong id="missionTitle">НОВОЕ ЗАДАНИЕ</strong><span id="missionDistance">Нажми «Задание»</span></div><button id="missionBtn" class="action small">ЗАДАНИЕ</button><div id="speedHud"><small id="vehicleName">АВТОМОБИЛЬ</small><strong id="speedValue">0</strong><small>КМ/Ч</small></div>
  <div id="lookZone"><div id="crosshair"></div></div>
  <div class="controls">
   <div id="joystick"><div class="stick-base"></div><div id="stick"></div></div>
@@ -89,7 +89,7 @@
 <div class="setting"><div><b>Погода</b><small>Визуальные эффекты окружения</small></div><select id="weather"><option value="clear">Ясно</option><option value="rain">Дождь</option><option value="snow">Снег</option></select></div>
 <div class="setting"><div><b>Время суток</b><small>Автоматическая смена или фиксированное</small></div><select id="timeMode"><option value="auto">Цикл дня и ночи</option><option value="day">День</option><option value="night">Ночь</option></select></div>
 <div class="setting"><div><b>Звуковые эффекты</b></div><input id="sound" type="checkbox" checked></div>
-<div class="setting"><div><b>Мини-карта</b></div><input id="miniMapToggle" type="checkbox" checked></div><div class="settings-actions"><button id="resumeBtn">Продолжить</button><button id="resetSettings" class="secondary">Сбросить</button></div></div></div><div id="start">
+<div class="setting"><div><b>Мини-карта</b></div><input id="miniMapToggle" type="checkbox" checked></div><div class="settings-actions"><button id="resumeBtn">Продолжить</button><button id="resetSettings" class="secondary">Сбросить</button></div><div class="credits" style="margin-top:14px;font-size:10px;line-height:1.55;color:#9eafc3">3D-модели транспорта:<br>CC0 — <a href="https://github.com/zuujis-cc0/free-game-assets-cars" target="_blank" rel="noopener noreferrer">Zuujis free game assets</a>.<br>ВАЗ-2109 Taxi — DeadLink / hell3879, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>, <a href="https://sketchfab.com/3d-models/lada-2109-taxi-5520531b380445b8a3b37a3536ae8f51" target="_blank" rel="noopener noreferrer">страница модели</a>.</div></div></div><div id="start">
  <div class="panel">
   <div class="eyebrow">OPEN WORLD · INGUSHETIA</div>
   <h1>Новый<br>Редант</h1>
@@ -168,30 +168,34 @@ const wheelMat=new THREE.MeshStandardMaterial({color:0x171a1d,roughness:.95});
 const glassMat=new THREE.MeshStandardMaterial({color:0x8ba9b7,metalness:.15,roughness:.22});
 const lampMat=new THREE.MeshStandardMaterial({color:0xffe6a3,emissive:0x8b6428,emissiveIntensity:1.2});
 const vehicleLoader=new GLTFLoader();
-const vehicleAssetUrls=[
- 'https://raw.githubusercontent.com/zuujis-cc0/free-game-assets-cars/main/models/bluehour/bluehour.glb',
- 'https://raw.githubusercontent.com/zuujis-cc0/free-game-assets-cars/main/models/broadside/broadside.glb',
- 'https://raw.githubusercontent.com/zuujis-cc0/free-game-assets-cars/main/models/quickstep/quickstep.glb',
- 'https://raw.githubusercontent.com/zuujis-cc0/free-game-assets-cars/main/models/skipjack/skipjack.glb'
+const vehicleAssetDefs=[
+ {id:'bluehour',url:'https://raw.githubusercontent.com/zuujis-cc0/free-game-assets-cars/main/models/bluehour/bluehour.glb',license:'CC0',scaleMode:'fit',rotation:0},
+ {id:'broadside',url:'https://raw.githubusercontent.com/zuujis-cc0/free-game-assets-cars/main/models/broadside/broadside.glb',license:'CC0',scaleMode:'fit',rotation:0},
+ {id:'quickstep',url:'https://raw.githubusercontent.com/zuujis-cc0/free-game-assets-cars/main/models/quickstep/quickstep.glb',license:'CC0',scaleMode:'fit',rotation:0},
+ {id:'skipjack',url:'https://raw.githubusercontent.com/zuujis-cc0/free-game-assets-cars/main/models/skipjack/skipjack.glb',license:'CC0',scaleMode:'fit',rotation:0},
+ {id:'vaz2109',url:'https://raw.githubusercontent.com/DeZuST/minus-34-city/main/assets/cars/vaz2109-taxi.glb',license:'CC-BY-4.0',scaleMode:'fixed',scale:.1,rotation:Math.PI,label:'ВАЗ-2109 TAXI'}
 ];
 let vehicleAssetTemplates=[],vehicleAssetsLoaded=false,vehicleAssetsLoading=false;
-function installVehicleAsset(target,template){
- const model=template.clone(true);model.updateMatrixWorld(true);
+function installVehicleAsset(target,asset){
+ const model=asset.scene.clone(true);model.rotation.y=asset.config.rotation||0;model.updateMatrixWorld(true);
  const box=new THREE.Box3().setFromObject(model),size=new THREE.Vector3();box.getSize(size);
- if(!Number.isFinite(size.z)||size.z<.1)throw new Error('Invalid vehicle model bounds');
- const scale=4.35/size.z;model.scale.setScalar(scale);model.position.y=-box.min.y*scale;model.updateMatrixWorld(true);
+ if(!Number.isFinite(size.z)||size.z<.1)throw new Error('Invalid vehicle model bounds: '+asset.config.id);
+ const scale=asset.config.scaleMode==='fixed'?asset.config.scale:4.35/size.z;
+ model.scale.setScalar(scale);model.position.y=-box.min.y*scale;model.updateMatrixWorld(true);
  model.traverse(obj=>{if(obj.isMesh){obj.castShadow=false;obj.receiveShadow=false;if(Array.isArray(obj.material))obj.material.forEach(m=>{if(m.map)m.map.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());});}});
  target.clear();target.add(model);
- const wheels=[],front=[];model.traverse(obj=>{if(!obj.isObject3D)return;const n=String(obj.name||'').toLowerCase();if(n.includes('wheel_fl')||n.includes('wheel_fr')){wheels.push(obj);front.push(obj);}else if(n.includes('wheel_rl')||n.includes('wheel_rr'))wheels.push(obj);});
+ const wheels=[],front=[];model.traverse(obj=>{if(!obj.isObject3D)return;const n=String(obj.name||'').toLowerCase();if(/^(wheel_fl|wheel_fr)$/.test(n)){wheels.push(obj);front.push(obj);}else if(/^(wheel_rl|wheel_rr)$/.test(n))wheels.push(obj);});
  if(wheels.length===0)model.traverse(obj=>{if(obj.isMesh&&/wheel|tyre|tire/i.test(obj.name||''))wheels.push(obj);});
- target.userData.wheels=wheels;target.userData.frontWheels=front;target.userData.assetModel=true;target.userData.length=4.35;target.userData.width=2;
+ target.userData.wheels=wheels;target.userData.frontWheels=front;target.userData.assetModel=true;target.userData.length=asset.config.id==='vaz2109'?4.0:4.35;target.userData.width=asset.config.id==='vaz2109'?1.65:2;target.userData.kind=asset.config.label||asset.config.id;
 }
 async function loadVehicleAssets(){
  if(vehicleAssetsLoaded||vehicleAssetsLoading)return;vehicleAssetsLoading=true;statusEl.textContent='Загрузка моделей транспорта…';
- try{const loaded=await Promise.all(vehicleAssetUrls.map(url=>vehicleLoader.loadAsync(url)));vehicleAssetTemplates=loaded.map(g=>g.scene);
-  vehicleList.forEach((v,i)=>installVehicleAsset(v,vehicleAssetTemplates[i%vehicleAssetTemplates.length]));
-  trafficList.forEach((t,i)=>installVehicleAsset(t.mesh,vehicleAssetTemplates[(i+1)%vehicleAssetTemplates.length]));
-  vehicleAssetsLoaded=true;statusEl.textContent='Модели транспорта загружены';showToast('Дополнительные модели автомобилей загружены');
+ try{
+  const loaded=await Promise.all(vehicleAssetDefs.map(config=>vehicleLoader.loadAsync(config.url)));
+  vehicleAssetTemplates=loaded.map((g,i)=>({scene:g.scene,config:vehicleAssetDefs[i]}));
+  vehicleList.forEach((v,i)=>{const index=[4,0,4,1,2,4,3,4,0,4,1,2,4,3,0,4][i%16];installVehicleAsset(v,vehicleAssetTemplates[index]);});
+  trafficList.forEach((t,i)=>installVehicleAsset(t.mesh,vehicleAssetTemplates[i===0?4:i%4]));
+  vehicleAssetsLoaded=true;statusEl.textContent='Модели транспорта загружены';showToast('ВАЗ-2109 и дополнительные автомобили загружены');
  }catch(err){console.warn('Vehicle GLB pack unavailable; keeping procedural cars',err);statusEl.textContent=worldLoaded?'Мир загружен · базовые модели транспорта':'Мир загружен';}
  finally{vehicleAssetsLoading=false;}
 }
@@ -591,7 +595,7 @@ function syncVehicleControls(){
  gasBtn.style.display=playerState.inCar?'grid':'none';brakeBtn.style.display=playerState.inCar?'grid':'none';
  interactBtn.style.display=(playerState.inCar||carNear||pedNear)?'grid':'none';interactBtn.textContent=playerState.inCar?'ВЫЙТИ':carNear?'СЕСТЬ':'ОБЩАТЬСЯ';
  runBtn.style.display=playerState.inCar?'none':'grid';jumpBtn.style.display='grid';jumpBtn.textContent=playerState.inCar?'СИГНАЛ':'ПРЫЖОК';
- document.querySelector('#speedHud').style.display=playerState.inCar?'block':'none';document.querySelector('#speedValue').textContent=String(Math.round(Math.abs(playerState.carSpeed)*3.6));
+ document.querySelector('#speedHud').style.display=playerState.inCar?'block':'none';document.querySelector('#speedValue').textContent=String(Math.round(Math.abs(playerState.carSpeed)*3.6));document.querySelector('#vehicleName').textContent=playerState.vehicle?.userData?.kind||'АВТОМОБИЛЬ';
 }
 document.querySelector('#missionBtn').addEventListener('click',()=>{if(mission.active){mission.active=false;if(mission.marker)mission.marker.visible=false;document.querySelector('#missionHud').style.display='none';document.querySelector('#missionBtn').textContent='ЗАДАНИЕ';showToast('Задание отменено');}else{if(mission.completed>0)createMissionMarker();startMission();}});
 document.querySelector('#fullBtn').addEventListener('click',async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();if(screen.orientation?.lock)await screen.orientation.lock('landscape');}catch(e){showToast('Поворот экрана включи на телефоне');}});
