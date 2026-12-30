@@ -201,10 +201,10 @@ function populateLife(){
  const kinds=['granta','priora','vesta','niva','gazelle','patriot'];
  for(let i=0;i<16;i++){
   const car=makeCar(kinds[i%kinds.length],colors[i%colors.length]);
-  const a=i/16*Math.PI*2,rad=34+(i%4)*13;
-  car.position.set(Math.cos(a)*rad,0,Math.sin(a)*rad);
-  car.rotation.y=a+Math.PI/2;scene.add(car);
-  vehicleList.push(car);
+  const a=i/16*Math.PI*2,rad=34+(i%4)*13,seg=roadSegments[(i*11)%Math.max(1,roadSegments.length)];
+  if(seg){const side=i%2?1:-1;car.position.set(seg.x+Math.sin(seg.angle)*side*6.2,0,seg.z+Math.cos(seg.angle)*side*6.2);car.rotation.y=Math.PI/2-seg.angle;}
+  else{car.position.set(Math.cos(a)*rad,0,Math.sin(a)*rad);car.rotation.y=a+Math.PI/2;}
+  scene.add(car);vehicleList.push(car);
  }
  for(let i=0;i<7;i++){
   const car=makeCar(i%4===0?'niva':i%3===0?'priora':'granta',colors[(i+2)%colors.length]);
@@ -213,8 +213,8 @@ function populateLife(){
   else car.position.set(-65+i*20,0,-95);
   scene.add(car);trafficList.push({mesh:car,segment:seg||null,t:seg?(Math.random()-.5)*(seg.length||80):Math.random()*40,phase:i});
  }
- for(let i=0;i<22;i++){
-  const p=makePedestrian();const a=i/22*Math.PI*2,rad=42+(i%5)*10;
+ for(let i=0;i<28;i++){
+  const p=makePedestrian();const a=i/28*Math.PI*2,rad=42+(i%5)*10;
   p.position.set(Math.cos(a)*rad,0,Math.sin(a)*rad);p.userData.origin.copy(p.position);scene.add(p);pedestrians.push(p);
  }
 }
@@ -398,7 +398,7 @@ async function loadOSM(){
  const roadMats=[0x343b40,0x454c50,0x596064].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
  roadGroups.forEach((g,i)=>mergeInto(scene,g,roadMats[i]));
  buildCount=b;roadCount=r;
- buildWorldCollision();addStreetFurniture();populateLife();createMissionMarker();worldLoaded=true;
+ buildWorldCollision();addPoiMarkers();addStreetFurniture();populateLife();createMissionMarker();worldLoaded=true;
  statusEl.textContent='Мир загружен';
  counterEl.textContent=b.toLocaleString('ru-RU')+' зданий · '+r.toLocaleString('ru-RU')+' сегментов дорог';
  showToast('Геометрия Нового Реданта загружена');
@@ -414,8 +414,8 @@ function collectPoiData(elements,nodes){
   if(e.type==='node'&&Number.isFinite(e.lat)&&Number.isFinite(e.lon))pos=world(e.lat,e.lon);
   else if(e.type==='way'){const pts=(e.nodes||[]).map(id=>nodes.get(id)).filter(Boolean);if(pts.length){pos={x:pts.reduce((a,p)=>a+p.x,0)/pts.length,z:pts.reduce((a,p)=>a+p.z,0)/pts.length};}}
   if(!pos)continue;
-  if(amenity==='school'&&/школа.?24|school.?24/.test(name.toLowerCase())){hasSchool24=true;continue;}
-  if(amenity==='school'&&/школа.?5|school.?5/.test(name.toLowerCase())){school5={name,pos,type:'school'};continue;}
+  if(amenity==='school'&&/(школ\w*|сош|school|№)\D{0,8}24|24\D{0,8}(школ|сош)/.test(name.toLowerCase())){hasSchool24=true;continue;}
+  if(amenity==='school'&&/(школ\w*|сош|school|№)\D{0,8}5|5\D{0,8}(школ|сош)/.test(name.toLowerCase())){school5={name,pos,type:'school'};continue;}
   candidates.push({name,x:pos.x,z:pos.z,type:amenity});
  }
  if(school5)candidates.push({name:hasSchool24?'Школа №5 · №24 на одной территории':school5.name,x:school5.pos.x,z:school5.pos.z,type:'school'});
