@@ -143,7 +143,7 @@ function playSfx(type='tap'){
 }
 
 const vehicleList=[],trafficList=[],pedestrians=[],worldObstacles=[];
-const roadSegments=[];const worldOctree=new Octree();let collisionReady=false,worldLoaded=false,paused=true,gameStarted=false;
+const roadSegments=[],poiData=[],poiMeshes=[];const worldOctree=new Octree();let collisionReady=false,worldLoaded=false,paused=true,gameStarted=false;
 const wheelGeo=new THREE.CylinderGeometry(.34,.34,.18,12);
 wheelGeo.rotateZ(Math.PI/2);
 const wheelMat=new THREE.MeshStandardMaterial({color:0x171a1d,roughness:.95});
@@ -337,12 +337,12 @@ function addFallback(){
   }
  }
  for(let i=0;i<58;i++){const x=((i*67)%900)-450,z=((i*113)%900)-450;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.25,2.1,6),new THREE.MeshStandardMaterial({color:0x604a36}));trunk.position.set(x,1.05,z);scene.add(trunk);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.7,1),new THREE.MeshStandardMaterial({color:0x486a43,roughness:1}));crown.position.set(x,3,z);crown.scale.y=1.3;scene.add(crown);}
- roadSegments.push({x:0,z:-60,angle:0,length:980},{x:118,z:0,angle:Math.PI/2,length:980},{x:-118,z:0,angle:Math.PI/2,length:980});buildCount=made;roadCount=14;buildWorldCollision();addStreetFurniture();populateLife();createMissionMarker();worldLoaded=true;counterEl.textContent=made+' домов · '+roadCount+' улиц · офлайн-сцена';
+ roadSegments.push({x:0,z:-60,angle:0,length:980},{x:118,z:0,angle:Math.PI/2,length:980},{x:-118,z:0,angle:Math.PI/2,length:980});buildCount=made;roadCount=14;buildWorldCollision();addPoiMarkers();addStreetFurniture();populateLife();createMissionMarker();worldLoaded=true;counterEl.textContent=made+' домов · '+roadCount+' улиц · офлайн-сцена';
 }
 async function loadOSM(){
  statusEl.textContent='Загрузка данных карты…';
  const box=BBOX.split(',').map(Number),west=box[0],south=box[1],east=box[2],north=box[3];
- const overpassQuery='[out:json][timeout:25];(way["building"]('+south+','+west+','+north+','+east+');way["highway"]('+south+','+west+','+north+','+east+'););(._;>;);out body;';
+ const overpassQuery='[out:json][timeout:25];(way["building"]('+south+','+west+','+north+','+east+');way["highway"]('+south+','+west+','+north+','+east+');node["amenity"~"school|place_of_worship|kindergarten|community_centre|bus_station"]('+south+','+west+','+north+','+east+');way["amenity"~"school|place_of_worship|kindergarten|community_centre|bus_station"]('+south+','+west+','+north+','+east+'););(._;>;);out body;';
  const sources=[
   'https://api.openstreetmap.org/api/0.6/map.json?bbox='+BBOX,
   'https://overpass-api.de/api/interpreter?data='+encodeURIComponent(overpassQuery),
@@ -407,6 +407,30 @@ function blockedAt(x,z,radius=.75){
  for(const box of worldObstacles){const nx=Math.max(box.minX,Math.min(x,box.maxX)),nz=Math.max(box.minZ,Math.min(z,box.maxZ));if((x-nx)*(x-nx)+(z-nz)*(z-nz)<radius*radius)return true;}
  return false;
 }
+function collectPoiData(elements,nodes){
+ poiData.length=0;const candidates=[];let school5=null,hasSchool24=false;
+ for(const e of elements){if(!e.tags?.amenity)continue;const amenity=e.tags.amenity;if(!['school','place_of_worship','kindergarten','community_centre','bus_station'].includes(amenity))continue;
+  const name=String(e.tags['name:ru']||e.tags.name||'').trim();if(!name)continue;let pos=null;
+  if(e.type==='node'&&Number.isFinite(e.lat)&&Number.isFinite(e.lon))pos=world(e.lat,e.lon);
+  else if(e.type==='way'){const pts=(e.nodes||[]).map(id=>nodes.get(id)).filter(Boolean);if(pts.length){pos={x:pts.reduce((a,p)=>a+p.x,0)/pts.length,z:pts.reduce((a,p)=>a+p.z,0)/pts.length};}}
+  if(!pos)continue;
+  if(amenity==='school'&&/школа.?24|school.?24/.test(name.toLowerCase())){hasSchool24=true;continue;}
+  if(amenity==='school'&&/школа.?5|school.?5/.test(name.toLowerCase())){school5={name,pos,type:'school'};continue;}
+  candidates.push({name,x:pos.x,z:pos.z,type:amenity});
+ }
+ if(school5)candidates.push({name:hasSchool24?'Школа №5 · №24 на одной территории':school5.name,x:school5.pos.x,z:school5.pos.z,type:'school'});
+ const seen=new Set();for(const p of candidates){const key=p.type+'|'+p.name.toLowerCase();if(seen.has(key))continue;seen.add(key);poiData.push(p);}
+}
+function addPoiMarkers(){
+ for(const p of poiData){
+  const color=p.type==='school'?0x4c91f0:p.type==='place_of_worship'?0xb89af4:p.type==='kindergarten'?0x6bb8a4:0xd9aa67;
+  const group=new THREE.Group(),pole=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,2.4,6),new THREE.MeshStandardMaterial({color:0x394b60,metalness:.45}));pole.position.y=1.2;group.add(pole);
+  const badge=new THREE.Mesh(new THREE.SphereGeometry(.38,12,10),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.45}));badge.position.y=2.65;group.add(badge);
+  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=112;const cx=canvas.getContext('2d');cx.fillStyle='rgba(10,22,38,.88)';cx.beginPath();cx.roundRect(4,4,504,104,22);cx.fill();cx.font='bold 34px sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle='#f4f7fb';cx.fillText(p.name.slice(0,30),256,56);
+  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthWrite:false}));sprite.position.y=4.2;sprite.scale.set(12,2.65,1);group.add(sprite);group.position.set(p.x,0,p.z);scene.add(group);poiMeshes.push(group);
+ }
+}
+
 function buildWorldCollision(){
  try{scene.remove(player);worldOctree.clear();worldOctree.fromGraphNode(scene);scene.add(player);player.position.set(playerState.x,playerState.y,playerState.z);collisionReady=true;}
  catch(err){scene.add(player);collisionReady=false;console.warn('Octree collision unavailable',err);}
@@ -450,7 +474,7 @@ function drawMiniMap(){
  c.save();c.translate(w/2-playerState.x*scale,h/2-playerState.z*scale);c.lineCap='round';
  for(const r of roadSegments){const len=Math.min(r.length||40,260),dx=Math.cos(r.angle)*len*.5*scale,dy=-Math.sin(r.angle)*len*.5*scale;c.beginPath();c.moveTo(r.x*scale-dx,r.z*scale-dy);c.lineTo(r.x*scale+dx,r.z*scale+dy);c.strokeStyle='#65788e';c.lineWidth=2.2;c.stroke();}
  for(const v of vehicleList){c.fillStyle='#bdc9d6';c.fillRect(v.position.x*scale-2,v.position.z*scale-2,4,4);}for(const p of pedestrians){c.fillStyle='#d5b08a';c.fillRect(p.position.x*scale-1,p.position.z*scale-1,2,2);}
- if(mission.active&&mission.target){c.beginPath();c.arc(mission.target.x*scale,mission.target.z*scale,5,0,Math.PI*2);c.fillStyle='#56a6ff';c.fill();}c.restore();
+ for(const p of poiData){c.beginPath();c.arc(p.x*scale,p.z*scale,3.5,0,Math.PI*2);c.fillStyle=p.type==='school'?'#65a5ff':p.type==='place_of_worship'?'#b59bf5':'#e0b36b';c.fill();}if(mission.active&&mission.target){c.beginPath();c.arc(mission.target.x*scale,mission.target.z*scale,5,0,Math.PI*2);c.fillStyle='#56a6ff';c.fill();}c.restore();
  c.save();c.translate(w/2,h/2);c.rotate(-playerState.yaw);c.beginPath();c.moveTo(0,-9);c.lineTo(6,7);c.lineTo(0,4);c.lineTo(-6,7);c.closePath();c.fillStyle='#fff';c.fill();c.restore();c.strokeStyle='#ffffff30';c.lineWidth=3;c.strokeRect(1.5,1.5,w-3,h-3);
 }
 function movePlayerCollision(dx,dy,dz){
