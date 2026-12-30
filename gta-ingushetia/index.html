@@ -46,6 +46,8 @@
 .setting input{accent-color:#2877ff}.setting input[type=range]{width:120px}
 .settings-actions{display:flex;gap:10px;margin-top:18px}.settings-actions button{flex:1;border:0;border-radius:13px;padding:13px;font-weight:700;color:white;background:#2368d8}.settings-actions .secondary{background:#26384e}
 #gasBtn,#brakeBtn,#interactBtn{display:none}
+#speedHud{display:none;position:absolute;right:18px;bottom:92px;min-width:110px;padding:10px 13px;border:1px solid #ffffff24;border-radius:15px;background:#0d192bd9;backdrop-filter:blur(14px);text-align:center;box-shadow:0 10px 28px #0004}
+#speedHud strong{display:block;font-size:26px;line-height:1.05;font-variant-numeric:tabular-nums}#speedHud small{font-size:10px;color:#a8bad0;letter-spacing:.12em}
 @media(max-height:430px){.settings-panel{padding:15px}.setting{padding:9px 0}}
 </style>
 <script type="importmap">
@@ -59,7 +61,7 @@
   <div class="brand"><b>GTA ИНГУШЕТИЯ</b><small>Новый Редант · первый прототип</small></div>
   <div class="top-right"><div class="status"><div id="status">Подготовка 3D-сцены…</div><div id="counter">Загрузка мира</div><div style="font-size:10px;color:#b8c6d8;margin-top:5px">Школа №5 · школа №24 на территории</div></div><button id="menuBtn" aria-label="Настройки">⚙</button></div>
  </div>
- <div id="toast"></div>
+ <div id="toast"></div><div id="speedHud"><strong id="speedValue">0</strong><small>КМ/Ч</small></div>
  <div id="lookZone"><div id="crosshair"></div></div>
  <div class="controls">
   <div id="joystick"><div class="stick-base"></div><div id="stick"></div></div>
@@ -139,7 +141,13 @@ function makeCar(kind='sedan',color=0x9ca6ad){
   const h=new THREE.Mesh(new THREE.BoxGeometry(.32,.18,.06),lampMat);h.position.set(x,.91,length*.505);car.add(h);
   const tail=new THREE.Mesh(new THREE.BoxGeometry(.25,.16,.06),new THREE.MeshStandardMaterial({color:0x9e2525,emissive:0x3d0808}));tail.position.set(x,.9,-length*.505);car.add(tail);
  }
- car.userData={length,width,kind,wheels:car.children.filter(c=>c.geometry===wheelGeo)};
+ const wheels=car.children.filter(c=>c.geometry===wheelGeo);
+  const mirrorsMat=new THREE.MeshStandardMaterial({color:0x252a2d,metalness:.25});
+  for(const x of [-1,1]){const mirror=new THREE.Mesh(new THREE.BoxGeometry(.2,.12,.25),mirrorsMat);mirror.position.set(x*(width*.52),1.48,length*.19);car.add(mirror);}
+  const plate=new THREE.Mesh(new THREE.BoxGeometry(.62,.16,.035),new THREE.MeshStandardMaterial({color:0xe9ecef,roughness:.7}));plate.position.set(0,.64,length*.515);car.add(plate);
+  const trimMat=new THREE.MeshStandardMaterial({color:0x31383d,metalness:.25});
+  for(const z of [-length*.18,length*.18]){const trim=new THREE.Mesh(new THREE.BoxGeometry(width+.025,.07,.07),trimMat);trim.position.set(0,.77,z);car.add(trim);}
+  car.userData={length,width,kind,wheels,frontWheels:wheels.filter(w=>w.position.z>0)};
  return car;
 }
 function makePedestrian(){
@@ -252,7 +260,7 @@ function updateLife(dt,now){
   playerState.x+=Math.sin(playerState.yaw)*playerState.carSpeed*dt;
   playerState.z-=Math.cos(playerState.yaw)*playerState.carSpeed*dt;
   v.position.set(playerState.x,0,playerState.z);v.rotation.y=playerState.yaw;
-  v.userData.wheels.forEach(w=>w.rotation.x+=playerState.carSpeed*dt*1.8);
+  v.userData.wheels.forEach(w=>w.rotation.x+=playerState.carSpeed*dt*1.8);v.userData.frontWheels.forEach(w=>w.rotation.y=-playerState.moveX*.28);
   player.position.set(playerState.x,-50,playerState.z);
  }
 }
@@ -312,7 +320,7 @@ async function loadOSM(){
  ];
  let data=null,lastError=null;
  for(const url of sources){
-  try{const res=await fetch(url,{headers:{'Accept':'application/json'},signal:AbortSignal.timeout(28000)});if(!res.ok)throw new Error('HTTP '+res.status);const json=await res.json();if(!Array.isArray(json.elements))throw new Error('Неверный формат карты');data=json;break;}
+  try{const res=await fetch(url,{headers:{'Accept':'application/json'},signal:AbortSignal.timeout(16000)});if(!res.ok)throw new Error('HTTP '+res.status);const json=await res.json();if(!Array.isArray(json.elements))throw new Error('Неверный формат карты');data=json;break;}
   catch(err){lastError=err;console.warn('Источник карты недоступен:',url,err);}
  }
  if(!data)throw lastError||new Error('Нет доступного источника OSM');
@@ -422,7 +430,13 @@ interactBtn.addEventListener('pointerdown',()=>{
 });
 const gasBtn=document.querySelector('#gasBtn'),brakeBtn=document.querySelector('#brakeBtn');
 for(const [el,key] of [[gasBtn,'gas'],[brakeBtn,'brake']]){el.addEventListener('pointerdown',e=>{e.preventDefault();playerState[key]=true;if(navigator.vibrate&&settings.vibration)navigator.vibrate(12);});for(const ev of ['pointerup','pointercancel','pointerleave'])el.addEventListener(ev,()=>playerState[key]=false);}
-function syncVehicleControls(){gasBtn.style.display=playerState.inCar?'grid':'none';brakeBtn.style.display=playerState.inCar?'grid':'none';interactBtn.style.display=(playerState.inCar||vehicleList.some(v=>v.position.distanceTo(new THREE.Vector3(playerState.x,0,playerState.z))<12))?'grid':'none';runBtn.style.display=playerState.inCar?'none':'grid';document.querySelector('#jumpBtn').style.display=playerState.inCar?'none':'grid';}
+function syncVehicleControls(){
+ gasBtn.style.display=playerState.inCar?'grid':'none';brakeBtn.style.display=playerState.inCar?'grid':'none';
+ interactBtn.style.display=(playerState.inCar||vehicleList.some(v=>v.position.distanceTo(new THREE.Vector3(playerState.x,0,playerState.z))<12))?'grid':'none';
+ runBtn.style.display=playerState.inCar?'none':'grid';document.querySelector('#jumpBtn').style.display=playerState.inCar?'none':'grid';
+ document.querySelector('#speedHud').style.display=playerState.inCar?'block':'none';
+ document.querySelector('#speedValue').textContent=String(Math.round(Math.abs(playerState.carSpeed)*3.6));
+}
 document.querySelector('#fullBtn').addEventListener('click',async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();if(screen.orientation?.lock)await screen.orientation.lock('landscape');}catch(e){showToast('Поворот экрана включи на телефоне');}});
 addEventListener('keydown',e=>{if(e.code==='ShiftLeft')playerState.running=true;if(e.code==='Space'&&playerState.grounded){playerState.vy=7.4;playerState.grounded=false;}});
 addEventListener('keyup',e=>{if(e.code==='ShiftLeft')playerState.running=false;});
