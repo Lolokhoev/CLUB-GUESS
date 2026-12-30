@@ -171,10 +171,10 @@ const glassMat=new THREE.MeshStandardMaterial({color:0x8ba9b7,metalness:.15,roug
 const lampMat=new THREE.MeshStandardMaterial({color:0xffe6a3,emissive:0x8b6428,emissiveIntensity:1.2});
 const vehicleLoader=new GLTFLoader();
 const vehicleAssetDefs=[
- {id:'bluehour',url:'https://raw.githubusercontent.com/zuujis-cc0/free-game-assets-cars/main/models/bluehour/bluehour.glb',license:'CC0',scaleMode:'fit',rotation:Math.PI},
- {id:'broadside',url:'https://raw.githubusercontent.com/zuujis-cc0/free-game-assets-cars/main/models/broadside/broadside.glb',license:'CC0',scaleMode:'fit',rotation:Math.PI},
- {id:'quickstep',url:'https://raw.githubusercontent.com/zuujis-cc0/free-game-assets-cars/main/models/quickstep/quickstep.glb',license:'CC0',scaleMode:'fit',rotation:Math.PI},
- {id:'skipjack',url:'https://raw.githubusercontent.com/zuujis-cc0/free-game-assets-cars/main/models/skipjack/skipjack.glb',license:'CC0',scaleMode:'fit',rotation:Math.PI},
+ {id:'bluehour',url:'https://raw.githubusercontent.com/zuujis-cc0/free-game-assets-cars/main/models/bluehour/bluehour.glb',license:'CC0',scaleMode:'fit',rotation:0},
+ {id:'broadside',url:'https://raw.githubusercontent.com/zuujis-cc0/free-game-assets-cars/main/models/broadside/broadside.glb',license:'CC0',scaleMode:'fit',rotation:0},
+ {id:'quickstep',url:'https://raw.githubusercontent.com/zuujis-cc0/free-game-assets-cars/main/models/quickstep/quickstep.glb',license:'CC0',scaleMode:'fit',rotation:0},
+ {id:'skipjack',url:'https://raw.githubusercontent.com/zuujis-cc0/free-game-assets-cars/main/models/skipjack/skipjack.glb',license:'CC0',scaleMode:'fit',rotation:0},
  {id:'vaz2109',url:'https://raw.githubusercontent.com/DeZuST/minus-34-city/main/assets/cars/vaz2109-taxi.glb',license:'CC-BY-4.0',scaleMode:'fixed',scale:.1,rotation:Math.PI,label:'ВАЗ-2109 TAXI'}
 ];
 let vehicleAssetTemplates=[],vehicleAssetsLoaded=false,vehicleAssetsLoading=false;
@@ -337,7 +337,7 @@ function pointOnRoadPath(path,distance,direction=1){
  const a=path.points[index],b=path.points[index+1],segmentLength=Math.max(.001,path.cumulative[index+1]-path.cumulative[index]);
  const t=THREE.MathUtils.clamp((along-path.cumulative[index])/segmentLength,0,1);
  const dx=(b.x-a.x)*direction,dz=(b.z-a.z)*direction;
- return {x:THREE.MathUtils.lerp(a.x,b.x,t),z:THREE.MathUtils.lerp(a.z,b.z,t),yaw:Math.atan2(dx,-dz)};
+ return {x:THREE.MathUtils.lerp(a.x,b.x,t),z:THREE.MathUtils.lerp(a.z,b.z,t),yaw:Math.atan2(dx,dz)};
 }
 
 function populateLife(){
@@ -347,7 +347,7 @@ function populateLife(){
  for(let i=0;i<16;i++){
   const car=makeCar(kinds[i%kinds.length],colors[i%colors.length]);
   const a=i/16*Math.PI*2,rad=34+(i%4)*13,seg=roadSegments[(i*11)%Math.max(1,roadSegments.length)];
-  if(seg){const side=i%2?1:-1;car.position.set(seg.x+Math.sin(seg.angle)*side*6.2,0,seg.z+Math.cos(seg.angle)*side*6.2);car.rotation.y=Math.PI/2-seg.angle;}
+  if(seg){const side=i%2?1:-1;car.position.set(seg.x+Math.sin(seg.angle)*side*6.2,0,seg.z+Math.cos(seg.angle)*side*6.2);car.rotation.y=Math.PI/2+seg.angle;}
   else{car.position.set(Math.cos(a)*rad,0,Math.sin(a)*rad);car.rotation.y=a+Math.PI/2;}
   scene.add(car);vehicleList.push(car);
  }
@@ -430,10 +430,10 @@ function updateLife(dt,now){
   const v=playerState.vehicle,throttle=playerState.gas,brake=playerState.brake;
   const targetSpeed=throttle?18:brake?(playerState.carSpeed>.75?0:-6.5):0;
   playerState.carSpeed=THREE.MathUtils.damp(playerState.carSpeed,targetSpeed,throttle?1.5:brake?3.8:1.55,dt);
-  playerState.yaw-=playerState.moveX*dt*1.12*Math.min(1,Math.abs(playerState.carSpeed)/3.2)*(Math.sign(playerState.carSpeed)||1);
+  playerState.yaw+=playerState.moveX*dt*1.12*Math.min(1,Math.abs(playerState.carSpeed)/3.2)*(Math.sign(playerState.carSpeed)||1);
   const nx=playerState.x+Math.sin(playerState.yaw)*playerState.carSpeed*dt,nz=playerState.z-Math.cos(playerState.yaw)*playerState.carSpeed*dt;
   if(!blockedAt(nx,nz,1.75)&&!vehicleBlockedAt(nx,nz,v)){playerState.x=nx;playerState.z=nz;}else{playerState.carSpeed=0;}
-  v.position.set(playerState.x,0,playerState.z);v.rotation.y=playerState.yaw;v.userData.wheels.forEach(w=>w.rotation.x+=playerState.carSpeed*dt*1.8);v.userData.frontWheels.forEach(w=>w.rotation.y=-playerState.moveX*.28);player.position.set(playerState.x,-50,playerState.z);
+  v.position.set(playerState.x,0,playerState.z);v.rotation.y=Math.PI-playerState.yaw;v.userData.wheels.forEach(w=>w.rotation.x+=playerState.carSpeed*dt*1.8);v.userData.frontWheels.forEach(w=>w.rotation.y=-playerState.moveX*.28);player.position.set(playerState.x,-50,playerState.z);
  }
 }
 
@@ -701,7 +701,7 @@ function nearestVehicle(maxDistance=12){let found=null,best=maxDistance;for(cons
 function nearestPedestrian(maxDistance=4.5){let found=null,best=maxDistance;for(const p of pedestrians){const d=Math.hypot(p.position.x-playerState.x,p.position.z-playerState.z);if(d<best){best=d;found=p;}}return found?{item:found,distance:best}:null;}
 interactBtn.addEventListener('pointerdown',()=>{
  if(playerState.inCar){const car=playerState.vehicle,ex=playerState.x+Math.cos(playerState.yaw)*2.8,ez=playerState.z+Math.sin(playerState.yaw)*2.8;if(blockedAt(ex,ez,.8)||vehicleBlockedAt(ex,ez,car)){showToast('Рядом нет места для выхода');return;}playerState.inCar=false;playerState.vehicle=null;playerState.carSpeed=0;playerState.x=ex;playerState.z=ez;player.position.set(ex,0,ez);interactBtn.textContent='СЕСТЬ';playSfx('interact');showToast('Вы вышли из машины');return;}
- const car=nearestVehicle(10);if(car){playerState.inCar=true;playerState.vehicle=car.item;playerState.x=car.item.position.x;playerState.z=car.item.position.z;playerState.yaw=car.item.rotation.y;playerState.carSpeed=0;interactBtn.textContent='ВЫЙТИ';playSfx('interact');showToast('Вы за рулём');return;}
+ const car=nearestVehicle(10);if(car){playerState.inCar=true;playerState.vehicle=car.item;playerState.x=car.item.position.x;playerState.z=car.item.position.z;playerState.yaw=Math.PI-car.item.rotation.y;playerState.carSpeed=0;interactBtn.textContent='ВЫЙТИ';playSfx('interact');showToast('Вы за рулём');return;}
  const person=nearestPedestrian(4.5);if(person){person.item.userData.talkUntil=performance.now()+2400;playSfx('interact');showToast('Вы поздоровались с жителем');return;}showToast('Подойдите ближе к машине или жителю');
 });
 for(const [el,key] of [[gasBtn,'gas'],[brakeBtn,'brake']]){el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);playerState[key]=true;if(navigator.vibrate&&settings.vibration)navigator.vibrate(12);});for(const ev of ['pointerup','pointercancel','pointerleave'])el.addEventListener(ev,()=>playerState[key]=false);}
