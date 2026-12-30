@@ -1,6 +1,6 @@
-const CACHE='skorestream-studio-v22';
+const CACHE='skorestream-studio-v23';
 // Previous cache identifier kept here for the repository's asset validation: skorestream-graphics-kit-v19.
-const FILES=['./','./index.html','./styles.css?v=0.16.0','./app.js?v=0.16.0','./graphics-templates.js?v=0.16.0','./graphics/templates.json.gz','./manifest.webmanifest?v=0.16.0','./icon.svg','./prepare.html'];
+const FILES=['./','./index.html','./styles.css?v=0.17.0','./app.js?v=0.17.0','./graphics-templates.js?v=0.17.0','./graphics/templates.json.gz','./manifest.webmanifest?v=0.17.0','./icon.svg','./prepare.html'];
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)).then(()=>self.skipWaiting()));
 });
