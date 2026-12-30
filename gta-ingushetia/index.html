@@ -124,9 +124,9 @@ renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.shadowMap.enabled=false;
 root.appendChild(renderer.domElement);
 const hemi=new THREE.HemisphereLight(0xe5f2ff,0x59644b,2.1);scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xffedcf,2.1);sun.position.set(-260,430,190);scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffedcf,2.1);sun.position.set(-260,430,190);sun.castShadow=false;sun.shadow.mapSize.set(768,768);sun.shadow.camera.left=-160;sun.shadow.camera.right=160;sun.shadow.camera.top=160;sun.shadow.camera.bottom=-160;sun.shadow.camera.near=.5;sun.shadow.camera.far=900;sun.shadow.bias=-.0002;scene.add(sun);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(4600,4600),new THREE.MeshStandardMaterial({color:0x718c62,roughness:1}));
-ground.rotation.x=-Math.PI/2;ground.position.y=-.12;scene.add(ground);
+ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
 const grid=new THREE.GridHelper(4200,84,0x718b65,0x718b65);grid.position.y=-.1;grid.material.transparent=true;grid.material.opacity=.13;scene.add(grid);
 
 function world(lat,lon){return {x:(lon-CENTER.lon)*SCALE,z:-(lat-CENTER.lat)*111320};}
@@ -381,7 +381,11 @@ function addFallback(){
  const walls=[0xc9b99f,0xd7c9b3,0xb7b5aa,0xc3b7a5].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.96}));
  const roofs=[0x75483d,0x66504a,0x8a5a46].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
  const glass=new THREE.MeshStandardMaterial({color:0x638293,roughness:.28,metalness:.12}),wood=new THREE.MeshStandardMaterial({color:0x614532}),fenceMat=new THREE.MeshStandardMaterial({color:0xd0c8b9});
- for(let i=-3;i<=3;i++){const a=new THREE.Mesh(new THREE.BoxGeometry(12,.16,980),asphalt);a.position.set(i*118,0,0);scene.add(a);const b=new THREE.Mesh(new THREE.BoxGeometry(980,.16,12),asphalt);b.position.set(0,.01,i*118);scene.add(b);}
+ for(let i=-3;i<=3;i++){
+  const a=new THREE.Mesh(new THREE.BoxGeometry(12,.16,980),asphalt);a.position.set(i*118,0,0);scene.add(a);
+  const b=new THREE.Mesh(new THREE.BoxGeometry(980,.16,12),asphalt);b.position.set(0,.01,i*118);scene.add(b);
+  for(let d=-9;d<=9;d+=3){const lineA=new THREE.Mesh(new THREE.BoxGeometry(.13,.025,980),new THREE.MeshStandardMaterial({color:0xd7d3c4}));lineA.position.set(i*118+d,.105,0);scene.add(lineA);const lineB=new THREE.Mesh(new THREE.BoxGeometry(980,.025,.13),new THREE.MeshStandardMaterial({color:0xd7d3c4}));lineB.position.set(0,.105,i*118+d);scene.add(lineB);}
+ }
  let made=0;
  for(let row=-4;row<=4;row++)for(let col=-4;col<=4;col++){if(row===0||col===0)continue;const x=col*118+(row%2)*18,z=row*118+(col%2)*14;
   for(const side of [-1,1]){const hx=x+side*(30+(col%2)*8),hz=z+(row%2)*10,w=19+(made%3)*3,d=16+(made%4)*2,h=5.2+(made%3)*.6;
@@ -413,7 +417,7 @@ async function loadOSM(){
  const nodes=new Map();
  for(const e of data.elements){if(e.type==='node'&&Number.isFinite(e.lat)&&Number.isFinite(e.lon))nodes.set(e.id,world(e.lat,e.lon));}
  collectPoiData(data.elements,nodes);
- const buildingGroups=[[],[],[],[]],roadGroups=[[],[],[]],roofGeos=[],windowGeos=[],doorGeos=[],fenceGeos=[];
+ const buildingGroups=[[],[],[],[]],roadGroups=[[],[],[]],roofGeos=[],windowGeos=[],doorGeos=[],fenceGeos=[],sidewalkGeos=[],stripeGeos=[];
  let b=0,r=0;
  const ways=data.elements.filter(e=>e.type==='way'&&e.visible!==false);
  for(const way of ways){
@@ -443,6 +447,12 @@ async function loadOSM(){
     const geo=new THREE.BoxGeometry(len,.13,width);
     geo.rotateY(angle);geo.translate(mx,.01,mz);
     roadGroups[group].push(geo);roadSegments.push({x:mx,z:mz,angle,length:len});r++;
+     if(width>=5&&width<=7&&sidewalkGeos.length<1400){
+      for(const side of [-1,1]){const walk=new THREE.BoxGeometry(len,.07,.52);walk.rotateY(angle);walk.translate(mx+Math.sin(angle)*side*(width/2+.32),.065,mz+Math.cos(angle)*side*(width/2+.32));sidewalkGeos.push(walk);}
+     }
+     if(width>=7&&len>24&&stripeGeos.length<900){
+      const count=Math.min(8,Math.floor(len/20));for(let dash=0;dash<count;dash++){const along=-len/2+(dash+.5)*len/count,stripe=new THREE.BoxGeometry(Math.min(4.2,len/count*.55),.025,.12);stripe.rotateY(angle);stripe.translate(mx+Math.cos(angle)*along,.105,mz-Math.sin(angle)*along);stripeGeos.push(stripe);}
+     }
    }
   }
  }
@@ -454,6 +464,8 @@ async function loadOSM(){
  mergeInto(scene,fenceGeos,new THREE.MeshStandardMaterial({color:0xb8b6ac,roughness:1}));
  const roadMats=[0x343b40,0x454c50,0x596064].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
  roadGroups.forEach((g,i)=>mergeInto(scene,g,roadMats[i]));
+ mergeInto(scene,sidewalkGeos,new THREE.MeshStandardMaterial({color:0x777b79,roughness:1}));
+ mergeInto(scene,stripeGeos,new THREE.MeshStandardMaterial({color:0xd9d8c9,roughness:.8,emissive:0x171715,emissiveIntensity:.1}));
  buildCount=b;roadCount=r;
  buildWorldCollision();addPoiMarkers();addStreetFurniture();populateLife();createMissionMarker();worldLoaded=true;
  statusEl.textContent='Мир загружен';
@@ -607,7 +619,13 @@ addEventListener('keyup',e=>{keys[e.code]=false;});
 setInterval(()=>{if(joyPointer!==null)return;playerState.moveX=(keys.KeyD?1:0)-(keys.KeyA?1:0);playerState.moveY=(keys.KeyS?1:0)-(keys.KeyW?1:0);playerState.gas=!!keys.KeyW;playerState.brake=!!keys.Space;},16);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);applyQuality();});
 const settingsEl=document.querySelector('#settings');
-function applyQuality(){renderer.setPixelRatio(Math.min(devicePixelRatio||1,settings.quality==='high'?1.55:settings.quality==='low'?.82:1.15));}
+function applyQuality(){
+ const high=settings.quality==='high';
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,high?1.55:settings.quality==='low'?.82:1.15));
+ renderer.shadowMap.enabled=high;sun.castShadow=high;
+ player.traverse(o=>{if(o.isMesh){o.castShadow=high;o.receiveShadow=high;}});
+ for(const car of [...vehicleList,...trafficList.map(t=>t.mesh)])car.traverse(o=>{if(o.isMesh){o.castShadow=high;o.receiveShadow=high;}});
+}
 function setPaused(value){paused=value;playerState.moveX=playerState.moveY=0;playerState.gas=false;playerState.brake=false;last=performance.now();if(value&&gameStarted)saveProgress();}
 function openSettings(){settingsEl.style.display='flex';setPaused(true);}
 function closeSettings(){settingsEl.style.display='none';setPaused(false);}
