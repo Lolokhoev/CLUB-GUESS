@@ -474,7 +474,7 @@ for(let i=0;i<weatherCount;i++){weatherPositions[i*3]=(Math.random()-.5)*100;wea
 weatherGeometry.setAttribute('position',new THREE.BufferAttribute(weatherPositions,3).setUsage(THREE.DynamicDrawUsage));
 const weatherMaterial=new THREE.PointsMaterial({color:0xc9d8e8,size:.11,transparent:true,opacity:.62,depthWrite:false});
 const weatherParticles=new THREE.Points(weatherGeometry,weatherMaterial);weatherParticles.visible=false;scene.add(weatherParticles);
-let mapReady=false,buildCount=0,roadCount=0;
+let mapReady=false,mapLoading=false,buildCount=0,roadCount=0,fallbackGroup=null;
 function makeBuildingGeometry(points,height){
  const shape=new THREE.Shape();shape.moveTo(points[0].x,-points[0].z);
  for(let i=1;i<points.length;i++)shape.lineTo(points[i].x,-points[i].z);
@@ -509,6 +509,28 @@ function addFallback(){
   roadPaths.length=0;for(let i=-3;i<=3;i++){roadPaths.push(makeRoadPath([{x:i*118,z:-490},{x:i*118,z:490}]));roadPaths.push(makeRoadPath([{x:-490,z:i*118},{x:490,z:i*118}]));}
   buildCount=made;roadCount=14;buildWorldCollision();addPoiMarkers();addStreetFurniture();populateLife();createMissionMarker();worldLoaded=true;counterEl.textContent=made+' домов · '+roadCount+' улиц · офлайн-сцена';
 }
+
+function addFallbackTracked(){
+ if(worldLoaded)return;
+ const before=new Set(scene.children);
+ addFallback();
+ const created=scene.children.filter(object=>!before.has(object));
+ fallbackGroup=new THREE.Group();
+ for(const object of created)fallbackGroup.add(object);
+ scene.add(fallbackGroup);
+ worldLoaded=true;
+}
+function clearFallbackWorld(){
+ if(!fallbackGroup)return;
+ scene.remove(fallbackGroup);
+ fallbackGroup.traverse(object=>{if(object.isMesh&&object.geometry)object.geometry.dispose();});
+ fallbackGroup=null;
+ vehicleList.length=0;trafficList.length=0;pedestrians.length=0;worldObstacles.length=0;
+ roadSegments.length=0;roadPaths.length=0;poiData.length=0;poiMeshes.length=0;
+ worldOctree.clear();collisionReady=false;worldLoaded=false;
+ mission.marker=null;mission.target=null;mission.active=false;
+}
+
 async function loadOSM(){
  statusEl.textContent='Загрузка данных карты…';
  const box=BBOX.split(',').map(Number),west=box[0],south=box[1],east=box[2],north=box[3];
@@ -520,10 +542,11 @@ async function loadOSM(){
  ];
  let data=null,lastError=null;
  for(const url of sources){
-  try{const res=await fetch(url,{headers:{'Accept':'application/json'},signal:AbortSignal.timeout(16000)});if(!res.ok)throw new Error('HTTP '+res.status);const json=await res.json();if(!Array.isArray(json.elements))throw new Error('Неверный формат карты');data=json;break;}
+  try{const res=await fetch(url,{headers:{'Accept':'application/json'},signal:AbortSignal.timeout(7000)});if(!res.ok)throw new Error('HTTP '+res.status);const json=await res.json();if(!Array.isArray(json.elements))throw new Error('Неверный формат карты');data=json;break;}
   catch(err){lastError=err;console.warn('Источник карты недоступен:',url,err);}
  }
  if(!data)throw lastError||new Error('Нет доступного источника OSM');
+ clearFallbackWorld();
  const nodes=new Map();
  for(const e of data.elements){if(e.type==='node'&&Number.isFinite(e.lat)&&Number.isFinite(e.lon))nodes.set(e.id,world(e.lat,e.lon));}
  collectPoiData(data.elements,nodes);
@@ -532,7 +555,7 @@ async function loadOSM(){
  const ways=data.elements.filter(e=>e.type==='way'&&e.visible!==false);
  for(const way of ways){
   const pts=(way.nodes||[]).map(id=>nodes.get(id)).filter(Boolean);
-  if(way.tags?.building&&pts.length>=3&&b<1250){
+  if(way.tags?.building&&pts.length>=3&&b<850){
    const schoolName=String(way.tags.name||way.tags['name:ru']||'').toLowerCase();
    if(/(школ\w*|сош|school|№)\D{0,8}24|24\D{0,8}(школ|сош)/.test(schoolName))continue;
    const levels=parseFloat(way.tags['building:levels']||'');
@@ -546,7 +569,7 @@ async function loadOSM(){
    worldObstacles.push({minX:minX-1,maxX:maxX+1,minZ:minZ-1,maxZ:maxZ+1});
    addHouseDetails(pts,height,roofGeos,windowGeos,doorGeos,fenceGeos);b++;
   }
-  if(way.tags?.highway&&pts.length>=2&&r<2400){
+  if(way.tags?.highway&&pts.length>=2&&r<1400){
    const tag=way.tags.highway;
    const trafficAllowed=motorRoadTypes.has(tag)&&way.tags.motor_vehicle!=='no'&&way.tags.motorcar!=='no'&&way.tags.access!=='no';
    if(trafficAllowed){const path=makeRoadPath(pts.map(p=>({x:p.x,z:p.z})));if(path.total>35)roadPaths.push(path);}
@@ -761,13 +784,23 @@ document.querySelector('#miniMapToggle').addEventListener('change',e=>{settings.
 document.querySelector('#resetSettings').addEventListener('click',()=>{settings.quality='medium';settings.hints=true;settings.vibration=true;settings.weather='clear';settings.timeMode='auto';settings.sound=true;settings.minimap=true;settings.sensitivity=6;settings.cameraDistance=7.8;cameraSensitivity=.006;document.querySelector('#quality').value='medium';document.querySelector('#sensitivity').value='6';document.querySelector('#cameraDistance').value='7.8';document.querySelector('#hints').checked=true;document.querySelector('#vibration').checked=true;document.querySelector('#weather').value='clear';document.querySelector('#timeMode').value='auto';document.querySelector('#sound').checked=true;document.querySelector('#miniMapToggle').checked=true;applyQuality();applyWeather('clear');persistSettings();showToast('Настройки сброшены');});
 settingsEl.addEventListener('click',e=>{if(e.target===settingsEl)closeSettings();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&gameStarted){settingsEl.style.display='none';setPaused(true);}});addEventListener('pagehide',saveProgress);
-document.querySelector('#startBtn').addEventListener('click',async()=>{
- document.querySelector('#start').style.display='none';gameStarted=true;paused=true;statusEl.textContent='Загрузка игрового мира…';
- try{if(screen.orientation?.lock)await screen.orientation.lock('landscape');}catch(e){}
- if(!mapReady){try{await loadOSM();mapReady=true;}catch(err){console.warn(err);addFallback();statusEl.textContent='Резервная 3D-сцена';counterEl.textContent='Нет связи с картой OSM';showToast('Не удалось загрузить карту — включена резервная сцена');}}
- if(!worldLoaded){addFallback();worldLoaded=true;}
+document.querySelector('#startBtn').addEventListener('click',()=>{
+ document.querySelector('#start').style.display='none';gameStarted=true;paused=true;statusEl.textContent='Запуск игрового мира…';
+ try{const lock=screen.orientation?.lock?.('landscape');if(lock?.catch)lock.catch(()=>{});}catch(e){}
+ if(!worldLoaded)addFallbackTracked();
  playSfx('tap');ensureEngineAudio();document.querySelector('#quality').value=settings.quality;document.querySelector('#sensitivity').value=String(settings.sensitivity);document.querySelector('#cameraDistance').value=String(settings.cameraDistance);document.querySelector('#xpHud').textContent='XP '+playerState.xp;document.querySelector('#hints').checked=!!settings.hints;document.querySelector('#vibration').checked=!!settings.vibration;document.querySelector('#weather').value=settings.weather;document.querySelector('#timeMode').value=settings.timeMode;document.querySelector('#sound').checked=!!settings.sound;document.querySelector('#miniMapToggle').checked=!!settings.minimap;
- applyQuality();applyWeather(settings.weather);updateSceneTime(0);drawMiniMap();syncVehicleControls();try{await Promise.race([loadVehicleAssets(),new Promise(resolve=>setTimeout(resolve,9000))]);}catch(e){}loadPedestrianAssets().catch(err=>console.warn('Pedestrian asset load failed',err));setPaused(false);showToast('Добро пожаловать в Новый Редант');
+ applyQuality();applyWeather(settings.weather);updateSceneTime(0);drawMiniMap();syncVehicleControls();setPaused(false);showToast('Добро пожаловать в Новый Редант');
+ if(!mapReady&&!mapLoading){
+  mapLoading=true;statusEl.textContent='Игра запущена · карта обновляется…';
+  loadOSM().then(()=>{
+   mapReady=true;mapLoading=false;statusEl.textContent='Мир загружен · Новый Редант';
+   drawMiniMap();loadVehicleAssets().catch(err=>console.warn('Vehicle asset load failed',err));loadPedestrianAssets().catch(err=>console.warn('Pedestrian asset load failed',err));
+  }).catch(err=>{
+   mapLoading=false;console.warn('OSM background load failed; keeping playable offline world',err);
+   statusEl.textContent='Мир запущен · офлайн-карта';counterEl.textContent='Резервная сцена · '+buildCount+' домов';
+   loadVehicleAssets().catch(assetErr=>console.warn('Vehicle asset load failed',assetErr));loadPedestrianAssets().catch(assetErr=>console.warn('Pedestrian asset load failed',assetErr));
+  });
+ }
 });
 if(!['low','medium','high'].includes(settings.quality))settings.quality='medium';if(!['clear','rain','snow'].includes(settings.weather))settings.weather='clear';if(!['auto','day','night'].includes(settings.timeMode))settings.timeMode='auto';
 applyQuality();applyWeather(settings.weather);document.querySelector('#quality').value=settings.quality;document.querySelector('#weather').value=settings.weather;document.querySelector('#timeMode').value=settings.timeMode;document.querySelector('#sound').checked=!!settings.sound;document.querySelector('#miniMapToggle').checked=!!settings.minimap;cameraSensitivity=(settings.sensitivity||6)/1000;settings.cameraDistance=Number(settings.cameraDistance)||7.8;
