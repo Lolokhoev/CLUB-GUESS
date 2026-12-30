@@ -266,30 +266,22 @@ function addStreetFurniture(){
   const bulb=new THREE.Mesh(new THREE.BoxGeometry(.35,.12,.3),bulbMat);bulb.position.set(s.x+4,4.82,s.z);scene.add(bulb);
  }
 }
+function vehicleBlockedAt(x,z,own){
+ for(const car of vehicleList){if(car!==own&&Math.hypot(car.position.x-x,car.position.z-z)<3.35)return true;}
+ for(const t of trafficList){if(t.mesh!==own&&Math.hypot(t.mesh.position.x-x,t.mesh.position.z-z)<3.5)return true;}
+ return false;
+}
 function updateLife(dt,now){
- for(const p of pedestrians){
-  const u=p.userData;u.phase+=dt*u.speed*3;
-  p.position.x=u.origin.x+Math.cos(u.phase*.35)*u.radius;
-  p.position.z=u.origin.z+Math.sin(u.phase*.35)*u.radius;
-  p.rotation.y=Math.atan2(Math.cos(u.phase*.35),-Math.sin(u.phase*.35));
-  u.limbs.forEach((limb,i)=>limb.rotation.x=Math.sin(u.phase+(i%2)*Math.PI)*.38);
- }
- for(const t of trafficList){
-  const u=t.mesh.userData,seg=t.segment;
-  if(seg){t.t+=dt*3.2; t.mesh.position.x=seg.x+Math.cos(seg.angle)*t.t;t.mesh.position.z=seg.z+Math.sin(seg.angle)*t.t;if(t.t>100)t.t=-100;}
-  t.mesh.userData.wheels.forEach(w=>w.rotation.x+=dt*5);
- }
+ for(const p of pedestrians){const u=p.userData;u.phase+=dt*u.speed*3;if(u.talkUntil&&now<u.talkUntil){u.limbs.forEach((limb,i)=>limb.rotation.x=i>1?Math.sin(u.phase*2)*.7:0);continue;}p.position.x=u.origin.x+Math.cos(u.phase*.35)*u.radius;p.position.z=u.origin.z+Math.sin(u.phase*.35)*u.radius;p.rotation.y=Math.atan2(Math.cos(u.phase*.35),-Math.sin(u.phase*.35));u.limbs.forEach((limb,i)=>limb.rotation.x=Math.sin(u.phase+(i%2)*Math.PI)*.38);}
+ for(const t of trafficList){const seg=t.segment;if(seg){const half=(seg.length||180)*.44;t.t+=dt*(2.5+t.phase*.12);if(t.t>half)t.t=-half;t.mesh.position.x=seg.x+Math.cos(seg.angle)*t.t;t.mesh.position.z=seg.z-Math.sin(seg.angle)*t.t;t.mesh.rotation.y=Math.PI/2-seg.angle;}t.mesh.userData.wheels.forEach(w=>w.rotation.x+=dt*5);}
  if(playerState.inCar&&playerState.vehicle){
-  const v=playerState.vehicle;
-  const throttle=playerState.gas?1:0,brake=playerState.brake?1:0;
-  playerState.carSpeed=THREE.MathUtils.damp(playerState.carSpeed,throttle?19:0,throttle?1.05:1.9,dt);
-  if(brake)playerState.carSpeed=THREE.MathUtils.damp(playerState.carSpeed,0,8,dt);
-  playerState.yaw-=playerState.moveX*dt*1.35*Math.min(1,Math.abs(playerState.carSpeed)/3.5);
-  playerState.x+=Math.sin(playerState.yaw)*playerState.carSpeed*dt;
-  playerState.z-=Math.cos(playerState.yaw)*playerState.carSpeed*dt;
-  v.position.set(playerState.x,0,playerState.z);v.rotation.y=playerState.yaw;
-  v.userData.wheels.forEach(w=>w.rotation.x+=playerState.carSpeed*dt*1.8);v.userData.frontWheels.forEach(w=>w.rotation.y=-playerState.moveX*.28);
-  player.position.set(playerState.x,-50,playerState.z);
+  const v=playerState.vehicle,throttle=playerState.gas,brake=playerState.brake;
+  const targetSpeed=throttle?18:brake?(Math.abs(playerState.carSpeed)<.75?-6.5:0):0;
+  playerState.carSpeed=THREE.MathUtils.damp(playerState.carSpeed,targetSpeed,throttle?1.5:brake?3.8:1.55,dt);
+  playerState.yaw-=playerState.moveX*dt*1.12*Math.min(1,Math.abs(playerState.carSpeed)/3.2)*(Math.sign(playerState.carSpeed)||1);
+  const nx=playerState.x+Math.sin(playerState.yaw)*playerState.carSpeed*dt,nz=playerState.z-Math.cos(playerState.yaw)*playerState.carSpeed*dt;
+  if(!blockedAt(nx,nz,1.75)&&!vehicleBlockedAt(nx,nz,v)){playerState.x=nx;playerState.z=nz;}else{playerState.carSpeed=0;}
+  v.position.set(playerState.x,0,playerState.z);v.rotation.y=playerState.yaw;v.userData.wheels.forEach(w=>w.rotation.x+=playerState.carSpeed*dt*1.8);v.userData.frontWheels.forEach(w=>w.rotation.y=-playerState.moveX*.28);player.position.set(playerState.x,-50,playerState.z);
  }
 }
 
@@ -469,29 +461,26 @@ function movePlayerCollision(dx,dy,dz){
 }
 
 function cameraUpdate(dt=0){
- const distance=7.8,side=Math.sin(playerState.yaw)*distance,back=Math.cos(playerState.yaw)*distance;
- const target=new THREE.Vector3(playerState.x,playerState.y+1.55,playerState.z);
- camera.position.set(playerState.x-side,playerState.y+(playerState.inCar?3.1:2.9+playerState.pitch*3.1),playerState.z+back*(playerState.inCar?1.45:1));
- camera.lookAt(target);
+ const distance=playerState.inCar?9.5:7.8,side=Math.sin(playerState.yaw)*distance,back=Math.cos(playerState.yaw)*distance;
+ cameraDesired.set(playerState.x-side,playerState.y+(playerState.inCar?3.45:2.55+playerState.pitch*3.1),playerState.z+back*(playerState.inCar?1.38:1));cameraFocus.set(playerState.x,playerState.y+(playerState.inCar?1.75:1.55),playerState.z);
+ if(!cameraReady||dt<=0){camera.position.copy(cameraDesired);camera.lookAt(cameraFocus);cameraReady=true;}else{const alpha=1-Math.exp(-8*dt);camera.position.lerp(cameraDesired,alpha);camera.lookAt(cameraFocus);}
 }
-let last=performance.now();
+let last=performance.now(),miniMapTime=0;
 function animate(now){
- const dt=Math.min(.04,(now-last)/1000||.016);last=now;
- const forward=-playerState.moveY,strafe=playerState.moveX;
- playerState.walkPhase=(playerState.walkPhase||0)+(Math.hypot(forward,strafe)>.08?dt*(playerState.running?13:8):0);
- const mag=Math.hypot(forward,strafe);
- if(mag>.08&&!playerState.inCar){
-  const f=forward/mag,s=strafe/mag;
-  const speed=playerState.running?9:4.8;
-  const dx=(Math.sin(playerState.yaw)*f+Math.cos(playerState.yaw)*s)*speed*dt;
-  const dz=(-Math.cos(playerState.yaw)*f+Math.sin(playerState.yaw)*s)*speed*dt;
-  const nx=playerState.x+dx,nz=playerState.z+dz;if(!blockedAt(nx,playerState.z,.72))playerState.x=nx;if(!blockedAt(playerState.x,nz,.72))playerState.z=nz;
-  player.rotation.y=Math.atan2(dx,dz);
+ const frameDelta=Math.min(.04,(now-last)/1000||.016);last=now;const dt=paused?0:frameDelta;
+ if(!paused){
+  const forward=-playerState.moveY,strafe=playerState.moveX,mag=Math.hypot(forward,strafe);playerState.walkPhase+=(mag>.08?dt*(playerState.running?13:8):0);
+  if(!playerState.inCar){
+   let dx=0,dz=0;if(mag>.08){const f=forward/mag,side=strafe/mag,speed=playerState.running?7.2:4.2;dx=(Math.sin(playerState.yaw)*f+Math.cos(playerState.yaw)*side)*speed*dt;dz=(-Math.cos(playerState.yaw)*f+Math.sin(playerState.yaw)*side)*speed*dt;player.rotation.y=Math.atan2(dx,dz);}
+   playerState.vy-=19*dt;let dy=playerState.vy*dt;if(playerState.y+dy<=0){dy=-playerState.y;playerState.vy=0;playerState.grounded=true;}else playerState.grounded=false;movePlayerCollision(dx,dy,dz);
+   if(playerState.y<.02&&playerState.vy===0){playerState.y=0;playerState.grounded=true;}player.position.set(playerState.x,playerState.y,playerState.z);
+   const moving=mag>.08;player.userData.limbs.forEach((limb,i)=>{limb.rotation.x=moving?Math.sin(playerState.walkPhase+(i%2)*Math.PI)*.62:0;});
+   for(const p of pedestrians){const d=Math.hypot(p.position.x-playerState.x,p.position.z-playerState.z);if(d<.95){const dxp=playerState.x-p.position.x,dzp=playerState.z-p.position.z,len=Math.max(.001,Math.hypot(dxp,dzp));playerState.x+=dxp/len*(.95-d)*.35;playerState.z+=dzp/len*(.95-d)*.35;}}
+  }
+  updateLife(dt,now);updateSceneTime(dt);updateWeather(dt);updateMission(dt);miniMapTime+=dt;if(miniMapTime>.18){drawMiniMap();miniMapTime=0;}
+  fpsFrames++;fpsTime+=frameDelta;if(fpsTime>=.75){lastFPS=Math.round(fpsFrames/fpsTime);fpsFrames=0;fpsTime=0;const stat=document.querySelector('#fpsHud');if(stat)stat.textContent='FPS '+lastFPS;}
  }
- playerState.vy-=19*dt;playerState.y+=playerState.vy*dt;
- if(playerState.y<=0){playerState.y=0;playerState.vy=0;playerState.grounded=true;}
- if(!playerState.inCar){player.position.set(playerState.x,playerState.y,playerState.z);const moving=mag>.08;player.userData.limbs.forEach((limb,i)=>{limb.rotation.x=moving?Math.sin(playerState.walkPhase+(i%2)*Math.PI)*.62:0;});}
- updateLife(dt,now);syncVehicleControls();cameraUpdate();renderer.render(scene,camera);
+ syncVehicleControls();cameraUpdate(dt);renderer.render(scene,camera);
 }
 renderer.setAnimationLoop(animate);
 const joystick=document.querySelector('#joystick'),stick=document.querySelector('#stick');
