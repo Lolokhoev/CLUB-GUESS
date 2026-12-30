@@ -500,23 +500,24 @@ const runBtn=document.querySelector('#runBtn');
 runBtn.addEventListener('pointerdown',()=>{playerState.running=true;runBtn.style.background='#245a9c';});
 ['pointerup','pointercancel','pointerleave'].forEach(ev=>runBtn.addEventListener(ev,()=>{playerState.running=false;runBtn.style.background='';}));
 document.querySelector('#jumpBtn').addEventListener('pointerdown',()=>{if(!playerState.inCar&&playerState.grounded){playerState.vy=7.4;playerState.grounded=false;}});
-const interactBtn=document.querySelector('#interactBtn');
+const interactBtn=document.querySelector('#interactBtn'),gasBtn=document.querySelector('#gasBtn'),brakeBtn=document.querySelector('#brakeBtn'),jumpBtn=document.querySelector('#jumpBtn');
+function nearestVehicle(maxDistance=12){let found=null,best=maxDistance;for(const v of vehicleList){const d=Math.hypot(v.position.x-playerState.x,v.position.z-playerState.z);if(d<best){best=d;found=v;}}return found?{item:found,distance:best}:null;}
+function nearestPedestrian(maxDistance=4.5){let found=null,best=maxDistance;for(const p of pedestrians){const d=Math.hypot(p.position.x-playerState.x,p.position.z-playerState.z);if(d<best){best=d;found=p;}}return found?{item:found,distance:best}:null;}
 interactBtn.addEventListener('pointerdown',()=>{
- if(playerState.inCar){playerState.inCar=false;playerState.vehicle=null;playerState.carSpeed=0;playerState.x+=Math.cos(playerState.yaw)*2.5;playerState.z+=Math.sin(playerState.yaw)*2.5;player.position.set(playerState.x,0,playerState.z);interactBtn.textContent='СЕСТЬ';showToast('Вы вышли из машины');return;}
- let nearest=null,best=12;
- for(const v of vehicleList){const d=v.position.distanceTo(new THREE.Vector3(playerState.x,0,playerState.z));if(d<best){best=d;nearest=v;}}
- if(nearest){playerState.inCar=true;playerState.vehicle=nearest;playerState.x=nearest.position.x;playerState.z=nearest.position.z;playerState.yaw=nearest.rotation.y;interactBtn.textContent='ВЫЙТИ';showToast('Вы за рулём');}
- else showToast('Подойди ближе к машине');
+ if(playerState.inCar){const car=playerState.vehicle,ex=playerState.x+Math.cos(playerState.yaw)*2.8,ez=playerState.z+Math.sin(playerState.yaw)*2.8;if(blockedAt(ex,ez,.8)||vehicleBlockedAt(ex,ez,car)){showToast('Рядом нет места для выхода');return;}playerState.inCar=false;playerState.vehicle=null;playerState.carSpeed=0;playerState.x=ex;playerState.z=ez;player.position.set(ex,0,ez);interactBtn.textContent='СЕСТЬ';playSfx('interact');showToast('Вы вышли из машины');return;}
+ const car=nearestVehicle(10);if(car){playerState.inCar=true;playerState.vehicle=car.item;playerState.x=car.item.position.x;playerState.z=car.item.position.z;playerState.yaw=car.item.rotation.y;playerState.carSpeed=0;interactBtn.textContent='ВЫЙТИ';playSfx('interact');showToast('Вы за рулём');return;}
+ const person=nearestPedestrian(4.5);if(person){person.item.userData.talkUntil=performance.now()+2400;playSfx('interact');showToast('Вы поздоровались с жителем');return;}showToast('Подойдите ближе к машине или жителю');
 });
-const gasBtn=document.querySelector('#gasBtn'),brakeBtn=document.querySelector('#brakeBtn');
-for(const [el,key] of [[gasBtn,'gas'],[brakeBtn,'brake']]){el.addEventListener('pointerdown',e=>{e.preventDefault();playerState[key]=true;if(navigator.vibrate&&settings.vibration)navigator.vibrate(12);});for(const ev of ['pointerup','pointercancel','pointerleave'])el.addEventListener(ev,()=>playerState[key]=false);}
+for(const [el,key] of [[gasBtn,'gas'],[brakeBtn,'brake']]){el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);playerState[key]=true;if(navigator.vibrate&&settings.vibration)navigator.vibrate(12);});for(const ev of ['pointerup','pointercancel','pointerleave'])el.addEventListener(ev,()=>playerState[key]=false);}
+jumpBtn.addEventListener('pointerdown',()=>{if(playerState.inCar){playSfx('horn');showToast('Сигнал автомобиля');return;}if(playerState.grounded){playerState.vy=7.4;playerState.grounded=false;playSfx('tap');}});
 function syncVehicleControls(){
+ const carNear=!!nearestVehicle(10),pedNear=!!nearestPedestrian(4.5);
  gasBtn.style.display=playerState.inCar?'grid':'none';brakeBtn.style.display=playerState.inCar?'grid':'none';
- interactBtn.style.display=(playerState.inCar||vehicleList.some(v=>v.position.distanceTo(new THREE.Vector3(playerState.x,0,playerState.z))<12))?'grid':'none';
- runBtn.style.display=playerState.inCar?'none':'grid';document.querySelector('#jumpBtn').style.display=playerState.inCar?'none':'grid';
- document.querySelector('#speedHud').style.display=playerState.inCar?'block':'none';
- document.querySelector('#speedValue').textContent=String(Math.round(Math.abs(playerState.carSpeed)*3.6));
+ interactBtn.style.display=(playerState.inCar||carNear||pedNear)?'grid':'none';interactBtn.textContent=playerState.inCar?'ВЫЙТИ':carNear?'СЕСТЬ':'ОБЩАТЬСЯ';
+ runBtn.style.display=playerState.inCar?'none':'grid';jumpBtn.style.display='grid';jumpBtn.textContent=playerState.inCar?'СИГНАЛ':'ПРЫЖОК';
+ document.querySelector('#speedHud').style.display=playerState.inCar?'block':'none';document.querySelector('#speedValue').textContent=String(Math.round(Math.abs(playerState.carSpeed)*3.6));
 }
+document.querySelector('#missionBtn').addEventListener('click',()=>{if(mission.active){mission.active=false;if(mission.marker)mission.marker.visible=false;document.querySelector('#missionHud').style.display='none';document.querySelector('#missionBtn').textContent='ЗАДАНИЕ';showToast('Задание отменено');}else{if(mission.completed>0)createMissionMarker();startMission();}});
 document.querySelector('#fullBtn').addEventListener('click',async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();if(screen.orientation?.lock)await screen.orientation.lock('landscape');}catch(e){showToast('Поворот экрана включи на телефоне');}});
 addEventListener('keydown',e=>{if(e.code==='ShiftLeft')playerState.running=true;if(e.code==='Space'&&playerState.grounded){playerState.vy=7.4;playerState.grounded=false;}});
 addEventListener('keyup',e=>{if(e.code==='ShiftLeft')playerState.running=false;});
@@ -534,17 +535,35 @@ document.querySelector('#startBtn').addEventListener('click',async()=>{
  }
 });
 const settingsEl=document.querySelector('#settings');
-function applyQuality(){renderer.setPixelRatio(Math.min(devicePixelRatio||1,settings.quality==='high'?1.6:settings.quality==='low'?.85:1.2));}
-document.querySelector('#menuBtn').addEventListener('click',()=>{settingsEl.style.display='flex';playerState.moveX=playerState.moveY=0;});
-document.querySelector('#closeSettings').addEventListener('click',()=>settingsEl.style.display='none');
-document.querySelector('#resumeBtn').addEventListener('click',()=>settingsEl.style.display='none');
-document.querySelector('#quality').addEventListener('change',e=>{settings.quality=e.target.value;applyQuality();});
-document.querySelector('#sensitivity').addEventListener('input',e=>cameraSensitivity=Number(e.target.value)/1000);
-document.querySelector('#hints').addEventListener('change',e=>settings.hints=e.target.checked);
-document.querySelector('#vibration').addEventListener('change',e=>settings.vibration=e.target.checked);
-document.querySelector('#resetSettings').addEventListener('click',()=>{settings.quality='medium';settings.hints=true;settings.vibration=true;cameraSensitivity=.006;document.querySelector('#quality').value='medium';document.querySelector('#sensitivity').value='6';document.querySelector('#hints').checked=true;document.querySelector('#vibration').checked=true;applyQuality();});
-settingsEl.addEventListener('click',e=>{if(e.target===settingsEl)settingsEl.style.display='none';});
-syncVehicleControls();cameraUpdate();
+function applyQuality(){renderer.setPixelRatio(Math.min(devicePixelRatio||1,settings.quality==='high'?1.55:settings.quality==='low'?.82:1.15));}
+function setPaused(value){paused=value;playerState.moveX=playerState.moveY=0;playerState.gas=false;playerState.brake=false;last=performance.now();}
+function openSettings(){settingsEl.style.display='flex';setPaused(true);}
+function closeSettings(){settingsEl.style.display='none';setPaused(false);}
+document.querySelector('#menuBtn').addEventListener('click',openSettings);
+document.querySelector('#closeSettings').addEventListener('click',closeSettings);
+document.querySelector('#resumeBtn').addEventListener('click',closeSettings);
+document.querySelector('#quality').addEventListener('change',e=>{settings.quality=e.target.value;applyQuality();persistSettings();});
+document.querySelector('#sensitivity').addEventListener('input',e=>{cameraSensitivity=Number(e.target.value)/1000;persistSettings();});
+document.querySelector('#hints').addEventListener('change',e=>{settings.hints=e.target.checked;persistSettings();});
+document.querySelector('#vibration').addEventListener('change',e=>{settings.vibration=e.target.checked;persistSettings();});
+document.querySelector('#weather').addEventListener('change',e=>applyWeather(e.target.value));
+document.querySelector('#timeMode').addEventListener('change',e=>{settings.timeMode=e.target.value;updateSceneTime(0);persistSettings();});
+document.querySelector('#sound').addEventListener('change',e=>{settings.sound=e.target.checked;persistSettings();if(settings.sound)playSfx('tap');});
+document.querySelector('#miniMapToggle').addEventListener('change',e=>{settings.minimap=e.target.checked;persistSettings();drawMiniMap();});
+document.querySelector('#resetSettings').addEventListener('click',()=>{settings.quality='medium';settings.hints=true;settings.vibration=true;settings.weather='clear';settings.timeMode='auto';settings.sound=true;settings.minimap=true;cameraSensitivity=.006;document.querySelector('#quality').value='medium';document.querySelector('#sensitivity').value='6';document.querySelector('#hints').checked=true;document.querySelector('#vibration').checked=true;document.querySelector('#weather').value='clear';document.querySelector('#timeMode').value='auto';document.querySelector('#sound').checked=true;document.querySelector('#miniMapToggle').checked=true;applyQuality();applyWeather('clear');persistSettings();showToast('Настройки сброшены');});
+settingsEl.addEventListener('click',e=>{if(e.target===settingsEl)closeSettings();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&gameStarted){settingsEl.style.display='none';setPaused(true);}});
+document.querySelector('#startBtn').addEventListener('click',async()=>{
+ document.querySelector('#start').style.display='none';gameStarted=true;paused=true;statusEl.textContent='Загрузка игрового мира…';
+ try{if(screen.orientation?.lock)await screen.orientation.lock('landscape');}catch(e){}
+ if(!mapReady){try{await loadOSM();mapReady=true;}catch(err){console.warn(err);addFallback();statusEl.textContent='Резервная 3D-сцена';counterEl.textContent='Нет связи с картой OSM';showToast('Не удалось загрузить карту — включена резервная сцена');}}
+ if(!worldLoaded){addFallback();worldLoaded=true;}
+ document.querySelector('#quality').value=settings.quality;document.querySelector('#sensitivity').value=String(Math.round(cameraSensitivity*1000));document.querySelector('#hints').checked=!!settings.hints;document.querySelector('#vibration').checked=!!settings.vibration;document.querySelector('#weather').value=settings.weather;document.querySelector('#timeMode').value=settings.timeMode;document.querySelector('#sound').checked=!!settings.sound;document.querySelector('#miniMapToggle').checked=!!settings.minimap;
+ applyQuality();applyWeather(settings.weather);updateSceneTime(0);drawMiniMap();syncVehicleControls();setPaused(false);showToast('Добро пожаловать в Новый Редант');
+});
+if(!['low','medium','high'].includes(settings.quality))settings.quality='medium';if(!['clear','rain','snow'].includes(settings.weather))settings.weather='clear';if(!['auto','day','night'].includes(settings.timeMode))settings.timeMode='auto';
+applyQuality();applyWeather(settings.weather);document.querySelector('#quality').value=settings.quality;document.querySelector('#weather').value=settings.weather;document.querySelector('#timeMode').value=settings.timeMode;document.querySelector('#sound').checked=!!settings.sound;document.querySelector('#miniMapToggle').checked=!!settings.minimap;cameraSensitivity=.006;
+syncVehicleControls();cameraUpdate();drawMiniMap();
 </script>
 </body>
 </html>
