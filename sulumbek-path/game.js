@@ -275,5 +275,25 @@ function animate(now){
 renderer.setAnimationLoop(animate);
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35));}
 addEventListener('resize',resize);
-document.querySelector('#startBtn').addEventListener('click',()=>{document.querySelector('#start').style.display='none';showToast('Сагопши · 1901');});
+async function enterGameFullscreen(){
+  const target=document.documentElement;
+  try{
+    if(!document.fullscreenElement&&target.requestFullscreen) await target.requestFullscreen({navigationUI:'hide'});
+  }catch(error){ /* Fullscreen can be denied by browser policy; keep the game playable. */ }
+  try{
+    if(screen.orientation?.lock) await screen.orientation.lock('landscape');
+  }catch(error){ /* Some browsers require an installed PWA or do not support orientation locking. */ }
+}
+document.querySelector('#startBtn').addEventListener('click',async()=>{
+  await enterGameFullscreen();
+  document.querySelector('#start').style.display='none';
+  showToast('Сагопши · 1901');
+});
+function syncOrientationHint(){
+  const hint=document.querySelector('#rotateHint');
+  hint.style.display=innerHeight>innerWidth?'grid':'none';
+}
+addEventListener('resize',syncOrientationHint);
+screen.orientation?.addEventListener?.('change',syncOrientationHint);
+syncOrientationHint();
 setObjective();updateMap();
