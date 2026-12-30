@@ -224,7 +224,6 @@ const itemModels = {
 const pickups = {
   hook: addPickup('hook', 'Железный крюк', -3.05, 1.8, '⌁', itemModels.hook),
   wedge: addPickup('wedge', 'Деревянный клин', -2.55, -1.1, '◢', itemModels.wedge),
-  rope: addPickup('rope', 'Верёвка', 3.15, 1.7, '◎', itemModels.rope)
 };
 const inventory = { hook: false, wedge: false, rope: false };
 let doorOpen = false;
@@ -319,6 +318,10 @@ const avatar = character.avatar;
 // Yard and mountain route beyond the room.
 addPath(0, -24, 4.6, 36);
 addPath(-3.1, -10.5, 3.5, 3.2, mats.paleStone);
+// A small timber stack in the yard hides the rope needed for the ravine descent.
+box(world, 4.4, 0.28, -14.1, 0.9, 0.56, 0.72, mats.wood);
+box(world, 4.45, 0.61, -14.1, 0.8, 0.08, 0.65, mats.darkWood);
+pickups.rope = addPickup('rope', 'Верёвка', 3.35, -13.1, '◎', itemModels.rope);
 createStoneHouse(-12, -14, 7, 6, 3.1);
 createStoneHouse(12, -23, 8, 6, 3.3);
 createStoneHouse(-11, -34, 7, 6, 3.0);
@@ -366,15 +369,16 @@ function showToast(message) {
   clearTimeout(showToast.timer);
   showToast.timer = setTimeout(() => dialogueToast.classList.remove('show'), 2200);
 }
-function hasAllItems() {
-  return inventory.hook && inventory.wedge && inventory.rope;
+function hasCellTools() {
+  return inventory.hook && inventory.wedge;
 }
 function setObjective() {
   if (finished) objective.textContent = 'Малсаг выбрался из ущелья';
-  else if (!hasAllItems()) {
-    const count = Object.values(inventory).filter(Boolean).length;
-    objective.textContent = 'Найти предметы в комнате · ' + count + '/3';
+  else if (!hasCellTools()) {
+    const count = Number(inventory.hook) + Number(inventory.wedge);
+    objective.textContent = 'Найти крюк и клин в комнате · ' + count + '/2';
   } else if (!doorOpen) objective.textContent = 'Открыть запертый засов';
+  else if (!inventory.rope) objective.textContent = 'Обыскать двор и найти верёвку';
   else objective.textContent = 'Найти спуск у края ущелья';
 }
 function updateInventory() {
@@ -421,8 +425,8 @@ function interact() {
       showToast('Дверь уже открыта');
       return;
     }
-    if (!inventory.hook || !inventory.wedge || !inventory.rope) {
-      showToast('Нужны крюк, деревянный клин и верёвка');
+    if (!hasCellTools()) {
+      showToast('Нужны железный крюк и деревянный клин');
       return;
     }
     doorOpen = true;
