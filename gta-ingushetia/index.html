@@ -249,23 +249,24 @@ function addHouseDetails(points,height,roofGeos,windowGeos,doorGeos,fenceGeos){
  }
 }
 function addStreetFurniture(){
- const treeTrunk=new THREE.CylinderGeometry(.18,.28,2.2,6);
- const treeCrown=new THREE.IcosahedronGeometry(1.8,1);
- const trunkMat=new THREE.MeshStandardMaterial({color:0x65503a});
- const leafMat=new THREE.MeshStandardMaterial({color:0x496b43,roughness:1});
- for(let i=0;i<42;i++){
-  const a=i*2.399,rad=65+(i%7)*24,x=Math.cos(a)*rad,z=Math.sin(a)*rad;
-  const trunk=new THREE.Mesh(treeTrunk,trunkMat);trunk.position.set(x,1.1,z);scene.add(trunk);
-  const crown=new THREE.Mesh(treeCrown,leafMat);crown.position.set(x,3.3,z);crown.scale.set(1,1.25,1);scene.add(crown);
+ const treeTrunk=new THREE.CylinderGeometry(.18,.28,2.2,6),treeCrown=new THREE.IcosahedronGeometry(1.8,1);
+ const trunkMat=new THREE.MeshStandardMaterial({color:0x65503a}),leafMat=new THREE.MeshStandardMaterial({color:0x496b43,roughness:1});
+ for(let i=0;i<48;i++){const a=i*2.399,rad=65+(i%7)*24,x=Math.cos(a)*rad,z=Math.sin(a)*rad;const trunk=new THREE.Mesh(treeTrunk,trunkMat);trunk.position.set(x,1.1,z);scene.add(trunk);const crown=new THREE.Mesh(treeCrown,leafMat);crown.position.set(x,3.3,z);crown.scale.set(1,1.25,1);scene.add(crown);}
+ const poleMat=new THREE.MeshStandardMaterial({color:0x3e4548,metalness:.5,roughness:.6}),bulbMat=new THREE.MeshStandardMaterial({color:0xe9e0c3,emissive:0x6c5a35,emissiveIntensity:.7});
+ for(let i=0;i<Math.min(34,roadSegments.length);i+=3){const s=roadSegments[i];const pole=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,5,6),poleMat);pole.position.set(s.x+3,2.5,s.z);scene.add(pole);const arm=new THREE.Mesh(new THREE.BoxGeometry(1.2,.09,.09),poleMat);arm.position.set(s.x+3.5,4.9,s.z);scene.add(arm);const bulb=new THREE.Mesh(new THREE.BoxGeometry(.35,.12,.3),bulbMat);bulb.position.set(s.x+4,4.82,s.z);scene.add(bulb);}
+ const signPoleMat=new THREE.MeshStandardMaterial({color:0x5c6268,metalness:.55}),red=new THREE.MeshStandardMaterial({color:0xb93636,roughness:.65}),white=new THREE.MeshStandardMaterial({color:0xf2f1e9,roughness:.8});
+ const signStep=Math.max(1,Math.floor(roadSegments.length/14));
+ for(let i=0;i<roadSegments.length;i+=signStep){const s=roadSegments[i],side=i%2?1:-1,nx=Math.sin(s.angle)*side,nz=Math.cos(s.angle)*side,x=s.x+nx*6.2,z=s.z+nz*6.2;
+  const post=new THREE.Mesh(new THREE.CylinderGeometry(.055,.075,3.6,6),signPoleMat);post.position.set(x,1.8,z);scene.add(post);
+  const sign=new THREE.Group(),outer=new THREE.Mesh(new THREE.CircleGeometry(.62,24),red),inner=new THREE.Mesh(new THREE.CircleGeometry(.48,24),white);inner.position.z=.012;sign.add(outer,inner);sign.position.set(x,3.55,z);sign.rotation.y=Math.atan2(-nx,-nz);scene.add(sign);
  }
- const poleMat=new THREE.MeshStandardMaterial({color:0x3e4548,metalness:.5,roughness:.6});
- const bulbMat=new THREE.MeshStandardMaterial({color:0xe9e0c3,emissive:0x6c5a35,emissiveIntensity:.7});
- for(let i=0;i<Math.min(34,roadSegments.length);i+=3){
-  const s=roadSegments[i];const pole=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,5,6),poleMat);pole.position.set(s.x+3,2.5,s.z);scene.add(pole);
-  const arm=new THREE.Mesh(new THREE.BoxGeometry(1.2,.09,.09),poleMat);arm.position.set(s.x+3.5,4.9,s.z);scene.add(arm);
-  const bulb=new THREE.Mesh(new THREE.BoxGeometry(.35,.12,.3),bulbMat);bulb.position.set(s.x+4,4.82,s.z);scene.add(bulb);
+ const wood=new THREE.MeshStandardMaterial({color:0x7d6953,roughness:1}),metal=new THREE.MeshStandardMaterial({color:0x3c474e,metalness:.35});
+ for(let i=2;i<roadSegments.length;i+=Math.max(1,Math.floor(roadSegments.length/10))){const s=roadSegments[i],bench=new THREE.Group();
+  const seat=new THREE.Mesh(new THREE.BoxGeometry(1.8,.14,.48),wood);seat.position.y=.62;bench.add(seat);const back=new THREE.Mesh(new THREE.BoxGeometry(1.8,.65,.12),wood);back.position.set(0,1,-.2);bench.add(back);
+  for(const x of [-.72,.72]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.12,.62,.12),metal);leg.position.set(x,.31,0);bench.add(leg);}bench.position.set(s.x+Math.sin(s.angle)*8,0,s.z+Math.cos(s.angle)*8);bench.rotation.y=Math.PI/2-s.angle;scene.add(bench);
  }
 }
+
 function vehicleBlockedAt(x,z,own){
  for(const car of vehicleList){if(car!==own&&Math.hypot(car.position.x-x,car.position.z-z)<3.35)return true;}
  for(const t of trafficList){if(t.mesh!==own&&Math.hypot(t.mesh.position.x-x,t.mesh.position.z-z)<3.5)return true;}
