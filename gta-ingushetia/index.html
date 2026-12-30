@@ -105,6 +105,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Octree } from 'three/addons/math/Octree.js';
 import { Capsule } from 'three/addons/math/Capsule.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 const root=document.querySelector('#game');
 const statusEl=document.querySelector('#status');
@@ -176,6 +177,18 @@ const vehicleAssetDefs=[
  {id:'vaz2109',url:'https://raw.githubusercontent.com/DeZuST/minus-34-city/main/assets/cars/vaz2109-taxi.glb',license:'CC-BY-4.0',scaleMode:'fixed',scale:.1,rotation:Math.PI,label:'ВАЗ-2109 TAXI'}
 ];
 let vehicleAssetTemplates=[],vehicleAssetsLoaded=false,vehicleAssetsLoading=false;
+const pedestrianAssetDefs=[
+ {id:'grandma',url:'https://gobkit.com/freebies/human001/GrandmaShopper.glb'},
+ {id:'office',url:'https://gobkit.com/freebies/human001/OfficeLady.glb'},
+ {id:'schoolkid',url:'https://gobkit.com/freebies/human001/Schoolkid.glb'},
+ {id:'courier',url:'https://gobkit.com/freebies/human001/FoodCourier.glb'},
+ {id:'manager',url:'https://gobkit.com/freebies/human001/StoreManager.glb'},
+ {id:'student',url:'https://gobkit.com/freebies/human015/Student.glb'},
+ {id:'market',url:'https://gobkit.com/freebies/human017/MarketVendor.glb'},
+ {id:'farmer',url:'https://gobkit.com/freebies/human017/Shepherd.glb'}
+];
+let pedestrianAssetTemplates=[],pedestrianAssetsLoaded=false,pedestrianAssetsLoading=false;
+
 function installVehicleAsset(target,asset){
  const model=asset.scene.clone(true);model.rotation.y=asset.config.rotation||0;model.updateMatrixWorld(true);
  const box=new THREE.Box3().setFromObject(model),size=new THREE.Vector3();box.getSize(size);
@@ -221,6 +234,57 @@ async function loadVehicleAssets(){
   statusEl.textContent=worldLoaded?'Мир загружен · резервный транспорт':'Мир загружен';
   vehicleAssetsLoaded=true;
  }finally{vehicleAssetsLoading=false;}
+}
+
+function installPedestrianAsset(target,asset){
+ const rig=SkeletonUtils.clone(asset.scene);
+ rig.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(rig),size=new THREE.Vector3();bounds.getSize(size);
+ if(!Number.isFinite(size.y)||size.y<.2)throw new Error('Invalid pedestrian bounds: '+asset.config.id);
+ const scale=1.72/size.y;
+ rig.scale.setScalar(scale);rig.position.y=-bounds.min.y*scale;rig.updateMatrixWorld(true);
+ rig.traverse(object=>{if(object.isMesh){object.castShadow=settings.quality==='high';object.receiveShadow=settings.quality==='high';if(object.material?.map)object.material.map.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());}});
+ for(const child of [...target.children]){
+  child.traverse?.(object=>{if(object.isMesh){object.geometry?.dispose();if(Array.isArray(object.material))object.material.forEach(m=>m.dispose());else object.material?.dispose();}});
+ }
+ target.clear();target.add(rig);target.userData.limbs=[];
+ const mixer=new THREE.AnimationMixer(rig);
+ const findClip=(name)=>asset.animations.find(clip=>clip.name.toLowerCase()===name.toLowerCase());
+ const clips={idle:findClip('Idle'),walk:findClip('Walk'),run:findClip('Run')};
+ const actions={};
+ for(const [name,clip] of Object.entries(clips)){if(clip){actions[name]=mixer.clipAction(clip);if(name!=='idle')actions[name].setEffectiveTimeScale(name==='walk'?1:1.15);}}
+ const initial=actions.walk||actions.idle||actions.run;
+ if(initial)initial.reset().play();
+ target.userData.anim={mixer,actions,current:initial===actions.walk?'walk':initial===actions.run?'run':'idle'};
+ target.userData.assetId=asset.config.id;
+}
+function setPedestrianAnimation(person,name){
+ const anim=person.userData.anim;if(!anim)return;
+ const next=anim.actions[name]||anim.actions.idle||anim.actions.walk;
+ if(!next||anim.current===name)return;
+ const previous=anim.actions[anim.current];
+ next.reset().fadeIn(.22).play();if(previous&&previous!==next)previous.fadeOut(.22);
+ anim.current=name;
+}
+async function loadPedestrianAssets(){
+ if(pedestrianAssetsLoaded||pedestrianAssetsLoading)return;
+ pedestrianAssetsLoading=true;
+ const results=await Promise.allSettled(pedestrianAssetDefs.map(config=>vehicleLoader.loadAsync(config.url)));
+ pedestrianAssetTemplates=[];
+ results.forEach((result,index)=>{
+  if(result.status==='fulfilled')pedestrianAssetTemplates.push({scene:result.value.scene,animations:result.value.animations||[],config:pedestrianAssetDefs[index]});
+  else console.warn('Pedestrian GLB unavailable:',pedestrianAssetDefs[index].id,result.reason);
+ });
+ if(pedestrianAssetTemplates.length){
+  pedestrians.forEach((person,index)=>{
+   const asset=pedestrianAssetTemplates[index%pedestrianAssetTemplates.length];
+   try{installPedestrianAsset(person,asset);}catch(err){console.warn('Pedestrian model setup failed:',asset.config.id,err);}
+  });
+  pedestrianAssetsLoaded=true;showToast('Жители с анимациями загружены');
+ }else{
+  pedestrianAssetsLoaded=true;console.warn('No pedestrian GLB models loaded; keeping procedural citizens.');
+ }
+ pedestrianAssetsLoading=false;
 }
 
 function makeCar(kind='sedan',color=0x9ca6ad){
@@ -347,7 +411,7 @@ function vehicleBlockedAt(x,z,own){
  return false;
 }
 function updateLife(dt,now){
- for(const p of pedestrians){const u=p.userData;u.phase+=dt*u.speed*3;if(u.talkUntil&&now<u.talkUntil){u.limbs.forEach((limb,i)=>limb.rotation.x=i>1?Math.sin(u.phase*2)*.7:0);continue;}p.position.x=u.origin.x+Math.cos(u.phase*.35)*u.radius;p.position.z=u.origin.z+Math.sin(u.phase*.35)*u.radius;p.rotation.y=Math.atan2(Math.cos(u.phase*.35),-Math.sin(u.phase*.35));u.limbs.forEach((limb,i)=>limb.rotation.x=Math.sin(u.phase+(i%2)*Math.PI)*.38);}
+ for(const p of pedestrians){const u=p.userData;u.phase+=dt*u.speed*3;if(u.talkUntil&&now<u.talkUntil){setPedestrianAnimation(p,'idle');if(u.anim)u.anim.mixer.update(dt);else u.limbs.forEach((limb,i)=>limb.rotation.x=i>1?Math.sin(u.phase*2)*.7:0);continue;}p.position.x=u.origin.x+Math.cos(u.phase*.35)*u.radius;p.position.z=u.origin.z+Math.sin(u.phase*.35)*u.radius;p.rotation.y=Math.atan2(-Math.sin(u.phase*.35),Math.cos(u.phase*.35));setPedestrianAnimation(p,'walk');if(u.anim){u.anim.mixer.update(dt);}else u.limbs.forEach((limb,i)=>limb.rotation.x=Math.sin(u.phase+(i%2)*Math.PI)*.38);}
  for(const t of trafficList){const seg=t.segment;if(seg){const half=(seg.length||180)*.44;t.t+=dt*(2.5+t.phase*.12);if(t.t>half)t.t=-half;t.mesh.position.x=seg.x+Math.cos(seg.angle)*t.t;t.mesh.position.z=seg.z-Math.sin(seg.angle)*t.t;t.mesh.rotation.y=Math.PI/2+seg.angle;}t.mesh.userData.wheels.forEach(w=>w.rotation.x+=dt*5);}
  if(playerState.inCar&&playerState.vehicle){
   const v=playerState.vehicle,throttle=playerState.gas,brake=playerState.brake;
@@ -673,7 +737,7 @@ document.querySelector('#startBtn').addEventListener('click',async()=>{
  if(!mapReady){try{await loadOSM();mapReady=true;}catch(err){console.warn(err);addFallback();statusEl.textContent='Резервная 3D-сцена';counterEl.textContent='Нет связи с картой OSM';showToast('Не удалось загрузить карту — включена резервная сцена');}}
  if(!worldLoaded){addFallback();worldLoaded=true;}
  playSfx('tap');ensureEngineAudio();document.querySelector('#quality').value=settings.quality;document.querySelector('#sensitivity').value=String(settings.sensitivity);document.querySelector('#cameraDistance').value=String(settings.cameraDistance);document.querySelector('#xpHud').textContent='XP '+playerState.xp;document.querySelector('#hints').checked=!!settings.hints;document.querySelector('#vibration').checked=!!settings.vibration;document.querySelector('#weather').value=settings.weather;document.querySelector('#timeMode').value=settings.timeMode;document.querySelector('#sound').checked=!!settings.sound;document.querySelector('#miniMapToggle').checked=!!settings.minimap;
- applyQuality();applyWeather(settings.weather);updateSceneTime(0);drawMiniMap();syncVehicleControls();try{await Promise.race([loadVehicleAssets(),new Promise(resolve=>setTimeout(resolve,9000))]);}catch(e){}setPaused(false);showToast('Добро пожаловать в Новый Редант');
+ applyQuality();applyWeather(settings.weather);updateSceneTime(0);drawMiniMap();syncVehicleControls();try{await Promise.race([loadVehicleAssets(),new Promise(resolve=>setTimeout(resolve,9000))]);}catch(e){}loadPedestrianAssets().catch(err=>console.warn('Pedestrian asset load failed',err));setPaused(false);showToast('Добро пожаловать в Новый Редант');
 });
 if(!['low','medium','high'].includes(settings.quality))settings.quality='medium';if(!['clear','rain','snow'].includes(settings.weather))settings.weather='clear';if(!['auto','day','night'].includes(settings.timeMode))settings.timeMode='auto';
 applyQuality();applyWeather(settings.weather);document.querySelector('#quality').value=settings.quality;document.querySelector('#weather').value=settings.weather;document.querySelector('#timeMode').value=settings.timeMode;document.querySelector('#sound').checked=!!settings.sound;document.querySelector('#miniMapToggle').checked=!!settings.minimap;cameraSensitivity=(settings.sensitivity||6)/1000;settings.cameraDistance=Number(settings.cameraDistance)||7.8;
