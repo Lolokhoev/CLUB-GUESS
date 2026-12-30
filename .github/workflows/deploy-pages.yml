@@ -74,6 +74,17 @@ jobs:
           test -s dist/abandoned-complex/index.html
           test -s dist/abandoned-complex/game.js
 
+      - name: Check Sulumbek game syntax
+        run: node --input-type=module --check < sulumbek-path/game.js
+
+      - name: Publish Sulumbek historical adventure
+        run: |
+          mkdir -p dist/sulumbek-path
+          cp -R sulumbek-path/. dist/sulumbek-path/
+          test -s dist/sulumbek-path/index.html
+          test -s dist/sulumbek-path/game.js
+          test -s dist/sulumbek-path/DESIGN.md
+
       - name: Check seller finder syntax
         run: |
           node --check finder/app.js
