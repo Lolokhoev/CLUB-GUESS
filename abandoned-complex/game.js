@@ -5,7 +5,7 @@ const ui={start:$('start'),hud:$('hud'),reticle:$('reticle'),prompt:$('prompt'),
 const state={started:false,paused:true,dead:false,flash:true,battery:100,items:new Set(),notes:new Set(),objective:0,doorOpen:false,generatorOn:false,keys:new Set(),move:{x:0,z:0},running:false,velocityY:0,yaw:0,pitch:0,lookPointer:null,lastX:0,lastY:0,toastTimer:0,elapsed:0};
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x111a22);scene.fog=new THREE.FogExp2(0x111a22,.026);
 const camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.08,100);
-camera.position.set(0,1.72,10);scene.add(camera);
+camera.position.set(0,1.72,8);scene.add(camera);
 const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;$('game').appendChild(renderer.domElement);
 const hemi=new THREE.HemisphereLight(0x8ca6c0,0x15120f,.45);scene.add(hemi);
@@ -21,7 +21,7 @@ function sign(text,x,y,z){const m=new THREE.Mesh(new THREE.PlaneGeometry(2.4,.6)
 function makeRoom(){
  // Main concrete floor and outer shell
  box(26,.35,30,0,-.2,-4,mats.floor,false);
- box(26,.35,.5,0,3.2,-19,mats.concrete);box(.5,3.2,30,-13,1.4,-4,mats.concrete);box(.5,3.2,30,13,1.4,-4,mats.concrete);
+ box(26,.35,.5,0,3.2,-19,mats.concrete);box(.5,3.2,8.5,-13,1.4,-14.75,mats.concrete);box(.5,3.2,18,-13,1.4,2,mats.concrete);box(.5,3.2,8,13,1.4,-14,mats.concrete);box(.5,3.2,16,13,1.4,-1,mats.concrete);
  box(26,.35,.5,0,3.2,11,mats.concrete);
  // Main hall corridor and room dividers; doors have gaps for passage.
  box(.5,3.2,15,-5,1.4,-11,mats.concrete);box(.5,3.2,15,5,1.4,-11,mats.concrete);
@@ -61,8 +61,8 @@ function makeRoom(){
 }
 const world=makeRoom();
 function interact(obj,kind,title,desc,action){interactables.push({obj,kind,title,desc,action});obj.userData.interactable=true;}
-const keyObj=new THREE.Mesh(new THREE.TorusGeometry(.18,.055,7,14),mats.yellow);keyObj.position.set(-9.1,1.3,-8.4);keyObj.rotation.x=Math.PI/2;scene.add(keyObj);interact(keyObj,'item','Маленький латунный ключ','Ключ от служебного помещения.',()=>{state.items.add('Ключ от служебной');state.keys.add('office');keyObj.visible=false;toast('Подобран ключ от служебного помещения');updateInventory();});
-const fuse=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.6,10),new THREE.MeshStandardMaterial({color:0x9fb8c8,metalness:.7,roughness:.25}));fuse.rotation.z=Math.PI/2;fuse.position.set(10,2.55,-14.4);scene.add(fuse);interact(fuse,'item','Запасной предохранитель','Подходит к старому генератору.',()=>{state.items.add('Предохранитель');fuse.visible=false;updateInventory();toast('Найден предохранитель');});
+const keyObj=new THREE.Mesh(new THREE.TorusGeometry(.18,.055,7,14),mats.yellow);keyObj.position.set(-1.6,1.38,3.55);keyObj.rotation.x=Math.PI/2;scene.add(keyObj);interact(keyObj,'item','Маленький латунный ключ','Ключ от служебного помещения.',()=>{state.items.add('Ключ от служебной');state.keys.add('office');keyObj.visible=false;toast('Подобран ключ от служебного помещения');updateInventory();});
+const fuse=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.6,10),new THREE.MeshStandardMaterial({color:0x9fb8c8,metalness:.7,roughness:.25}));fuse.rotation.z=Math.PI/2;fuse.position.set(2.05,1.52,3.45);scene.add(fuse);interact(fuse,'item','Запасной предохранитель','Подходит к старому генератору.',()=>{state.items.add('Предохранитель');fuse.visible=false;updateInventory();toast('Найден предохранитель');});
 const battery=new THREE.Mesh(new THREE.BoxGeometry(.4,.55,.22),new THREE.MeshStandardMaterial({color:0x4e8d55,roughness:.7}));battery.position.set(1.6,1.42,3.4);scene.add(battery);interact(battery,'item','Батарейка','Зарядит фонарь на 35%.',()=>{state.battery=Math.min(100,state.battery+35);state.items.add('Батарейка');battery.visible=false;updateBattery();updateInventory();toast('Заряд фонаря восстановлен');});
 const note=box(.55,.05,.75,-.7,1.28,3.7,mats.paper,false);note.rotation.y=-.2;interact(note,'note','Записка дежурного','Смена 14. Не включайте генератор после полуночи. Если свет в коридоре мигает три раза — не отвечайте на стук. Ключ от щитовой оставил в кабинете. Код на панели: 271.',()=>openNote('Записка дежурного','Смена 14. Не включайте генератор после полуночи. Если свет в коридоре мигает три раза — не отвечайте на стук. Ключ от щитовой оставил в кабинете. Код на панели: 271.'));
 const photo=box(.45,.04,.55,-9,.85,-8.1,mats.paper,false);interact(photo,'note','Старая фотография','На обратной стороне написано: «Седьмая ночь — это не дата. Это время, когда он возвращается».',()=>openNote('Старая фотография','На обратной стороне написано: «Седьмая ночь — это не дата. Это время, когда он возвращается».'));
