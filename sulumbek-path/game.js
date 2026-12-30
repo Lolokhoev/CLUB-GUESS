@@ -631,8 +631,7 @@ function update(delta) {
     const dxGuard = player.position.x - guard.position.x;
     const dzGuard = player.position.z - guard.position.z;
     const guardDistance = Math.hypot(dxGuard, dzGuard);
-    const facing = guard.position.z < oldZ ? -1 : 1;
-    const inSight = guardDistance < (crouching ? 2.8 : 7.2) && (Math.abs(dxGuard) < (crouching ? 1.7 : 3.4)) && dzGuard * facing > -1.5;
+    const inSight = guardDistance < (crouching ? 2.8 : 7.2) && Math.abs(dxGuard) < (crouching ? 1.7 : 3.4);
     if (inSight && caughtCooldown <= 0) alertLevel = Math.min(1, alertLevel + delta * (crouching ? 0.28 : 0.9));
     else alertLevel = Math.max(0, alertLevel - delta * 0.42);
     if (caughtCooldown > 0) caughtCooldown -= delta;
