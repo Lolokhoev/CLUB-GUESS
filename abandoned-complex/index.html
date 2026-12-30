@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#090d13"><title>Заброшенный комплекс · 7 ночей</title>
+<style>
+:root{color-scheme:dark;--blue:#8bc5ff;--panel:rgba(9,15,23,.82);--line:rgba(190,215,240,.16)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080d13;color:#eef4fa;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;touch-action:none}button{font:inherit;color:inherit;border:1px solid var(--line);background:rgba(17,27,39,.86);border-radius:14px;padding:12px 16px}button:active{transform:scale(.97)}#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}.screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:22px;background:radial-gradient(ellipse at 50% 35%,rgba(30,53,75,.38),rgba(4,8,13,.94));z-index:20}.panel{width:min(560px,100%);padding:26px;border:1px solid rgba(180,210,240,.17);border-radius:24px;background:rgba(8,14,22,.88);box-shadow:0 24px 80px #0009;backdrop-filter:blur(16px)}.eyebrow{font-size:11px;letter-spacing:.22em;color:#8ab9e5;font-weight:800}.panel h1{font-size:clamp(34px,7vw,58px);line-height:.98;margin:14px 0 12px;letter-spacing:-.05em}.panel p{color:#aab8c7;line-height:1.55}.primary{background:#dcecff;color:#101a25;border:0;font-weight:800;width:100%;margin-top:14px;padding:15px}.small{font-size:12px;color:#8595a6}.topbar{position:fixed;top:max(12px,env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:5}.hud{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:9px 12px;backdrop-filter:blur(12px);font-size:12px;min-width:110px}.hud b{display:block;font-size:13px;margin-bottom:3px}.hud span{color:#9eafc0}.battery{width:80px;height:5px;border-radius:8px;background:#34404d;margin-top:6px;overflow:hidden}.battery i{display:block;height:100%;width:100%;background:#a9d8ff}.reticle{position:fixed;left:50%;top:50%;width:12px;height:12px;transform:translate(-50%,-50%);z-index:4;pointer-events:none}.reticle:before,.reticle:after{content:"";position:absolute;background:#d9ecff;box-shadow:0 0 7px #b4d9ff}.reticle:before{width:1px;height:12px;left:5px}.reticle:after{height:1px;width:12px;top:5px}.prompt{position:fixed;left:50%;top:calc(50% + 24px);transform:translateX(-50%);padding:7px 12px;border-radius:10px;background:#09121ddd;border:1px solid var(--line);font-size:12px;white-space:nowrap;z-index:5;display:none}.mobile{display:none;position:fixed;inset:0;z-index:6;pointer-events:none}.joy{position:absolute;left:22px;bottom:26px;width:116px;height:116px;border-radius:50%;border:1px solid #d5e7ff40;background:#09121d66;pointer-events:auto}.knob{position:absolute;left:34px;top:34px;width:48px;height:48px;border-radius:50%;background:#c9e2ff55;border:1px solid #e3f2ff88}.actions{position:absolute;right:18px;bottom:22px;display:grid;grid-template-columns:repeat(2,62px);gap:9px;pointer-events:auto}.actions button{height:56px;padding:4px;font-size:11px;background:#0a1422c9}.actions .wide{grid-column:span 2}.lookZone{position:absolute;right:0;top:15%;width:55%;height:55%;pointer-events:auto}.toolbar{position:fixed;right:12px;top:72px;display:flex;gap:7px;z-index:7}.toolbar button{font-size:11px;padding:8px 10px}.modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:20px;background:#03070bd9;z-index:30}.modal .panel{max-height:80vh;overflow:auto}.modal h2{margin-top:0}.modal p{white-space:pre-line}.inventory{display:flex;gap:8px;flex-wrap:wrap}.item{padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-size:12px;color:#d9e8f7}.toast{position:fixed;left:50%;bottom:18%;transform:translate(-50%,10px);opacity:0;transition:.2s;z-index:15;background:#101b28ed;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:12px;pointer-events:none}.toast.show{opacity:1;transform:translate(-50%,0)}.hidden{display:none!important}@media(orientation:portrait){.rotate{display:flex!important}.panel{padding:20px}.topbar{top:8px}.hud{min-width:90px;padding:7px 9px}}@media(orientation:landscape) and (pointer:coarse){.mobile{display:block}.toolbar{top:62px}.topbar{left:10px;right:10px}}.rotate{display:none;position:fixed;inset:0;z-index:50;background:#070c12;align-items:center;justify-content:center;text-align:center;padding:30px}.rotate .panel{max-width:360px}.rotate .symbol{font-size:44px}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div class="topbar" id="hud" style="display:none">
+ <div class="hud"><b id="objective">Найди вход</b><span id="subObjective">Старый корпус · 01:14</span></div>
+ <div class="hud"><b>ФОНАРЬ <span id="batteryText">100%</span></b><div class="battery"><i id="batteryBar"></i></div><span id="inventoryCount">Предметы: 0/4</span></div>
+</div>
+<div class="reticle" id="reticle" style="display:none"></div><div class="prompt" id="prompt"></div>
+<div class="toolbar" id="toolbar" style="display:none"><button id="bagBtn">РЮКЗАК</button><button id="pauseBtn">Ⅱ</button></div>
+<div class="mobile" id="mobile">
+ <div class="lookZone" id="lookZone"></div>
+ <div class="joy" id="joy"><div class="knob" id="knob"></div></div>
+ <div class="actions"><button id="runBtn">БЕГ</button><button id="flashBtn">СВЕТ</button><button id="jumpBtn">ПРЫЖОК</button><button id="useBtn">ДЕЙСТВИЕ</button></div>
+</div>
+<div class="screen" id="start">
+ <div class="panel">
+  <div class="eyebrow">ПСИХОЛОГИЧЕСКОЕ ПРИКЛЮЧЕНИЕ · ГЛАВА 01</div>
+  <h1>ЗАБРОШЕННЫЙ<br>КОМПЛЕКС</h1>
+  <div style="font-size:14px;color:#8dbce8;font-weight:800;letter-spacing:.12em">7 НОЧЕЙ</div>
+  <p>Горная база отдыха закрылась много лет назад. Сегодня ночью внутри снова горит свет. Ты приехал узнать, кто включил генератор — и почему на ресепшене лежит записка с твоим именем.</p>
+  <button class="primary" id="startBtn">НАЧАТЬ ИССЛЕДОВАНИЕ</button>
+  <p class="small">От первого лица · Исследование · Загадки · Выживание</p>
+  <p class="small">Для телефона поверни устройство горизонтально. На ПК — WASD, мышь, E.</p>
+ </div>
+</div>
+<div class="modal" id="noteModal"><div class="panel"><div class="eyebrow" id="noteType">НАЙДЕНА ЗАПИСКА</div><h2 id="noteTitle">Записка</h2><p id="noteBody"></p><button class="primary" id="closeNote">ЗАКРЫТЬ</button></div></div>
+<div class="modal" id="bagModal"><div class="panel"><div class="eyebrow">СОБРАННЫЕ ПРЕДМЕТЫ</div><h2>Рюкзак</h2><div class="inventory" id="inventory"></div><p class="small">Предметы и записи сохраняются в текущем прохождении.</p><button class="primary" id="closeBag">ЗАКРЫТЬ</button></div></div>
+<div class="modal" id="pauseModal"><div class="panel"><div class="eyebrow">ПАУЗА</div><h2>Передышка</h2><p>Ты всё ещё внутри комплекса. Шум за стеной не прекращается.</p><button class="primary" id="resumeBtn">ПРОДОЛЖИТЬ</button><button id="restartBtn" style="width:100%;margin-top:8px">НАЧАТЬ ЗАНОВО</button></div></div>
+<div class="modal" id="endModal"><div class="panel"><div class="eyebrow">ГЛАВА 01 · ЗАВЕРШЕНА</div><h2>Сигнал найден</h2><p>Генератор запущен. На старом мониторе появляется запись: «Ночь первая. Он уже внутри».</p><p>Это только начало истории.</p><button class="primary" id="endClose">ВЕРНУТЬСЯ В КОМПЛЕКС</button></div></div>
+<div class="toast" id="toast"></div>
+<div class="rotate"><div class="panel"><div class="symbol">↻</div><h2>Поверни телефон</h2><p>Игра работает в горизонтальном режиме.</p></div></div>
+<script type="module" src="./game.js"></script>
+</body></html>
