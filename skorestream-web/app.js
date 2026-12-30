@@ -582,14 +582,18 @@ function moveSceneQueueItem(index,delta){
  const items=[...(savedState.sceneQueue||[])],target=index+delta;
  if(target<0||target>=items.length)return;
  [items[index],items[target]]=[items[target],items[index]];
- savedState.sceneQueue=items;sceneQueueIndex=target;saveSceneQueue();
+ if(sceneQueueIndex===index)sceneQueueIndex=target;
+ else if(sceneQueueIndex===target)sceneQueueIndex=index;
+ savedState.sceneQueue=items;saveSceneQueue();
 }
 function removeSceneQueueItem(index){
  const items=[...(savedState.sceneQueue||[])];if(index<0||index>=items.length)return;
+ const removedSelected=index===sceneQueueIndex;
  items.splice(index,1);savedState.sceneQueue=items;
  if(!items.length)sceneQueueIndex=-1;
- else if(sceneQueueIndex===index)sceneQueueIndex=Math.min(index,items.length-1);
+ else if(removedSelected)sceneQueueIndex=Math.min(index,items.length-1);
  else if(sceneQueueIndex>index)sceneQueueIndex--;
+ if(removedSelected&&items.length)chooseGraphicPreset(items[sceneQueueIndex]);
  saveSceneQueue();
 }
 function stepSceneQueue(delta){
