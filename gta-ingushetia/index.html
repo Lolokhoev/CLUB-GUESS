@@ -89,7 +89,7 @@
 <div class="setting"><div><b>Погода</b><small>Визуальные эффекты окружения</small></div><select id="weather"><option value="clear">Ясно</option><option value="rain">Дождь</option><option value="snow">Снег</option></select></div>
 <div class="setting"><div><b>Время суток</b><small>Автоматическая смена или фиксированное</small></div><select id="timeMode"><option value="auto">Цикл дня и ночи</option><option value="day">День</option><option value="night">Ночь</option></select></div>
 <div class="setting"><div><b>Звуковые эффекты</b></div><input id="sound" type="checkbox" checked></div>
-<div class="setting"><div><b>Мини-карта</b></div><input id="miniMapToggle" type="checkbox" checked></div><div class="settings-actions"><button id="resumeBtn">Продолжить</button><button id="resetSettings" class="secondary">Сбросить</button></div><div class="credits" style="margin-top:14px;font-size:10px;line-height:1.55;color:#9eafc3">3D-модели транспорта:<br>CC0 — <a href="https://github.com/zuujis-cc0/free-game-assets-cars" target="_blank" rel="noopener noreferrer">Zuujis free game assets</a>.<br>ВАЗ-2109 Taxi — DeadLink / hell3879, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>, <a href="https://sketchfab.com/3d-models/lada-2109-taxi-5520531b380445b8a3b37a3536ae8f51" target="_blank" rel="noopener noreferrer">страница модели</a>.</div></div></div><div id="start">
+<div class="setting"><div><b>Мини-карта</b></div><input id="miniMapToggle" type="checkbox" checked></div><div class="settings-actions"><button id="resumeBtn">Продолжить</button><button id="resetSettings" class="secondary">Сбросить</button></div><div class="credits" style="margin-top:14px;font-size:10px;line-height:1.55;color:#9eafc3">3D-модели транспорта:<br>CC0 — <a href="https://github.com/zuujis-cc0/free-game-assets-cars" target="_blank" rel="noopener noreferrer">Zuujis free game assets</a>.<br>ВАЗ-2109 Taxi — DeadLink / hell3879, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>, <a href="https://sketchfab.com/3d-models/lada-2109-taxi-5520531b380445b8a3b37a3536ae8f51" target="_blank" rel="noopener noreferrer">страница модели</a>.<br>Пешеходы — <a href="https://gobkit.com/freebies" target="_blank" rel="noopener noreferrer">Gobkit CC0 character packs</a> (анимации Idle / Walk / Run).</div></div></div><div id="start">
  <div class="panel">
   <div class="eyebrow">OPEN WORLD · INGUSHETIA</div>
   <h1>Новый<br>Редант</h1>
@@ -162,7 +162,8 @@ function updateEngineAudio(dt){
  engineGain.gain.setTargetAtTime(active?.035+Math.min(.035,speed*.0015):.0001,audioContext.currentTime,.1);
 }
 const vehicleList=[],trafficList=[],pedestrians=[],worldObstacles=[];
-const roadSegments=[],roadPaths=[],poiData=[],poiMeshes=[];const worldOctree=new Octree();let collisionReady=false,worldLoaded=false,paused=true,gameStarted=false;
+const roadSegments=[],roadPaths=[],poiData=[],poiMeshes=[];
+const motorRoadTypes=new Set(['motorway','trunk','primary','secondary','tertiary','unclassified','residential','living_street','service','road']);const worldOctree=new Octree();let collisionReady=false,worldLoaded=false,paused=true,gameStarted=false;
 const wheelGeo=new THREE.CylinderGeometry(.34,.34,.18,12);
 wheelGeo.rotateZ(Math.PI/2);
 const wheelMat=new THREE.MeshStandardMaterial({color:0x171a1d,roughness:.95});
@@ -538,8 +539,9 @@ async function loadOSM(){
    addHouseDetails(pts,height,roofGeos,windowGeos,doorGeos,fenceGeos);b++;
   }
   if(way.tags?.highway&&pts.length>=2&&r<2400){
-   const path=makeRoadPath(pts.map(p=>({x:p.x,z:p.z})));if(path.total>35)roadPaths.push(path);
    const tag=way.tags.highway;
+   const trafficAllowed=motorRoadTypes.has(tag)&&way.tags.motor_vehicle!=='no'&&way.tags.motorcar!=='no'&&way.tags.access!=='no';
+   if(trafficAllowed){const path=makeRoadPath(pts.map(p=>({x:p.x,z:p.z})));if(path.total>35)roadPaths.push(path);}
    const width=tag==='motorway'||tag==='trunk'||tag==='primary'?10:tag==='secondary'||tag==='tertiary'?7:tag==='residential'?5:3.2;
    const group=width>=9?0:width>=5?1:2;
    for(let i=1;i<pts.length;i++){
