@@ -112,7 +112,7 @@ function world(lat,lon){return {x:(lon-CENTER.lon)*SCALE,z:-(lat-CENTER.lat)*111
 const settings={quality:'medium',vibration:true,hints:true};
 function showToast(t){if(!settings.hints)return;toastEl.textContent=t;toastEl.style.opacity='1';clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>toastEl.style.opacity='0',2100);}
 
-const vehicleList=[],trafficList=[],pedestrians=[];
+const vehicleList=[],trafficList=[],pedestrians=[],worldObstacles=[];
 const roadSegments=[];
 const wheelGeo=new THREE.CylinderGeometry(.34,.34,.18,12);
 wheelGeo.rotateZ(Math.PI/2);
@@ -246,9 +246,9 @@ function updateLife(dt,now){
  if(playerState.inCar&&playerState.vehicle){
   const v=playerState.vehicle;
   const throttle=playerState.gas?1:0,brake=playerState.brake?1:0;
-  playerState.carSpeed=THREE.MathUtils.damp(playerState.carSpeed,throttle?18:0,throttle?1.2:2.4,dt);
+  playerState.carSpeed=THREE.MathUtils.damp(playerState.carSpeed,throttle?19:0,throttle?1.05:1.9,dt);
   if(brake)playerState.carSpeed=THREE.MathUtils.damp(playerState.carSpeed,0,8,dt);
-  playerState.yaw-=playerState.moveX*dt*1.1*Math.min(1,Math.abs(playerState.carSpeed)/4);
+  playerState.yaw-=playerState.moveX*dt*1.35*Math.min(1,Math.abs(playerState.carSpeed)/3.5);
   playerState.x+=Math.sin(playerState.yaw)*playerState.carSpeed*dt;
   playerState.z-=Math.cos(playerState.yaw)*playerState.carSpeed*dt;
   v.position.set(playerState.x,0,playerState.z);v.rotation.y=playerState.yaw;
@@ -294,7 +294,7 @@ function addFallback(){
    const house=new THREE.Group(),wall=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),walls[made%4]);wall.position.y=h/2;house.add(wall);
    const roof=new THREE.Mesh(new THREE.ConeGeometry(Math.hypot(w,d)*.58,2.4,4),roofs[made%3]);roof.rotation.y=Math.PI/4;roof.position.y=h+1.05;house.add(roof);
    for(const wx of [-w*.28,w*.28])for(const wz of [-d/2-.055,d/2+.055]){const win=new THREE.Mesh(new THREE.BoxGeometry(1.35,1.1,.1),glass);win.position.set(wx,2.55,wz);house.add(win);}
-   const door=new THREE.Mesh(new THREE.BoxGeometry(1.1,2,.14),wood);door.position.set(0,1,-d/2-.08);house.add(door);house.position.set(hx,0,hz);scene.add(house);
+   const door=new THREE.Mesh(new THREE.BoxGeometry(1.1,2,.14),wood);door.position.set(0,1,-d/2-.08);house.add(door);house.position.set(hx,0,hz);scene.add(house);worldObstacles.push({minX:hx-w/2-1,maxX:hx+w/2+1,minZ:hz-d/2-1,maxZ:hz+d/2+1});
    const fence=new THREE.Mesh(new THREE.BoxGeometry(w+8,1.15,.18),fenceMat);fence.position.set(hx,.58,hz-d/2-9);scene.add(fence);made++;
   }
  }
@@ -318,7 +318,7 @@ async function loadOSM(){
  if(!data)throw lastError||new Error('Нет доступного источника OSM');
  const nodes=new Map();
  for(const e of data.elements){if(e.type==='node'&&Number.isFinite(e.lat)&&Number.isFinite(e.lon))nodes.set(e.id,world(e.lat,e.lon));}
- const buildingGroups=[[],[],[],[]],roadGroups=[[],[],[]];
+ const buildingGroups=[[],[],[],[]],roadGroups=[[],[],[]],roofGeos=[],windowGeos=[],doorGeos=[],fenceGeos=[];
  let b=0,r=0;
  const ways=data.elements.filter(e=>e.type==='way'&&e.visible!==false);
  for(const way of ways){
@@ -331,7 +331,11 @@ async function loadOSM(){
    const height=Number.isFinite(h)?Math.max(3,Math.min(24,h)):Number.isFinite(levels)?Math.max(3,Math.min(24,levels*3)):5.2;
    const geo=makeBuildingGeometry(pts,height);
    const category=way.tags.amenity==='school'?2:way.tags.amenity==='place_of_worship'?3:(Number(way.id)%4);
-   buildingGroups[category].push(geo);addHouseDetails(pts,height,roofGeos,windowGeos,doorGeos,fenceGeos);b++;
+   buildingGroups[category].push(geo);
+   let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity;
+   for(const p of pts){minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x);minZ=Math.min(minZ,p.z);maxZ=Math.max(maxZ,p.z);}
+   worldObstacles.push({minX:minX-1,maxX:maxX+1,minZ:minZ-1,maxZ:maxZ+1});
+   addHouseDetails(pts,height,roofGeos,windowGeos,doorGeos,fenceGeos);b++;
   }
   if(way.tags?.highway&&pts.length>=2&&r<2400){
    const tag=way.tags.highway;
@@ -361,6 +365,10 @@ async function loadOSM(){
  counterEl.textContent=b.toLocaleString('ru-RU')+' зданий · '+r.toLocaleString('ru-RU')+' сегментов дорог';
  showToast('Геометрия Нового Реданта загружена');
 }
+function blockedAt(x,z,radius=.75){
+ for(const box of worldObstacles){const nx=Math.max(box.minX,Math.min(x,box.maxX)),nz=Math.max(box.minZ,Math.min(z,box.maxZ));if((x-nx)*(x-nx)+(z-nz)*(z-nz)<radius*radius)return true;}
+ return false;
+}
 function cameraUpdate(){
  const distance=7.8,side=Math.sin(playerState.yaw)*distance,back=Math.cos(playerState.yaw)*distance;
  const target=new THREE.Vector3(playerState.x,playerState.y+1.55,playerState.z);
@@ -378,7 +386,7 @@ function animate(now){
   const speed=playerState.running?9:4.8;
   const dx=(Math.sin(playerState.yaw)*f+Math.cos(playerState.yaw)*s)*speed*dt;
   const dz=(-Math.cos(playerState.yaw)*f+Math.sin(playerState.yaw)*s)*speed*dt;
-  playerState.x+=dx;playerState.z+=dz;
+  const nx=playerState.x+dx,nz=playerState.z+dz;if(!blockedAt(nx,playerState.z,.72))playerState.x=nx;if(!blockedAt(playerState.x,nz,.72))playerState.z=nz;
   player.rotation.y=Math.atan2(dx,dz);
  }
  playerState.vy-=19*dt;playerState.y+=playerState.vy*dt;
@@ -412,10 +420,6 @@ interactBtn.addEventListener('pointerdown',()=>{
  if(nearest){playerState.inCar=true;playerState.vehicle=nearest;playerState.x=nearest.position.x;playerState.z=nearest.position.z;playerState.yaw=nearest.rotation.y;interactBtn.textContent='ВЫЙТИ';showToast('Вы за рулём');}
  else showToast('Подойди ближе к машине');
 });
-const gasBtn=document.createElement('button');gasBtn.className='action primary';gasBtn.id='gasBtn';gasBtn.textContent='ГАЗ';
-const brakeBtn=document.createElement('button');brakeBtn.className='action';brakeBtn.id='brakeBtn';brakeBtn.textContent='ТОРМОЗ';
-document.querySelector('.right-controls').insertBefore(gasBtn,interactBtn);document.querySelector('.right-controls').insertBefore(brakeBtn,interactBtn);
-for(const [el,key] of [[gasBtn,'gas'],[brakeBtn,'brake']]){el.addEventListener('pointerdown',e=>{e.preventDefault();playerState[key]=true;});for(const ev of ['pointerup','pointercancel','pointerleave'])el.addEventListener(ev,()=>playerState[key]=false);}
 const gasBtn=document.querySelector('#gasBtn'),brakeBtn=document.querySelector('#brakeBtn');
 for(const [el,key] of [[gasBtn,'gas'],[brakeBtn,'brake']]){el.addEventListener('pointerdown',e=>{e.preventDefault();playerState[key]=true;if(navigator.vibrate&&settings.vibration)navigator.vibrate(12);});for(const ev of ['pointerup','pointercancel','pointerleave'])el.addEventListener(ev,()=>playerState[key]=false);}
 function syncVehicleControls(){gasBtn.style.display=playerState.inCar?'grid':'none';brakeBtn.style.display=playerState.inCar?'grid':'none';interactBtn.style.display=(playerState.inCar||vehicleList.some(v=>v.position.distanceTo(new THREE.Vector3(playerState.x,0,playerState.z))<12))?'grid':'none';runBtn.style.display=playerState.inCar?'none':'grid';document.querySelector('#jumpBtn').style.display=playerState.inCar?'none':'grid';}
