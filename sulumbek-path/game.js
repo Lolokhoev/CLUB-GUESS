@@ -1,299 +1,637 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
 
+// ------------------------------------------------------------
+// INGUSh ESCAPE: Malsag — fictional story in a culturally grounded
+// mountain Ingush environment. Three.js low-poly mobile prototype.
+// ------------------------------------------------------------
 const root = document.querySelector('#game');
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x9ca89c);
-scene.fog = new THREE.FogExp2(0x9ca89c, 0.0085);
+scene.background = new THREE.Color(0x9aa9a8);
+scene.fog = new THREE.FogExp2(0x9aa9a8, 0.0065);
 
-const camera = new THREE.PerspectiveCamera(66, innerWidth / innerHeight, 0.1, 260);
-camera.position.set(0, 2.2, 7);
+const camera = new THREE.PerspectiveCamera(64, innerWidth / innerHeight, 0.1, 320);
+camera.position.set(0, 2.2, 8);
 
-const renderer = new THREE.WebGLRenderer({antialias:false, powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.35));
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = false;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 1.12;
 root.appendChild(renderer.domElement);
 
-const hemi = new THREE.HemisphereLight(0xdce5df, 0x665342, 2.1);
-scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xffe2b4, 2.2);
-sun.position.set(-32, 48, 25);
+scene.add(new THREE.HemisphereLight(0xdce9e8, 0x554537, 2.0));
+const sun = new THREE.DirectionalLight(0xffdfb1, 2.1);
+sun.position.set(-34, 55, 24);
 scene.add(sun);
 
-const mat = (color, roughness=1) => new THREE.MeshStandardMaterial({color, roughness});
+const mat = (color, roughness = 1, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, ...extra });
 const mats = {
-  ground:mat(0x8b8067), stone:mat(0x8d887a), stone2:mat(0xaaa18d), roof:mat(0x62584a),
-  wood:mat(0x594634), darkWood:mat(0x30271f), plaster:mat(0xb5a98f), cloth:mat(0x3f4540),
-  grass:mat(0x59684c), path:mat(0x9c8b6d), water:mat(0x547b80), skin:mat(0x9a7359),
-  white:mat(0xd8d0bb), black:mat(0x292925), gold:mat(0xb08a52)
+  ground: mat(0x827b69), path: mat(0x9b8b70), stone: mat(0x827f75), paleStone: mat(0xa49b88),
+  darkStone: mat(0x494941), roof: mat(0x514b43), wood: mat(0x574431), darkWood: mat(0x2d2923),
+  iron: mat(0x4b514d, 0.72, { metalness: 0.65 }), cloth: mat(0x37332f), dustyCloth: mat(0x51463b),
+  trousers: mat(0x514b41), skin: mat(0x956f55), mud: mat(0x302b25), rope: mat(0x9a8663),
+  straw: mat(0x887344), water: mat(0x344c50), black: mat(0x1e211f), pale: mat(0xd5c8ae),
+  greenery: mat(0x435644)
 };
-const boxGeo = new THREE.BoxGeometry(1,1,1);
-const sphereGeo = new THREE.SphereGeometry(1,10,8);
-const cylGeo = new THREE.CylinderGeometry(.5,.55,1,8);
-const world = new THREE.Group(); scene.add(world);
+const boxGeometry = new THREE.BoxGeometry(1, 1, 1);
+const world = new THREE.Group();
+scene.add(world);
 const colliders = [];
 const interactables = [];
-const temp = new THREE.Vector3();
 
-function box(parent, x,y,z, sx,sy,sz, material, cast=false) {
-  const mesh = new THREE.Mesh(boxGeo, material);
-  mesh.position.set(x,y,z); mesh.scale.set(sx,sy,sz);
-  mesh.castShadow = cast; mesh.receiveShadow = false; parent.add(mesh);
+function box(parent, x, y, z, sx, sy, sz, material, cast = false) {
+  const mesh = new THREE.Mesh(boxGeometry, material);
+  mesh.position.set(x, y, z);
+  mesh.scale.set(sx, sy, sz);
+  mesh.castShadow = cast;
+  parent.add(mesh);
   return mesh;
 }
-function addCollider(x,z,w,d) { colliders.push({x,z,w,d}); }
-function building(x,z,w,d,h=3.1, tone=false) {
-  const g = new THREE.Group(); g.position.set(x,0,z); world.add(g);
-  const wallMat = tone ? mats.stone2 : mats.stone;
-  box(g,0,h/2,0,w,h,d,wallMat);
-  box(g,0,h+0.12,0,w+0.22,.25,d+0.22,mats.wood);
-  const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*.78,1.35,4),mats.roof);
-  roof.position.y=h+.82; roof.rotation.y=Math.PI/4; roof.scale.set(1,.7,1); g.add(roof);
-  // recessed dark doorway and lintel
-  box(g,0,.85,d/2+.012,.92,1.7,.06,mats.darkWood);
-  box(g,0,1.73,d/2+.05,1.15,.16,.12,mats.wood);
-  // small windows
-  for(const wx of [-w*.28,w*.28]) {
-    box(g,wx,1.95,d/2+.025,.48,.52,.07,mats.darkWood);
-    box(g,wx,1.95,d/2+.07,.08,.56,.05,mats.wood);
+function addCollider(x, z, w, d) {
+  const collider = { x, z, w, d, active: true };
+  colliders.push(collider);
+  return collider;
+}
+function addPath(x, z, sx, sz, tone = mats.path) {
+  box(world, x, -0.02, z, sx, 0.06, sz, tone);
+}
+function lowWall(x, z, length, rotation = 0) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = rotation;
+  world.add(g);
+  for (let i = 0; i <= length; i += 0.85) {
+    box(g, i - length / 2, 0.48, 0, 0.72, 0.92, 0.72, mats.stone);
   }
-  addCollider(x,z,w,d);
+  box(g, 0, 0.92, 0, length, 0.18, 0.9, mats.paleStone);
+  addCollider(x, z, length, 0.9);
+}
+function mountain(x, z, radius, height, color) {
+  const geometry = new THREE.ConeGeometry(radius, height, 6, 1);
+  const mesh = new THREE.Mesh(geometry, mat(color));
+  mesh.position.set(x, height / 2 - 1.5, z);
+  mesh.rotation.y = (x + z) * 0.013;
+  scene.add(mesh);
+}
+function createTower(x, z, height, width = 4.4) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  world.add(g);
+  const base = width * 0.56;
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(base * 0.72, base, height, 4, 1, false), mats.stone);
+  shaft.rotation.y = Math.PI / 4;
+  shaft.position.y = height / 2;
+  g.add(shaft);
+  // Narrow defensive openings on the visible faces; no European battlements.
+  const slitY = [height * 0.28, height * 0.48, height * 0.68, height * 0.84];
+  for (let i = 0; i < slitY.length; i++) {
+    const slit = box(g, 0, slitY[i], base * 0.72 + 0.025, 0.16, 0.62, 0.045, mats.darkStone);
+    slit.position.x = (i % 2 === 0 ? -0.42 : 0.42);
+    slit.position.z = base * 0.58 + 0.05;
+  }
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(base * 0.78, Math.max(1.3, width * 0.58), 4), mats.darkStone);
+  roof.rotation.y = Math.PI / 4;
+  roof.position.y = height + Math.max(1.3, width * 0.58) / 2;
+  g.add(roof);
+  addCollider(x, z, width, width);
   return g;
 }
-function tree(x,z,scale=1) {
-  const g=new THREE.Group(); g.position.set(x,0,z); world.add(g);
-  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.12*scale,.18*scale,1.5*scale,7),mats.wood);trunk.position.y=.75*scale;g.add(trunk);
-  for(let i=0;i<3;i++){const crown=new THREE.Mesh(new THREE.SphereGeometry((.7-i*.08)*scale,8,7),mats.grass);crown.position.set((i-1)*.28*scale,1.55*scale+i*.22*scale,0);g.add(crown);}
-}
-function fence(x,z,len,rot=0) {
-  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;world.add(g);
-  for(let i=0;i<=len;i+=1.25) box(g,i-len/2,.58,0,.12,1.15,.12,mats.wood);
-  box(g,0,.9,0,len,.12,.12,mats.wood);box(g,0,.35,0,len,.12,.12,mats.wood);
-}
-function makePerson(x,z,shirt=mats.cloth,hat=true) {
-  const g=new THREE.Group();g.position.set(x,0,z);world.add(g);
-  const torso=new THREE.Mesh(new THREE.CylinderGeometry(.28,.34,1.05,8),shirt);torso.position.y=1.05;g.add(torso);
-  const head=new THREE.Mesh(new THREE.SphereGeometry(.24,10,8),mats.skin);head.position.y=1.72;g.add(head);
-  const legs= new THREE.Mesh(new THREE.BoxGeometry(.48,.72,.28),mats.darkWood);legs.position.y=.36;g.add(legs);
-  if(hat){const cap=new THREE.Mesh(new THREE.CylinderGeometry(.26,.28,.22,8),mats.black);cap.position.y=1.96;g.add(cap);}
+function createStoneHouse(x, z, w, d, h = 3.2) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  world.add(g);
+  box(g, 0, h / 2, 0, w, h, d, mats.stone);
+  box(g, 0, h + 0.12, 0, w + 0.25, 0.24, d + 0.25, mats.darkStone);
+  box(g, 0, 0.8, d / 2 + 0.03, 0.9, 1.6, 0.07, mats.darkWood);
+  for (const wx of [-w * 0.28, w * 0.28]) {
+    box(g, wx, 2.0, d / 2 + 0.04, 0.42, 0.5, 0.06, mats.darkStone);
+  }
+  addCollider(x, z, w, d);
   return g;
 }
-
-// Terrain and distant mountain silhouettes
-box(world,0,-.45,0,180,.7,180,mats.ground);
-const mountainMat=mat(0x6c7b76);
-for(let i=0;i<13;i++){
-  const m=new THREE.Mesh(new THREE.ConeGeometry(9+Math.random()*9,12+Math.random()*16,5),mountainMat);
-  m.position.set(-82+i*14,4,-72-(i%3)*7);m.rotation.y=Math.random()*1.5;scene.add(m);
+function createPine(x, z, scale = 1) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  world.add(g);
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.1 * scale, 0.16 * scale, 1.2 * scale, 6), mats.wood);
+  trunk.position.y = 0.6 * scale;
+  g.add(trunk);
+  for (let i = 0; i < 3; i++) {
+    const crown = new THREE.Mesh(new THREE.ConeGeometry((0.72 - i * 0.1) * scale, 1.35 * scale, 7), mats.greenery);
+    crown.position.y = (1.45 + i * 0.52) * scale;
+    g.add(crown);
+  }
 }
-const pathMat=mats.path;
-box(world,0,.01,9,7,.04,74,pathMat);
-box(world,-22,.015,-4,52,.05,5,pathMat);
-box(world,18,.015,-13,36,.05,4,pathMat);
 
-// Village houses, yards, fences and details
-building(-10,-5,7,6,3.2,true);
-building(10,-8,8,6,3.0,false);
-building(-24,10,7,6,2.9,false);
-building(24,7,8,6,3.2,true);
-building(-8,25,7,6,3.0,false);
-building(15,27,8,6,3.1,true);
-building(-30,-18,8,7,3.1,true);
-building(31,-22,8,7,3.0,false);
-fence(-10,-11,11,.05);fence(9,-14,12,.02);fence(-24,16,12,0);fence(25,13,12,0);
-for(let i=0;i<18;i++) tree(-43+Math.random()*86,-38+Math.random()*75,.7+Math.random()*.55);
+// Broad mountain slopes frame the valley.
+box(world, 0, -0.55, -18, 180, 0.8, 180, mats.ground);
+mountain(-78, -47, 42, 60, 0x6d7f7e);
+mountain(-48, -73, 34, 48, 0x71817e);
+mountain(-13, -92, 30, 42, 0x798985);
+mountain(28, -85, 38, 57, 0x687a78);
+mountain(65, -48, 42, 61, 0x73827e);
+mountain(92, -6, 38, 48, 0x6a7c7b);
+mountain(-90, 8, 42, 52, 0x7d8981);
 
-// Stable and trough
-const stable=building(30,25,8,7,2.7,false);
-box(world,30,.55,18,3,.9,1.1,mats.wood);
-const horse=new THREE.Group();horse.position.set(29,0,25);world.add(horse);
-const horseBody=new THREE.Mesh(new THREE.BoxGeometry(1.7,.9,.65),mat(0x554237));horseBody.position.y=1.15;horse.add(horseBody);
-const horseHead=new THREE.Mesh(new THREE.BoxGeometry(.48,.8,.48),mat(0x554237));horseHead.position.set(.9,1.45,0);horse.add(horseHead);
-for(const [x,z] of [[-.55,-.22],[-.55,.22],[.55,-.22],[.55,.22]]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.16,.85,.16),mats.darkWood);leg.position.set(x,.43,z);horse.add(leg);}
+// Prison room: the player starts inside a stone chamber in a tower.
+box(world, 0, -0.05, 0, 10.2, 0.3, 10.2, mats.darkStone);
+box(world, 0, 1.8, 5, 10, 3.6, 0.42, mats.stone);
+box(world, -5, 1.8, 0, 0.42, 3.6, 10, mats.stone);
+box(world, 5, 1.8, 0, 0.42, 3.6, 10, mats.stone);
+box(world, -3.2, 1.8, -5, 3.6, 3.6, 0.42, mats.stone);
+box(world, 3.2, 1.8, -5, 3.6, 3.6, 0.42, mats.stone);
+box(world, 0, 3.1, -5, 2.8, 1.0, 0.42, mats.stone);
+addCollider(0, 5, 10, 0.42);
+addCollider(-5, 0, 0.42, 10);
+addCollider(5, 0, 0.42, 10);
+addCollider(-3.2, -5, 3.6, 0.42);
+addCollider(3.2, -5, 3.6, 0.42);
+const doorCollider = addCollider(0, -5, 2.8, 0.45);
 
-// Water point (fictional gameplay landmark; not a verified historical location)
-const well=new THREE.Group();well.position.set(-1,0,-8);world.add(well);
-const ring=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.12,.7,12),mats.stone2);ring.position.y=.35;well.add(ring);
-const water=new THREE.Mesh(new THREE.CircleGeometry(.82,16),mats.water);water.rotation.x=-Math.PI/2;water.position.y=.72;well.add(water);
-box(well,0,1.6,0,.12,1.8,.12,mats.wood);box(well,0,2.45,0,1.9,.12,.12,mats.wood);
+const door = new THREE.Group();
+door.position.set(0, 0, -4.78);
+world.add(door);
+for (let i = 0; i < 5; i++) box(door, -1.05 + i * 0.52, 1.25, 0, 0.48, 2.5, 0.18, mats.darkWood);
+box(door, 0, 0.42, -0.14, 2.35, 0.17, 0.24, mats.wood);
+box(door, 0, 2.08, -0.14, 2.35, 0.17, 0.24, mats.wood);
+const bolt = box(door, 0.72, 1.6, 0.18, 1.15, 0.12, 0.12, mats.iron);
+const doorTarget = new THREE.Group();
+doorTarget.position.set(0, 0, -5.2);
+world.add(doorTarget);
+interactables.push({ object: doorTarget, type: 'door' });
 
-// Main character
-const player = new THREE.Group(); scene.add(player);
-const avatar = new THREE.Group(); player.add(avatar);
-const body=new THREE.Mesh(new THREE.CylinderGeometry(.3,.36,1.1,8),mats.cloth);body.position.y=1.12;avatar.add(body);
-const head=new THREE.Mesh(new THREE.SphereGeometry(.24,10,8),mats.skin);head.position.y=1.84;avatar.add(head);
-const hat=new THREE.Mesh(new THREE.CylinderGeometry(.28,.3,.22,8),mats.black);hat.position.y=2.06;avatar.add(hat);
-const legs=new THREE.Mesh(new THREE.BoxGeometry(.5,.78,.3),mats.darkWood);legs.position.y=.39;avatar.add(legs);
-player.position.set(0,0,18);
-
-// NPCs: names and dialogue explicitly mark composite fictional characters.
-const elder=makePerson(-4,1,mat(0x77705e),true);
-const neighbour=makePerson(14,-2,mat(0x454b45),true);
-const npcList=[
- {mesh:elder,name:'Старший в селении',kind:'composite',lines:[
-  {inh:'Салам алейкум',ru:'Мир вам. Ты уже обошёл двор?'},
-  {inh:'[ингушский перевод проверяется]',ru:'У соседнего двора потерялась записка. Помоги найти её — это художественное задание, не реальный исторический эпизод.'}
- ]},
- {mesh:neighbour,name:'Сосед',kind:'composite',lines:[
-  {inh:'Салам алейкум',ru:'Записка могла выпасть у каменной ограды. Осмотри дорогу.'},
-  {inh:'[ингушский перевод проверяется]',ru:'Ты нашёл её. Отнеси старшему в селении.'}
- ]}
-];
-const note = new THREE.Group();note.position.set(21,.15,4);world.add(note);
-const paper=new THREE.Mesh(new THREE.BoxGeometry(.42,.03,.3),mats.white);paper.rotation.y=.3;note.add(paper);
-const markerMat=new THREE.MeshBasicMaterial({color:0xe6c47f,transparent:true,opacity:.85});
-const marker=new THREE.Mesh(new THREE.RingGeometry(.34,.48,24),markerMat);marker.rotation.x=-Math.PI/2;marker.position.y=.08;note.add(marker);
-interactables.push({object:elder, type:'npc',data:npcList[0]},{object:neighbour,type:'npc',data:npcList[1]},{object:note,type:'note'});
-
-let yaw=Math.PI, pitch=-.08, firstPerson=false, running=false, moveX=0, moveY=0;
-let quest=0, noteFound=false, dialogueQueue=[], currentDialogue=null, dialogueAfter=null;
-const keys={};
-const raycaster=new THREE.Raycaster();
-const objective=document.querySelector('#objective');
-const dialogue=document.querySelector('#dialogue');
-const toast=document.querySelector('#toast');
-const mapCanvas=document.querySelector('#mapCanvas');
-const mapCtx=mapCanvas.getContext('2d');
-
-function showToast(message){toast.textContent=message;toast.classList.add('show');clearTimeout(showToast.t);showToast.t=setTimeout(()=>toast.classList.remove('show'),2100);}
-function setObjective(){objective.textContent=quest===0?'Поговорить со старшим':quest===1?'Найти записку у каменной ограды':quest===2?'Вернуться к старшему':'Глава завершена · исследуйте селение';}
-function openDialogue(speaker, lines, after=null){
-  dialogueQueue=[...lines];currentDialogue={speaker,after};showDialogueLine();
+// Simple props in the locked room.
+const strawBundle = new THREE.Group();
+strawBundle.position.set(-3.45, 0, 1.85);
+world.add(strawBundle);
+for (let i = 0; i < 7; i++) {
+  const straw = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 1.05, 5), mats.straw);
+  straw.position.set((i - 3) * 0.12, 0.25, (i % 2) * 0.13);
+  straw.rotation.z = (i - 3) * 0.07;
+  strawBundle.add(straw);
 }
-function showDialogueLine(){
-  const line=dialogueQueue.shift();
-  if(!line){dialogue.style.display='none';if(currentDialogue?.after)currentDialogue.after();currentDialogue=null;return;}
-  document.querySelector('#speaker').textContent=currentDialogue.speaker;
-  document.querySelector('#ingushLine').textContent=line.inh;
-  document.querySelector('#russianLine').textContent=line.ru;
-  dialogue.style.display='block';
-}
-document.querySelector('#nextDialogue').addEventListener('click',showDialogueLine);
+box(world, 3.2, 0.35, 1.6, 0.8, 0.7, 0.8, mats.paleStone);
+const clayPot = new THREE.Mesh(new THREE.SphereGeometry(0.42, 8, 7), mat(0x79624d));
+clayPot.position.set(3.15, 0.52, 1.55);
+clayPot.scale.set(0.86, 1.12, 0.86);
+world.add(clayPot);
+box(world, -2.55, 0.32, -1.3, 1.8, 0.48, 0.65, mats.wood);
+box(world, -2.55, 0.58, -1.3, 1.92, 0.09, 0.72, mats.darkWood);
 
-function closestTarget(){
-  let best=null,dist=4.2;
-  for(const item of interactables){
-    const p=item.object.getWorldPosition(new THREE.Vector3());
-    const d=p.distanceTo(player.position);
-    if(d<dist){dist=d;best=item;}
+// Pickup models and markers.
+function makeMarker(color = 0xe7c17d) {
+  const material = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.7, side: THREE.DoubleSide });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.4, 20), material);
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.08;
+  return ring;
+}
+function addPickup(id, title, x, z, icon, model) {
+  const group = new THREE.Group();
+  group.position.set(x, 0.12, z);
+  world.add(group);
+  model(group);
+  const marker = makeMarker();
+  group.add(marker);
+  interactables.push({ object: group, type: 'item', id, title, marker });
+  return group;
+}
+const itemModels = {
+  hook: g => {
+    const metal = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.055, 6, 12, Math.PI * 1.55), mats.iron);
+    metal.rotation.x = Math.PI / 2;
+    metal.rotation.z = Math.PI * 0.25;
+    metal.position.y = 0.18;
+    g.add(metal);
+  },
+  wedge: g => {
+    const wedge = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.24, 0.5, 3), mats.wood);
+    wedge.rotation.z = Math.PI / 2;
+    wedge.position.y = 0.16;
+    g.add(wedge);
+  },
+  rope: g => {
+    const coil = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.055, 6, 18), mats.rope);
+    coil.rotation.x = Math.PI / 2;
+    coil.position.y = 0.15;
+    g.add(coil);
+    const tail = box(g, 0.23, 0.12, 0.08, 0.48, 0.07, 0.07, mats.rope);
+    tail.rotation.y = 0.4;
+  }
+};
+const pickups = {
+  hook: addPickup('hook', 'Железный крюк', -3.05, 1.8, '⌁', itemModels.hook),
+  wedge: addPickup('wedge', 'Деревянный клин', -2.55, -1.1, '◢', itemModels.wedge),
+  rope: addPickup('rope', 'Верёвка', 3.15, 1.7, '◎', itemModels.rope)
+};
+const inventory = { hook: false, wedge: false, rope: false };
+let doorOpen = false;
+let finished = false;
+
+function createMalsag() {
+  const player = new THREE.Group();
+  const avatar = new THREE.Group();
+  player.add(avatar);
+
+  const skin = mats.skin;
+  const coat = new THREE.Group();
+  avatar.add(coat);
+
+  // A boy's worn everyday beshmet-inspired outfit: high collar, long wool coat,
+  // broad trousers and leather footwear. Torn edges and dust are visual details.
+  const tunic = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.36, 0.94, 9), mats.dustyCloth);
+  tunic.position.y = 0.98;
+  coat.add(tunic);
+  const frontPanel = box(coat, 0, 1.02, 0.31, 0.12, 0.78, 0.035, mats.cloth);
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.18, 9), mats.cloth);
+  collar.position.y = 1.53;
+  coat.add(collar);
+
+  const sash = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.045, 5, 16), mats.rope);
+  sash.rotation.x = Math.PI / 2;
+  sash.position.y = 0.64;
+  coat.add(sash);
+
+  const leftSleeve = new THREE.Group();
+  leftSleeve.position.set(-0.31, 1.32, 0);
+  coat.add(leftSleeve);
+  const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.13, 0.68, 7), mats.dustyCloth);
+  armL.rotation.z = -0.34;
+  armL.position.set(-0.05, -0.28, 0);
+  leftSleeve.add(armL);
+  const rightSleeve = new THREE.Group();
+  rightSleeve.position.set(0.31, 1.32, 0);
+  coat.add(rightSleeve);
+  const armR = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.13, 0.68, 7), mats.dustyCloth);
+  armR.rotation.z = 0.34;
+  armR.position.set(0.05, -0.28, 0);
+  rightSleeve.add(armR);
+
+  // Irregular worn patches; intentionally subtle, not graphic damage.
+  const dirt1 = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 5), mats.mud);
+  dirt1.scale.set(1.1, 0.5, 0.2); dirt1.position.set(-0.14, 1.06, 0.3); coat.add(dirt1);
+  const dirt2 = new THREE.Mesh(new THREE.SphereGeometry(0.1, 6, 5), mats.mud);
+  dirt2.scale.set(1.3, 0.5, 0.2); dirt2.position.set(0.18, 0.78, 0.29); coat.add(dirt2);
+  const tearMat = mat(0x201e1a);
+  for (const p of [[-0.18, 0.52, 0.31], [0.2, 0.47, 0.29], [-0.39, 1.02, 0.04]]) {
+    const tear = box(coat, p[0], p[1], p[2], 0.11, 0.18, 0.025, tearMat);
+    tear.rotation.z = -0.28;
+  }
+  // Ragged coat hem.
+  for (let i = 0; i < 5; i++) {
+    const flap = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.23, 3), mats.dustyCloth);
+    flap.position.set(-0.28 + i * 0.14, 0.42 + (i % 2) * 0.06, 0.18);
+    flap.rotation.x = Math.PI;
+    coat.add(flap);
+  }
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.225, 9, 8), skin);
+  head.position.y = 1.75;
+  avatar.add(head);
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.225, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.48), mats.black);
+  hair.position.y = 1.81;
+  avatar.add(hair);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.23, 0.14, 8), mats.darkWood);
+  cap.position.y = 1.94;
+  avatar.add(cap);
+
+  const legL = new THREE.Group(); legL.position.set(-0.16, 0.5, 0); avatar.add(legL);
+  const legMeshL = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.16, 0.68, 7), mats.trousers);
+  legMeshL.position.y = -0.18; legL.add(legMeshL);
+  const bootL = box(legL, 0, -0.54, 0.08, 0.25, 0.2, 0.38, mats.darkWood);
+
+  const legR = new THREE.Group(); legR.position.set(0.16, 0.5, 0); avatar.add(legR);
+  const legMeshR = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.16, 0.68, 7), mats.trousers);
+  legMeshR.position.y = -0.18; legR.add(legMeshR);
+  const bootR = box(legR, 0, -0.54, 0.08, 0.25, 0.2, 0.38, mats.darkWood);
+
+  player.add(new THREE.Group());
+  scene.add(player);
+  player.position.set(0, 0, 1.45);
+  return { player, avatar, legL, legR, leftSleeve, rightSleeve, coat };
+}
+const character = createMalsag();
+const player = character.player;
+const avatar = character.avatar;
+
+// Yard and mountain route beyond the room.
+addPath(0, -24, 4.6, 36);
+addPath(-3.1, -10.5, 3.5, 3.2, mats.paleStone);
+createStoneHouse(-12, -14, 7, 6, 3.1);
+createStoneHouse(12, -23, 8, 6, 3.3);
+createStoneHouse(-11, -34, 7, 6, 3.0);
+createTower(-22, -19, 17, 4.2);
+createTower(22, -30, 22, 4.6);
+createTower(9, -53, 19, 4.1);
+createTower(-36, -44, 24, 4.8);
+lowWall(-8, -17, 10, 0.12);
+lowWall(8, -29, 9, -0.1);
+for (let i = 0; i < 19; i++) {
+  const x = (i % 2 === 0 ? -1 : 1) * (15 + (i % 5) * 3);
+  const z = -9 - i * 2.35;
+  createPine(x, z, 0.7 + (i % 4) * 0.12);
+}
+
+// Ravine exit: use the rope at the marked descent point.
+const ravine = new THREE.Group();
+ravine.position.set(0, 0, -48);
+world.add(ravine);
+box(ravine, 0, -0.18, -5, 23, 0.15, 15, mats.darkStone);
+for (const x of [-3.6, 3.6]) {
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 2.5, 6), mats.wood);
+  post.position.set(x, 1.1, 0);
+  ravine.add(post);
+}
+const ropeAnchor = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.08, 6, 12), mats.iron);
+ropeAnchor.position.set(0, 1.0, 0);
+ravine.add(ropeAnchor);
+const descentMarker = makeMarker(0x9fc1ae);
+descentMarker.position.set(0, 0.1, 0);
+ravine.add(descentMarker);
+const escapeTarget = new THREE.Group();
+escapeTarget.position.set(0, 0, -47.8);
+world.add(escapeTarget);
+interactables.push({ object: escapeTarget, type: 'escape' });
+
+let yaw = 0, pitch = -0.07, firstPerson = false, running = false, moveX = 0, moveY = 0;
+const keys = {};
+const objective = document.querySelector('#objective');
+const dialogueToast = document.querySelector('#toast');
+
+function showToast(message) {
+  dialogueToast.textContent = message;
+  dialogueToast.classList.add('show');
+  clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(() => dialogueToast.classList.remove('show'), 2200);
+}
+function hasAllItems() {
+  return inventory.hook && inventory.wedge && inventory.rope;
+}
+function setObjective() {
+  if (finished) objective.textContent = 'Малсаг выбрался из ущелья';
+  else if (!hasAllItems()) {
+    const count = Object.values(inventory).filter(Boolean).length;
+    objective.textContent = 'Найти предметы в комнате · ' + count + '/3';
+  } else if (!doorOpen) objective.textContent = 'Открыть запертый засов';
+  else objective.textContent = 'Найти спуск у края ущелья';
+}
+function updateInventory() {
+  for (const id of ['hook', 'wedge', 'rope']) {
+    const slot = document.querySelector('#slot-' + id);
+    slot.classList.toggle('found', inventory[id]);
+  }
+}
+function closestTarget() {
+  let best = null;
+  let bestDistance = 3.8;
+  for (const item of interactables) {
+    if (!item.object.visible) continue;
+    const pos = item.object.getWorldPosition(new THREE.Vector3());
+    const distance = pos.distanceTo(player.position);
+    if (distance < bestDistance) {
+      best = item;
+      bestDistance = distance;
+    }
   }
   return best;
 }
-function interact(){
-  if(dialogue.style.display==='block'){showDialogueLine();return;}
-  const target=closestTarget();
-  if(!target){showToast('Рядом нет предметов для взаимодействия');return;}
-  if(target.type==='npc'&&target.data===npcList[0]){
-    if(quest===0){
-      openDialogue(target.data.name,target.data.lines,()=>{quest=1;setObjective();showToast('Новое задание: найти записку');});
-    }else if(quest===2){
-      openDialogue(target.data.name,[{inh:'Салам алейкум',ru:'Спасибо за помощь. Ты узнал, как устроена жизнь нашего селения.'},{inh:'[ингушский перевод проверяется]',ru:'В историческом журнале появились сведения о Сагопши.'}],()=>{quest=3;setObjective();showToast('Первая часть главы завершена');});
-    }else{
-      openDialogue(target.data.name,[{inh:'Салам алейкум',ru:'Осмотрись вокруг. В селении ещё много дел.'}]);
+function pickItem(item) {
+  if (inventory[item.id]) return;
+  inventory[item.id] = true;
+  item.object.visible = false;
+  updateInventory();
+  setObjective();
+  showToast('Найдено: ' + item.title);
+}
+function interact() {
+  if (finished) return;
+  const target = closestTarget();
+  if (!target) {
+    showToast('Осмотрись. Здесь могут быть полезные вещи.');
+    return;
+  }
+  if (target.type === 'item') {
+    pickItem(target);
+    return;
+  }
+  if (target.type === 'door') {
+    if (doorOpen) {
+      showToast('Дверь уже открыта');
+      return;
     }
-  }else if(target.type==='npc'&&target.data===npcList[1]){
-    openDialogue(target.data.name,target.data.lines);
-  }else if(target.type==='note'){
-    if(quest===1&&!noteFound){
-      noteFound=true;note.visible=false;quest=2;setObjective();showToast('Записка найдена');
-      openDialogue('Записка',[{inh:'[ингушский текст будет добавлен после проверки]',ru:'На бумаге несколько строк. Это вымышленный игровой предмет, созданный для знакомства с механикой поиска.'}]);
-    }else showToast('Здесь больше ничего нет');
+    if (!inventory.hook || !inventory.wedge || !inventory.rope) {
+      showToast('Нужны крюк, деревянный клин и верёвка');
+      return;
+    }
+    doorOpen = true;
+    door.visible = false;
+    doorCollider.active = false;
+    setObjective();
+    showToast('Засов поддался. Выходи во двор.');
+    return;
+  }
+  if (target.type === 'escape') {
+    if (!doorOpen) {
+      showToast('Сначала выберись из каменной комнаты');
+      return;
+    }
+    if (!inventory.rope) {
+      showToast('Для спуска нужна крепкая верёвка');
+      return;
+    }
+    finished = true;
+    document.querySelector('#finish').style.display = 'grid';
+    setObjective();
   }
 }
-document.querySelector('#actionBtn').addEventListener('click',interact);
-document.querySelector('#cameraBtn').addEventListener('click',()=>{firstPerson=!firstPerson;avatar.visible=!firstPerson;showToast(firstPerson?'Камера от первого лица':'Камера от третьего лица');});
-document.querySelector('#runBtn').addEventListener('pointerdown',()=>running=true);
-['pointerup','pointercancel','pointerleave'].forEach(e=>document.querySelector('#runBtn').addEventListener(e,()=>running=false));
-document.querySelector('#journalBtn').addEventListener('click',()=>{const j=document.querySelector('#journal');j.style.display=j.style.display==='block'?'none':'block';});
+document.querySelector('#actionBtn').addEventListener('click', interact);
+document.querySelector('#cameraBtn').addEventListener('click', () => {
+  firstPerson = !firstPerson;
+  avatar.visible = !firstPerson;
+  showToast(firstPerson ? 'Вид от первого лица' : 'Вид от третьего лица');
+});
+document.querySelector('#runBtn').addEventListener('pointerdown', () => { running = true; });
+['pointerup', 'pointercancel', 'pointerleave'].forEach(eventName => {
+  document.querySelector('#runBtn').addEventListener(eventName, () => { running = false; });
+});
 
-// Touch joystick
-const stick=document.querySelector('#stick'),knob=document.querySelector('#knob');
-let stickPointer=null;
-function setStick(e){
- const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
- let dx=e.clientX-cx,dy=e.clientY-cy;const max=42,len=Math.hypot(dx,dy);
- if(len>max){dx=dx/len*max;dy=dy/len*max;}
- moveX=dx/max;moveY=dy/max;knob.style.transform=`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px))`;
+// Virtual joystick.
+const stick = document.querySelector('#stick');
+const knob = document.querySelector('#knob');
+let stickPointer = null;
+function setStick(event) {
+  const rect = stick.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  let dx = event.clientX - cx;
+  let dy = event.clientY - cy;
+  const max = 40;
+  const length = Math.hypot(dx, dy);
+  if (length > max) { dx = dx / length * max; dy = dy / length * max; }
+  moveX = dx / max;
+  moveY = dy / max;
+  knob.style.transform = 'translate(calc(-50% + ' + dx + 'px),calc(-50% + ' + dy + 'px))';
 }
-stick.addEventListener('pointerdown',e=>{stickPointer=e.pointerId;stick.setPointerCapture(e.pointerId);setStick(e);});
-stick.addEventListener('pointermove',e=>{if(e.pointerId===stickPointer)setStick(e);});
-function releaseStick(){stickPointer=null;moveX=moveY=0;knob.style.transform='translate(-50%,-50%)';}
-stick.addEventListener('pointerup',releaseStick);stick.addEventListener('pointercancel',releaseStick);
+stick.addEventListener('pointerdown', event => {
+  stickPointer = event.pointerId;
+  stick.setPointerCapture(event.pointerId);
+  setStick(event);
+});
+stick.addEventListener('pointermove', event => {
+  if (event.pointerId === stickPointer) setStick(event);
+});
+function releaseStick() {
+  stickPointer = null;
+  moveX = 0;
+  moveY = 0;
+  knob.style.transform = 'translate(-50%,-50%)';
+}
+stick.addEventListener('pointerup', releaseStick);
+stick.addEventListener('pointercancel', releaseStick);
 
-// Camera drag on the open right side; action buttons are excluded.
-let lookPointer=null,lastX=0,lastY=0;
-renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientX<innerWidth*.35)return;lookPointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId);});
-renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId!==lookPointer)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.0045;pitch=THREE.MathUtils.clamp(pitch-dy*.003,-.62,.45);});
-renderer.domElement.addEventListener('pointerup',()=>lookPointer=null);
-renderer.domElement.addEventListener('pointercancel',()=>lookPointer=null);
+// Drag on the open right side rotates the camera.
+let lookPointer = null, lastX = 0, lastY = 0;
+renderer.domElement.addEventListener('pointerdown', event => {
+  if (event.clientX < innerWidth * 0.35) return;
+  lookPointer = event.pointerId;
+  lastX = event.clientX;
+  lastY = event.clientY;
+  renderer.domElement.setPointerCapture(event.pointerId);
+});
+renderer.domElement.addEventListener('pointermove', event => {
+  if (event.pointerId !== lookPointer) return;
+  const dx = event.clientX - lastX;
+  const dy = event.clientY - lastY;
+  lastX = event.clientX;
+  lastY = event.clientY;
+  yaw -= dx * 0.0044;
+  pitch = THREE.MathUtils.clamp(pitch - dy * 0.0028, -0.62, 0.42);
+});
+renderer.domElement.addEventListener('pointerup', () => { lookPointer = null; });
+renderer.domElement.addEventListener('pointercancel', () => { lookPointer = null; });
 
-addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='KeyV'){firstPerson=!firstPerson;avatar.visible=!firstPerson;}if(e.code==='ShiftLeft')running=true;});
-addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='ShiftLeft')running=false;});
+addEventListener('keydown', event => {
+  keys[event.code] = true;
+  if (event.code === 'KeyE') interact();
+  if (event.code === 'KeyV') {
+    firstPerson = !firstPerson;
+    avatar.visible = !firstPerson;
+  }
+  if (event.code === 'ShiftLeft' || event.code === 'ShiftRight') running = true;
+});
+addEventListener('keyup', event => {
+  keys[event.code] = false;
+  if (event.code === 'ShiftLeft' || event.code === 'ShiftRight') running = false;
+});
 
-function blocked(x,z){
- for(const c of colliders){if(Math.abs(x-c.x)<c.w/2+.45&&Math.abs(z-c.z)<c.d/2+.45)return true;}
- return false;
+function blocked(x, z) {
+  for (const c of colliders) {
+    if (!c.active) continue;
+    if (Math.abs(x - c.x) < c.w / 2 + 0.34 && Math.abs(z - c.z) < c.d / 2 + 0.34) return true;
+  }
+  return false;
 }
-function updateMap(){
- mapCtx.clearRect(0,0,236,236);mapCtx.fillStyle='#182326';mapCtx.fillRect(0,0,236,236);
- mapCtx.strokeStyle='#a18d6a';mapCtx.lineWidth=7;mapCtx.beginPath();mapCtx.moveTo(118,220);mapCtx.lineTo(118,20);mapCtx.moveTo(18,118);mapCtx.lineTo(218,118);mapCtx.stroke();
- mapCtx.fillStyle='#8c8778';for(const [x,y] of [[70,62],[166,68],[54,158],[176,162],[100,194],[150,202]])mapCtx.fillRect(x-13,y-10,26,20);
- mapCtx.fillStyle='#e3c18a';mapCtx.beginPath();mapCtx.arc(118+(player.position.x/70)*100,118+(player.position.z/70)*100,6,0,Math.PI*2);mapCtx.fill();
- mapCtx.strokeStyle='#e3c18a';mapCtx.lineWidth=2;mapCtx.beginPath();mapCtx.arc(118+(player.position.x/70)*100,118+(player.position.z/70)*100,10,0,Math.PI*2);mapCtx.stroke();
+function update(delta) {
+  if (finished) return;
+  let x = moveX + (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
+  let z = moveY + (keys.KeyS ? 1 : 0) - (keys.KeyW ? 1 : 0);
+  const length = Math.hypot(x, z);
+  if (length > 1) { x /= length; z /= length; }
+  const moving = length > 0.08;
+  const speed = (running || keys.ShiftLeft || keys.ShiftRight ? 6.8 : 3.8) * delta;
+  const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+  const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+  const dx = (right.x * x + forward.x * (-z)) * speed;
+  const dz = (right.z * x + forward.z * (-z)) * speed;
+  const nx = player.position.x + dx;
+  const nz = player.position.z + dz;
+  if (!blocked(nx, player.position.z)) player.position.x = nx;
+  if (!blocked(player.position.x, nz)) player.position.z = nz;
+  if (moving) {
+    player.rotation.y = Math.atan2(dx, dz);
+    const swing = Math.sin(performance.now() * (running ? 0.014 : 0.009)) * (running ? 0.48 : 0.26);
+    character.legL.rotation.x = swing;
+    character.legR.rotation.x = -swing;
+    character.leftSleeve.rotation.x = -swing * 0.55;
+    character.rightSleeve.rotation.x = swing * 0.55;
+    character.coat.rotation.z = Math.sin(performance.now() * 0.006) * 0.025;
+  } else {
+    character.legL.rotation.x *= 0.78;
+    character.legR.rotation.x *= 0.78;
+    character.leftSleeve.rotation.x *= 0.78;
+    character.rightSleeve.rotation.x *= 0.78;
+    character.coat.rotation.z *= 0.8;
+  }
+
+  const focus = new THREE.Vector3(player.position.x, firstPerson ? 1.58 : 1.38, player.position.z);
+  const distance = firstPerson ? 0 : 5.0;
+  const desired = new THREE.Vector3(
+    focus.x + Math.sin(yaw) * distance,
+    focus.y + (firstPerson ? 0.02 : 1.05 + pitch * 3.4),
+    focus.z + Math.cos(yaw) * distance
+  );
+  camera.position.lerp(desired, 1 - Math.pow(0.0007, delta));
+  const lookAt = new THREE.Vector3(
+    player.position.x - Math.sin(yaw) * 7,
+    (firstPerson ? 1.6 : 1.35) + pitch * 6,
+    player.position.z - Math.cos(yaw) * 7
+  );
+  camera.lookAt(lookAt);
+
+  for (const item of interactables) {
+    if (item.type === 'item' && item.object.visible && item.marker) {
+      const pulse = 1 + Math.sin(performance.now() * 0.004) * 0.1;
+      item.marker.scale.setScalar(pulse);
+    }
+  }
+  descentMarker.scale.setScalar(1 + Math.sin(performance.now() * 0.003) * 0.12);
 }
-function update(dt){
- let x=moveX+(keys.KeyD?1:0)-(keys.KeyA?1:0);
- let z=moveY+(keys.KeyS?1:0)-(keys.KeyW?1:0);
- const len=Math.hypot(x,z);if(len>1){x/=len;z/=len;}
- const speed=(running||keys.ShiftLeft?7.2:4.2)*dt;
- const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
- const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
- const dx=(right.x*x+forward.x*(-z))*speed;
- const dz=(right.z*x+forward.z*(-z))*speed;
- const nx=player.position.x+dx,nz=player.position.z+dz;
- if(!blocked(nx,player.position.z))player.position.x=nx;
- if(!blocked(player.position.x,nz))player.position.z=nz;
- if(len>.1)player.rotation.y=Math.atan2(dx,dz);
- const target=firstPerson?new THREE.Vector3(player.position.x,1.65,player.position.z):new THREE.Vector3(player.position.x,1.6,player.position.z);
- const distance=firstPerson?0:5.2;
- const desired=new THREE.Vector3(target.x+Math.sin(yaw)*distance,target.y+1.15+pitch*4,target.z+Math.cos(yaw)*distance);
- camera.position.lerp(desired,1-Math.pow(.0008,dt));
- const lookAt=new THREE.Vector3(player.position.x,firstPerson?1.65:1.4,player.position.z);
- lookAt.add(new THREE.Vector3(-Math.sin(yaw)*8, pitch*7, -Math.cos(yaw)*8));
- camera.lookAt(lookAt);
- if(note.visible){const pulse=1+Math.sin(performance.now()*.004)*.12;marker.scale.setScalar(pulse);marker.material.opacity=.65+Math.sin(performance.now()*.004)*.2;}
- updateMap();
-}
-let last=performance.now(),mapTick=0;
-function animate(now){
- const dt=Math.min((now-last)/1000,.04);last=now;
- update(dt);renderer.render(scene,camera);
+let lastFrame = performance.now();
+function animate(now) {
+  const delta = Math.min((now - lastFrame) / 1000, 0.04);
+  lastFrame = now;
+  update(delta);
+  renderer.render(scene, camera);
 }
 renderer.setAnimationLoop(animate);
-function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35));}
-addEventListener('resize',resize);
-async function enterGameFullscreen(){
-  const target=document.documentElement;
-  try{
-    if(!document.fullscreenElement&&target.requestFullscreen) await target.requestFullscreen({navigationUI:'hide'});
-  }catch(error){ /* Fullscreen can be denied by browser policy; keep the game playable. */ }
-  try{
-    if(screen.orientation?.lock) await screen.orientation.lock('landscape');
-  }catch(error){ /* Some browsers require an installed PWA or do not support orientation locking. */ }
+
+function resize() {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.2));
 }
-document.querySelector('#startBtn').addEventListener('click',async()=>{
+addEventListener('resize', resize);
+
+async function enterGameFullscreen() {
+  try {
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+      await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    }
+  } catch (error) {
+    // The browser may reject fullscreen; gameplay remains available.
+  }
+  try {
+    if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape');
+  } catch (error) {
+    // Some mobile browsers only permit orientation lock in supported fullscreen contexts.
+  }
+}
+document.querySelector('#startBtn').addEventListener('click', async () => {
   await enterGameFullscreen();
-  document.querySelector('#start').style.display='none';
-  showToast('Сагопши · 1901');
+  document.querySelector('#start').style.display = 'none';
+  showToast('Малсаг должен найти выход');
 });
-function syncOrientationHint(){
-  const hint=document.querySelector('#rotateHint');
-  hint.style.display=innerHeight>innerWidth?'grid':'none';
+function syncOrientationHint() {
+  const hint = document.querySelector('#rotateHint');
+  hint.style.display = innerHeight > innerWidth ? 'grid' : 'none';
 }
-addEventListener('resize',syncOrientationHint);
-screen.orientation?.addEventListener?.('change',syncOrientationHint);
+addEventListener('resize', syncOrientationHint);
+screen.orientation?.addEventListener?.('change', syncOrientationHint);
 syncOrientationHint();
-setObjective();updateMap();
+document.querySelector('#restartBtn').addEventListener('click', () => location.reload());
+
+updateInventory();
+setObjective();

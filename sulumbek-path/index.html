@@ -3,101 +3,101 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#111a1d">
-  <meta name="description" content="Сулумбек: Путь абрека — историческое приключение в Ингушетии начала XX века.">
-  <title>Сулумбек: Путь абрека</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <meta name="theme-color" content="#111719">
+  <meta name="description" content="Ингушский побег: Малсаг — 3D-приключение в горной Ингушетии.">
+  <title>Ингушский побег: Малсаг</title>
   <style>
-    :root{color-scheme:dark;--panel:rgba(13,22,25,.88);--line:rgba(236,226,205,.18);--cream:#eadfc8;--gold:#c7a46a;--muted:#a9aaa2}
-    *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101719;color:var(--cream);font-family:Manrope,system-ui,sans-serif;touch-action:none}
-    #game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
-    #vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.42) 100%)}
-    .topbar{position:fixed;top:max(12px,env(safe-area-inset-top));left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;gap:12px}
-    .brand,.objective,.chip,.dialogue,.help{background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(12px);box-shadow:0 12px 35px #0005}
-    .brand{padding:10px 14px;border-radius:14px;max-width:48%}.brand b{display:block;font-size:13px;letter-spacing:.11em}.brand small{color:var(--muted);font-size:10px}
-    .objective{padding:10px 13px;border-radius:14px;max-width:48%;text-align:right}.objective small{display:block;color:var(--gold);font-size:9px;letter-spacing:.14em;text-transform:uppercase}.objective strong{font-size:12px;font-weight:700}
-    #map{position:fixed;right:14px;top:104px;width:118px;height:118px;border-radius:16px;border:1px solid var(--line);background:rgba(13,22,25,.72);backdrop-filter:blur(8px)}
-    #map canvas{width:100%;height:100%;border-radius:16px}
+    :root{color-scheme:dark;--panel:rgba(17,24,24,.82);--line:rgba(232,222,199,.2);--text:#efe6d4;--gold:#c8a36a;--muted:#b7b2a7}
+    *{box-sizing:border-box}
+    html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#151b1b;color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:none}
+    #game{position:fixed;inset:0}
+    canvas{display:block;width:100%;height:100%}
+    #shade{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 48%,rgba(0,0,0,.36) 100%)}
+    .topbar{position:fixed;top:max(10px,env(safe-area-inset-top));left:12px;right:12px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;pointer-events:none}
+    .panel{background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(10px);box-shadow:0 10px 30px #0005;border-radius:14px}
+    .brand{padding:9px 13px;min-width:145px}
+    .brand strong{display:block;font-size:12px;letter-spacing:.13em}
+    .brand small{display:block;margin-top:3px;color:var(--muted);font-size:9px;letter-spacing:.12em}
+    .objective{padding:9px 12px;max-width:min(48vw,340px);text-align:right}
+    .objective small{display:block;color:var(--gold);font-size:8px;letter-spacing:.16em}
+    .objective strong{display:block;margin-top:3px;font-size:11px;line-height:1.35}
+    #inventory{position:fixed;top:76px;left:12px;display:flex;gap:7px;pointer-events:none}
+    .slot{width:42px;height:42px;border-radius:11px;border:1px solid var(--line);background:rgba(17,24,24,.72);display:grid;place-items:center;position:relative;color:#8e8d83;font-size:18px}
+    .slot small{position:absolute;left:50%;top:43px;transform:translateX(-50%);white-space:nowrap;font-size:8px;color:#c7c0b1;letter-spacing:.02em}
+    .slot.found{color:#e5c28a;border-color:#c8a36a;background:rgba(71,55,34,.72)}
     .controls{position:fixed;inset:0;pointer-events:none}
-    .stick{position:absolute;left:22px;bottom:max(24px,env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;border:1px solid #e8dcc333;background:#07101266;pointer-events:auto;touch-action:none}
-    .stick:after{content:"";position:absolute;inset:31px;border:1px solid #e8dcc322;border-radius:50%}
-    .knob{position:absolute;left:50%;top:50%;width:48px;height:48px;transform:translate(-50%,-50%);border-radius:50%;background:linear-gradient(145deg,#d9c39b,#92744a);border:1px solid #fff7;box-shadow:0 5px 16px #0008}
-    .actions{position:absolute;right:18px;bottom:max(24px,env(safe-area-inset-bottom));display:flex;align-items:flex-end;gap:10px;pointer-events:auto}
-    .btn{border:1px solid #e8dcc344;background:var(--panel);color:var(--cream);border-radius:16px;min-width:58px;height:58px;padding:0 12px;font:700 11px Manrope;box-shadow:0 8px 24px #0007;touch-action:manipulation}
+    .stick{position:absolute;left:20px;bottom:max(20px,env(safe-area-inset-bottom));width:120px;height:120px;border-radius:50%;border:1px solid #e8dcc344;background:#09111275;pointer-events:auto;touch-action:none}
+    .stick:after{content:"";position:absolute;inset:29px;border:1px solid #e8dcc326;border-radius:50%}
+    .knob{position:absolute;left:50%;top:50%;width:47px;height:47px;transform:translate(-50%,-50%);border-radius:50%;background:linear-gradient(145deg,#d9c39b,#92744a);border:1px solid #fff7;box-shadow:0 5px 16px #0008}
+    .actions{position:absolute;right:16px;bottom:max(20px,env(safe-area-inset-bottom));display:flex;align-items:flex-end;gap:9px;pointer-events:auto}
+    .btn{width:58px;height:58px;border:1px solid #e8dcc344;background:var(--panel);color:var(--text);border-radius:16px;box-shadow:0 8px 22px #0007;touch-action:manipulation;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px}
+    .btn .ico{font-size:20px;line-height:1}
+    .btn small{font-size:8px;letter-spacing:.08em;color:#d6cbb7}
     .btn.primary{background:linear-gradient(145deg,#c7a46a,#886a42);color:#171614;border-color:#f2d9a1}
-    .btn .ico{display:block;font-size:19px;margin-bottom:1px}
-    .btn small{display:block;font-size:8px;letter-spacing:.08em;color:inherit;opacity:.8}
-    #dialogue{position:fixed;left:50%;bottom:calc(max(24px,env(safe-area-inset-bottom)) + 100px);transform:translateX(-50%);width:min(650px,calc(100% - 32px));padding:16px 18px;border-radius:18px;display:none;pointer-events:auto}
-    #dialogue .speaker{color:var(--gold);font-size:10px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:6px}
-    #dialogue .ing{font-size:14px;font-weight:700;margin-bottom:5px}
-    #dialogue .ru{font-size:12px;color:#d4d0c5;line-height:1.55}
-    #dialogue button{margin-top:12px;background:#d0b17a;color:#171614;border:0;border-radius:10px;padding:9px 16px;font-weight:800}
-    #toast{position:fixed;left:50%;top:26%;transform:translate(-50%,-10px);opacity:0;transition:.25s;background:var(--panel);border:1px solid var(--line);padding:10px 15px;border-radius:12px;font-size:12px;pointer-events:none}
+    .btn.primary small{color:#191713}
+    #toast{position:fixed;left:50%;top:22%;transform:translate(-50%,-8px);opacity:0;transition:.2s;background:var(--panel);border:1px solid var(--line);padding:10px 14px;border-radius:12px;font-size:12px;max-width:80vw;text-align:center;pointer-events:none}
     #toast.show{opacity:1;transform:translate(-50%,0)}
-    #start{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(180deg,#0e1719bb,#101719ee),url('') center/cover;z-index:5;padding:20px}
-    .start-card{width:min(520px,100%);border:1px solid var(--line);border-radius:24px;padding:28px;background:rgba(12,20,22,.92);box-shadow:0 25px 80px #0009}
-    .eyebrow{font-size:10px;letter-spacing:.22em;color:var(--gold);text-transform:uppercase}
-    h1{font-size:clamp(28px,6vw,48px);line-height:1.02;margin:12px 0 8px;letter-spacing:-.05em}
-    .subtitle{font-size:13px;color:#c2b9a7;line-height:1.6;margin:0 0 20px}
-    .start-card .meta{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 22px}
-    .chip{padding:7px 10px;border-radius:999px;font-size:10px;color:#d8cbb5}
-    .start-card button{width:100%;height:52px;border:0;border-radius:14px;background:linear-gradient(135deg,#d7b77d,#9d7a4c);font:800 13px Manrope;color:#1c1a16}
-    .note{font-size:10px;line-height:1.5;color:#8f9189;margin-top:12px}
-    #journal{position:fixed;left:14px;top:104px;width:min(310px,calc(100% - 28px));padding:14px;border-radius:16px;background:var(--panel);border:1px solid var(--line);display:none;pointer-events:auto}
-    #journal h3{margin:0 0 8px;font-size:13px}#journal p{font-size:11px;line-height:1.6;color:#c9c4b8;margin:0}
-    #rotateHint{position:fixed;inset:0;z-index:20;display:none;place-items:center;padding:24px;background:rgba(9,15,17,.96);text-align:center}
-    #rotateHint .rotate-card{max-width:340px;padding:26px 22px;border:1px solid var(--line);border-radius:22px;background:#172124;box-shadow:0 24px 70px #0009}
-    #rotateHint .rotate-icon{font-size:48px;line-height:1;margin-bottom:16px;display:block}
+    #start,#finish{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:18px;background:linear-gradient(180deg,rgba(8,13,14,.62),rgba(8,13,14,.94))}
+    .card{width:min(500px,100%);padding:26px 25px;border:1px solid var(--line);border-radius:22px;background:rgba(18,25,25,.95);box-shadow:0 25px 80px #000a}
+    .eyebrow{font-size:9px;letter-spacing:.2em;color:var(--gold);text-transform:uppercase}
+    h1{font-size:clamp(29px,6vw,46px);line-height:1.02;letter-spacing:-.05em;margin:12px 0 10px}
+    .card p{font-size:12px;line-height:1.7;color:#c9c1b2;margin:0 0 18px}
+    .details{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0 22px}
+    .tag{font-size:9px;color:#d4c7b1;background:#ffffff0b;border:1px solid var(--line);padding:7px 10px;border-radius:999px}
+    .mainBtn{width:100%;height:51px;border:0;border-radius:13px;background:linear-gradient(135deg,#d7b77d,#9d7a4c);font-weight:850;font-size:12px;color:#1c1a16;letter-spacing:.06em}
+    .foot{font-size:9px!important;color:#8d9189!important;margin:12px 0 0!important}
+    #finish{display:none;z-index:8}
+    #finish h2{font-size:29px;margin:12px 0}
+    #rotateHint{position:fixed;inset:0;z-index:20;display:none;place-items:center;padding:22px;background:rgba(8,13,14,.97);text-align:center}
+    #rotateHint .rotateCard{max-width:320px;padding:27px 22px;border:1px solid var(--line);border-radius:22px;background:#172120}
+    #rotateHint .rotateIcon{font-size:48px;display:block;margin-bottom:15px}
     #rotateHint strong{display:block;font-size:18px;margin-bottom:8px}
     #rotateHint p{margin:0;color:#b9b7ae;font-size:12px;line-height:1.6}
-    @media(orientation:portrait){#rotateHint{display:grid}}
-    @media(orientation:portrait){.topbar{top:8px}.brand,.objective{padding:8px 10px}.brand b{font-size:11px}.objective strong{font-size:10px}#map{top:84px;width:92px;height:92px}.stick{width:106px;height:106px;left:12px;bottom:12px}.actions{right:10px;bottom:12px;gap:6px}.btn{min-width:48px;height:50px;padding:0 8px}.btn .ico{font-size:16px}#dialogue{bottom:82px}}
-    @media(max-width:620px){.brand small{display:none}.objective{max-width:56%}.objective strong{font-size:10px}}
+    @media(orientation:portrait){#rotateHint{display:grid}.topbar{top:8px}.objective{max-width:54vw}.stick{width:100px;height:100px;left:12px;bottom:12px}.actions{right:10px;bottom:12px;gap:6px}.btn{width:50px;height:50px}}
+    @media(max-width:620px){.brand{min-width:125px;padding:8px 10px}.brand strong{font-size:10px}.brand small{font-size:8px}.objective{padding:8px 9px}.objective strong{font-size:10px}}
   </style>
 </head>
 <body>
-  <div id="game"></div><div id="vignette"></div>
+  <div id="game"></div><div id="shade"></div>
   <div class="topbar">
-    <div class="brand"><b>СУЛУМБЕК</b><small>ПУТЬ АБРЕКА · САГОПШИ, 1901</small></div>
-    <div class="objective"><small>ТЕКУЩЕЕ ЗАДАНИЕ</small><strong id="objective">Поговорить со старшим</strong></div>
+    <div class="brand panel"><strong>ИНГУШСКИЙ ПОБЕГ</strong><small>МАЛСАГ · ГОРНАЯ ИНГУШЕТИЯ</small></div>
+    <div class="objective panel"><small>ЦЕЛЬ</small><strong id="objective">Найти три предмета в комнате</strong></div>
   </div>
-  <div id="map"><canvas id="mapCanvas" width="236" height="236"></canvas></div>
-  <div id="journal"><h3>Исторический журнал</h3><p id="journalText">Сагопши расположено в Алханчуртской долине, на северном склоне Сунженского хребта. Игровая карта — художественная реконструкция, а не точный план 1901 года.</p></div>
-  <div id="dialogue" class="dialogue">
-    <div class="speaker" id="speaker">Житель Сагопши</div>
-    <div class="ing" id="ingushLine">Салам алейкум</div>
-    <div class="ru" id="russianLine">Мир вам.</div>
-    <button id="nextDialogue">Продолжить</button>
-  </div>
-  <div id="toast"></div>
-  <div id="rotateHint" aria-live="polite">
-    <div class="rotate-card">
-      <span class="rotate-icon">↻</span>
-      <strong>Поверните телефон</strong>
-      <p>Игра рассчитана на горизонтальный экран. Поверните устройство боком, чтобы продолжить.</p>
-    </div>
+  <div id="inventory">
+    <div class="slot" id="slot-hook" aria-label="Железный крюк">⌁<small>Крюк</small></div>
+    <div class="slot" id="slot-wedge" aria-label="Деревянный клин">◢<small>Клин</small></div>
+    <div class="slot" id="slot-rope" aria-label="Верёвка">◎<small>Верёвка</small></div>
   </div>
   <div class="controls">
     <div class="stick" id="stick"><div class="knob" id="knob"></div></div>
     <div class="actions">
-      <button class="btn" id="journalBtn"><span class="ico">▤</span><small>ЗАПИСИ</small></button>
       <button class="btn" id="cameraBtn"><span class="ico">◉</span><small>КАМЕРА</small></button>
-      <button class="btn" id="runBtn"><span class="ico">⌁</span><small>БЕГ</small></button>
-      <button class="btn primary" id="actionBtn"><span class="ico">↗</span><small>ДЕЙСТВИЕ</small></button>
+      <button class="btn" id="runBtn"><span class="ico">≫</span><small>БЕГ</small></button>
+      <button class="btn primary" id="actionBtn"><span class="ico">✦</span><small>ДЕЙСТВИЕ</small></button>
     </div>
   </div>
+  <div id="toast"></div>
   <section id="start">
-    <div class="start-card">
-      <div class="eyebrow">Историческое приключение · Ингушетия</div>
-      <h1>Сулумбек:<br>Путь абрека</h1>
-      <p class="subtitle">Сагопши, начало XX века. Первая глава — художественная реконструкция повседневной жизни героя до ключевых исторических событий.</p>
-      <div class="meta"><span class="chip">3D · от первого/третьего лица</span><span class="chip">Мобильное управление</span><span class="chip">Ингушский + русские субтитры</span></div>
-      <button id="startBtn">НАЧАТЬ ГЛАВУ</button>
-      <p class="note">Исторические сведения и художественные эпизоды разделены. Ингушская локализация находится в работе и должна пройти проверку носителем языка.</p>
+    <div class="card">
+      <div class="eyebrow">Приключение · Ингушетия</div>
+      <h1>Ингушский<br>побег</h1>
+      <p><b>Малсаг</b> приходит в себя в запертой каменной комнате. Вокруг — старые стены, горы и башни. Найди полезные предметы, открой засов и отыщи безопасный путь из ущелья.</p>
+      <div class="details"><span class="tag">3D · от первого и третьего лица</span><span class="tag">Исследование и загадки</span><span class="tag">Мобильное управление</span></div>
+      <button class="mainBtn" id="startBtn">НАЧАТЬ ПОБЕГ</button>
+      <p class="foot">Малсаг и сюжет — вымышленные. Архитектура и одежда вдохновлены культурным наследием горной Ингушетии; игровая локация не является точной копией реального комплекса.</p>
     </div>
   </section>
+  <section id="finish">
+    <div class="card">
+      <div class="eyebrow">Глава завершена</div>
+      <h2>Малсаг на свободе</h2>
+      <p>Ты выбрался из запертой комнаты, нашёл нужные предметы и спустился с горного уступа. Дальше путь ведёт в горную Ингушетию.</p>
+      <button class="mainBtn" id="restartBtn">ПРОЙТИ ЕЩЁ РАЗ</button>
+    </div>
+  </section>
+  <div id="rotateHint" aria-live="polite">
+    <div class="rotateCard"><span class="rotateIcon">↻</span><strong>Поверните телефон</strong><p>Игра рассчитана на горизонтальный экран. Поверните устройство боком, чтобы продолжить.</p></div>
+  </div>
   <script type="module" src="./game.js"></script>
 </body>
 </html>
