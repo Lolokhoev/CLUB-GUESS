@@ -2209,3 +2209,6 @@ button,input,select,textarea{font:inherit!important}button{touch-action:manipula
  .tab{height:40px!important;font-size:5.5px!important}.tab .ui-icon{width:13px!important;height:13px!important}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* Palette bridge for legacy components still reading the original tokens. */
+:root{--accent:#5668DB!important;--blue:#7667C8!important;--text:#20283A!important;--bg:#F4F6FA!important;--panel:#FFFFFF!important;--panel2:#F8F9FC!important;--muted:#758097!important;--line:#E3E7EF!important}
