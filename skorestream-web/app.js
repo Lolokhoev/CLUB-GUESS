@@ -12,7 +12,7 @@ const STORAGE_KEY='skorestream-league-broadcast-v4';
 const PREPARATION_KEY='skorestream-match-preparation-v1';
 function getPreparationMeta(){try{const data=JSON.parse(localStorage.getItem(PREPARATION_KEY)||'{}');return data&&typeof data==='object'?data:{}}catch(e){return {}}}
 function savePreparationMeta(){try{const old=getPreparationMeta();localStorage.setItem(PREPARATION_KEY,JSON.stringify({...old,matchDate:value('matchDate'),matchTime:value('matchTime'),matchVenue:value('matchVenue'),updatedAt:new Date().toISOString()}))}catch(e){console.warn('SKORESTREAM match details:',e)}}
-let savedState={homeLogo:'',awayLogo:'',playerPortrait:'',homeCode:'',awayCode:'',homeSquad:'',awaySquad:'',homeSubs:'',awaySubs:'',homeCoach:'',awayCoach:'',homeFormation:'4-3-3',awayFormation:'4-3-3',homeFormationPositions:null,awayFormationPositions:null,refMain:'',refAssistant1:'',refAssistant2:'',refFourth:'',refInspector:'',seasonName:'',seasonStatsByName:{},penaltyHome:0,penaltyAway:0,penaltyRound:1,ads:[],bugEnabled:true};
+let savedState={homeLogo:'',awayLogo:'',playerPortrait:'',homeCode:'',awayCode:'',homeSquad:'',awaySquad:'',homeSubs:'',awaySubs:'',homeCoach:'',awayCoach:'',homeFormation:'4-3-3',awayFormation:'4-3-3',homeFormationPositions:null,awayFormationPositions:null,refMain:'',refAssistant1:'',refAssistant2:'',refFourth:'',refInspector:'',seasonName:'',seasonStatsByName:{},penaltyHome:0,penaltyAway:0,penaltyRound:1,ads:[],bugEnabled:true,sceneQueue:[],sceneQueueIndex:-1};
 let graphicsPreviewScene='pregame',formationDrag=null;
 const imageCache={};
 function safeLoad(){try{const raw=localStorage.getItem(STORAGE_KEY);if(raw)savedState={...savedState,...JSON.parse(raw)};delete savedState.orgLogo;delete savedState.orgName;delete savedState.orgBug;delete savedState.leagueBug;delete savedState.bugStyle;delete savedState.skin;if(!Array.isArray(savedState.ads))savedState.ads=[];matchEvents=Array.isArray(savedState.matchEvents)?savedState.matchEvents:[];if(savedState.bugEnabled===undefined)savedState.bugEnabled=true}catch(e){const status=$('sysStorage');if(status)status.textContent='ОШИБКА ДОСТУПА'}}
@@ -506,14 +506,102 @@ $('penaltyReset').onclick=()=>{if(!confirm('Сбросить счёт серии
 $('customBannerBtn').onclick=()=>{const title=value('customBannerTitle'),sub=value('customBannerSub');if(title){setEvent(title,sub,getAccent());log('Эфирная плашка: '+title)}};
 $('bugToggle').onchange=e=>{savedState.bugEnabled=e.target.checked;persist()};
 
-const graphicSceneLabels={pregame:'ПРЕДМАТЧЕВАЯ ЗАСТАВКА',homeLineup:'СОСТАВ ХОЗЯЕВ',awayLineup:'СОСТАВ ГОСТЕЙ',halftime:'ПЕРЕРЫВ',fulltime:'ИТОГ МАТЧА',officials:'СУДЕЙСКАЯ БРИГАДА',playerProfile:'КАРТОЧКА ИГРОКА',seasonStats:'СТАТИСТИКА СЕЗОНА',stats:'СТАТИСТИКА МАТЧА',standings:'ТУРНИРНАЯ ТАБЛИЦА'};
+const graphicSceneLabels={pregame:'ПРЕДМАТЧЕВАЯ ЗАСТАВКА',homeLineup:'СОСТАВ ХОЗЯЕВ',awayLineup:'СОСТАВ ГОСТЕЙ',halftime:'ПЕРЕРЫВ',fulltime:'ИТОГ МАТЧА',officials:'СУДЕЙСКАЯ БРИГАДА',playerProfile:'КАРТОЧКА ИГРОКА',seasonStats:'СТАТИСТИКА СЕЗОНА',stats:'СТАТИСТИКА МАТЧА',standings:'ТУРНИРНАЯ ТАБЛИЦА',goalGraphic:'ГОЛ',substitutionGraphic:'ЗАМЕНА',yellowCardGraphic:'ЖЁЛТАЯ КАРТОЧКА',redCardGraphic:'КРАСНАЯ КАРТОЧКА',shootoutGraphic:'СЕРИЯ ПЕНАЛЬТИ',ad:'РЕКЛАМНАЯ СЦЕНА',live:'КАМЕРА / ЖИВОЙ ЭФИР'};
 function chooseGraphicPreset(next){
  graphicsPreviewScene=next;setPreview(next);
+ const queue=savedState.sceneQueue||[];
+ if(sceneQueueIndex<0||queue[sceneQueueIndex]!==next)sceneQueueIndex=queue.lastIndexOf(next);
  document.querySelectorAll('[data-graphic-scene]').forEach(button=>button.classList.toggle('active',button.dataset.graphicScene===next));
  const label=$('graphicsPreviewLabel');if(label)label.textContent=(graphicSceneLabels[next]||next||'ГРАФИКА').split(' · ')[0].toUpperCase();
- updateStudioMonitors();
+ updateStudioMonitors();renderSceneQueue();
 }
 document.querySelectorAll('[data-graphic-scene]').forEach(button=>button.addEventListener('click',()=>chooseGraphicPreset(button.dataset.graphicScene)));
+
+const SCENE_QUEUE_LIMIT=30;
+let sceneQueueIndex=-1;
+function sceneQueueLabel(id){return graphicSceneLabels[id]||String(id||'СЦЕНА').toUpperCase()}
+function sceneQueueAllowedIds(){return new Set([...document.querySelectorAll('[data-graphic-scene]')].map(b=>b.dataset.graphicScene).filter(Boolean))}
+function sceneQueueNormalize(){
+ const allowed=sceneQueueAllowedIds();
+ const raw=Array.isArray(savedState.sceneQueue)?savedState.sceneQueue:[];
+ savedState.sceneQueue=raw.filter(id=>typeof id==='string'&&allowed.has(id)).slice(0,SCENE_QUEUE_LIMIT);
+ const stored=Number(savedState.sceneQueueIndex);
+ sceneQueueIndex=Number.isInteger(stored)&&stored>=0&&stored<savedState.sceneQueue.length?stored:-1;
+}
+function renderSceneQueue(){
+ const list=$('sceneQueueList'),count=$('sceneQueueCount'),current=$('sceneQueueCurrent');
+ if(!list)return;
+ const items=Array.isArray(savedState.sceneQueue)?savedState.sceneQueue:[];
+ if(count)count.textContent=items.length+' / '+SCENE_QUEUE_LIMIT+' СЦЕН';
+ if(current)current.textContent='PREVIEW · '+sceneQueueLabel(previewScene);
+ list.replaceChildren();
+ if(!items.length){
+  const empty=document.createElement('div');empty.className='scene-queue-empty';empty.textContent='Очередь пуста. Выбери сцену и добавь её в список.';list.append(empty);
+  $('sceneQueuePrev').disabled=true;$('sceneQueueNext').disabled=true;$('sceneQueueClear').disabled=true;return;
+ }
+ items.forEach((id,index)=>{
+  const row=document.createElement('div');row.className='scene-queue-item'+(index===sceneQueueIndex?' selected':'');
+  const select=document.createElement('button');select.type='button';select.className='scene-queue-select';select.setAttribute('aria-label','Выбрать сцену '+sceneQueueLabel(id));
+  const order=document.createElement('b');order.className='scene-queue-order';order.textContent=String(index+1).padStart(2,'0');
+  const label=document.createElement('span');label.className='scene-queue-label';label.textContent=sceneQueueLabel(id);
+  const state=document.createElement('small');state.className='scene-queue-state';state.textContent=index===sceneQueueIndex?'PREVIEW':'CUE';
+  select.append(order,label,state);select.onclick=()=>selectSceneQueue(index);
+  const tools=document.createElement('div');tools.className='scene-queue-tools';
+  [['↑','Поднять сцену',-1],['↓','Опустить сцену',1],['×','Удалить сцену',0]].forEach(([glyph,title,delta])=>{
+   const btn=document.createElement('button');btn.type='button';btn.className='scene-queue-tool';btn.textContent=glyph;btn.title=title;btn.setAttribute('aria-label',title);
+   btn.disabled=(delta===-1&&index===0)||(delta===1&&index===items.length-1);
+   btn.onclick=()=>delta===0?removeSceneQueueItem(index):moveSceneQueueItem(index,delta);
+   tools.append(btn);
+  });
+  row.append(select,tools);list.append(row);
+ });
+ $('sceneQueuePrev').disabled=sceneQueueIndex<=0;
+ $('sceneQueueNext').disabled=sceneQueueIndex<0||sceneQueueIndex>=items.length-1;
+ $('sceneQueueClear').disabled=false;
+}
+function saveSceneQueue(){
+ savedState.sceneQueueIndex=sceneQueueIndex;
+ persist();renderSceneQueue();
+}
+function selectSceneQueue(index){
+ const items=savedState.sceneQueue||[];
+ if(!Number.isInteger(index)||index<0||index>=items.length)return;
+ sceneQueueIndex=index;
+ chooseGraphicPreset(items[index]);
+ saveSceneQueue();
+ log('CUE '+String(index+1).padStart(2,'0')+' · '+sceneQueueLabel(items[index]));
+}
+function addSceneQueueItem(){
+ const id=graphicsPreviewScene||previewScene,allowed=sceneQueueAllowedIds();
+ if(!allowed.has(id)){alert('Сначала выбери графическую сцену в разделе «Графика».');return}
+ if((savedState.sceneQueue||[]).length>=SCENE_QUEUE_LIMIT){alert('Очередь ограничена '+SCENE_QUEUE_LIMIT+' сценами.');return}
+ savedState.sceneQueue=[...(savedState.sceneQueue||[]),id];sceneQueueIndex=savedState.sceneQueue.length-1;
+ saveSceneQueue();log('В очередь добавлена сцена: '+sceneQueueLabel(id));
+}
+function moveSceneQueueItem(index,delta){
+ const items=[...(savedState.sceneQueue||[])],target=index+delta;
+ if(target<0||target>=items.length)return;
+ [items[index],items[target]]=[items[target],items[index]];
+ savedState.sceneQueue=items;sceneQueueIndex=target;saveSceneQueue();
+}
+function removeSceneQueueItem(index){
+ const items=[...(savedState.sceneQueue||[])];if(index<0||index>=items.length)return;
+ items.splice(index,1);savedState.sceneQueue=items;
+ if(!items.length)sceneQueueIndex=-1;
+ else if(sceneQueueIndex===index)sceneQueueIndex=Math.min(index,items.length-1);
+ else if(sceneQueueIndex>index)sceneQueueIndex--;
+ saveSceneQueue();
+}
+function stepSceneQueue(delta){
+ const items=savedState.sceneQueue||[],next=sceneQueueIndex<0?(delta>0?0:items.length-1):sceneQueueIndex+delta;
+ if(!items.length||next<0||next>=items.length)return;
+ selectSceneQueue(next);
+}
+$('sceneQueueAdd').onclick=addSceneQueueItem;
+$('sceneQueuePrev').onclick=()=>stepSceneQueue(-1);
+$('sceneQueueNext').onclick=()=>stepSceneQueue(1);
+$('sceneQueueClear').onclick=()=>{savedState.sceneQueue=[];sceneQueueIndex=-1;saveSceneQueue();log('Очередь сцен очищена')};
+
 $('graphicsDirectorBtn').onclick=()=>{setPreview(graphicsPreviewScene);setTab('director')};
 chooseGraphicPreset('pregame');
 if($('exportInstagramPost'))$('exportInstagramPost').addEventListener('click',()=>exportSocialGraphic('16_instagram_matchday_4x5.svg'));
@@ -1577,7 +1665,7 @@ drawGraphicsEvent=sk19Event;
 drawPenaltyShootout=sk19Penalty;
 drawBrandStinger=sk19Stinger;
 
-setupCollapsiblePanels();safeLoad();setupCollapsiblePanels();safeLoad();restoreFields();setupTeamEditor();setCanvasProfile();updateScore();updateClock();updateMomentList();updateReplayActionButtons();renderMatchEvents();updatePlayerStatsUI();syncAwayPossession();refreshMediaDevices();setStatus('СТУДИЯ ГОТОВА',false);render(performance.now());
+setupCollapsiblePanels();safeLoad();setupCollapsiblePanels();safeLoad();sceneQueueNormalize();renderSceneQueue();restoreFields();setupTeamEditor();setCanvasProfile();updateScore();updateClock();updateMomentList();updateReplayActionButtons();renderMatchEvents();updatePlayerStatsUI();syncAwayPossession();refreshMediaDevices();setStatus('СТУДИЯ ГОТОВА',false);render(performance.now());
 
 
 /* SKORESTREAM 0.18 — persistent monitor wall, production state and graceful orientation */
