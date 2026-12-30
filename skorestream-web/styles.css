@@ -2313,12 +2313,12 @@ body.broadcast-live .rotate-guard,.rotate-guard{display:none!important}
  html,body{height:100%!important;overflow:hidden!important}.app-shell{height:100dvh!important;min-height:0!important;overflow:hidden!important;padding-bottom:0!important}
  .topbar{height:42px!important;min-height:42px!important}.studio-layout{height:calc(100dvh - 42px)!important;min-height:0!important;display:grid!important;grid-template-columns:minmax(0,1.36fr) minmax(285px,.96fr)!important;gap:7px!important;padding:6px!important;overflow:hidden!important}
  .stage-column{overflow:hidden!important;gap:6px!important}.monitor-wall{grid-template-columns:minmax(0,1.5fr) minmax(115px,.78fr)!important;gap:5px!important}
- .monitor-card{padding:4px!important}.monitor-topline{height:20px!important}.monitor-title b{font-size:8px!important}.monitor-title small{font-size:6px!important}.monitor-chip{font-size:6px!important}
- .monitor-bottomline{padding-top:4px!important}.monitor-bottomline b{font-size:6.5px!important}.monitor-bottomline span{font-size:6px!important}
- .stage-toolbar{flex-wrap:wrap!important;gap:4px!important}.toolbar-group{gap:4px!important}.action-button{height:27px!important;min-height:27px!important;padding:0 7px!important;font-size:7.5px!important}
+ .monitor-card{padding:4px!important}.monitor-topline{height:20px!important}.monitor-title b{font-size:8.5px!important}.monitor-title small{font-size:7.2px!important}.monitor-chip{font-size:6px!important}
+ .monitor-bottomline{padding-top:4px!important}.monitor-bottomline b{font-size:7.2px!important}.monitor-bottomline span{font-size:7px!important}
+ .stage-toolbar{flex-wrap:wrap!important;gap:4px!important}.toolbar-group{gap:4px!important}.action-button{height:28px!important;min-height:28px!important;padding:0 7px!important;font-size:8.5px!important}
  .stage-footer{display:none!important}.control-column{overflow:hidden!important;min-height:0!important;padding-bottom:54px!important}.tab-content{overflow-y:auto!important;max-height:100%!important;padding:6px!important}
  .tabs{position:fixed!important;bottom:3px!important;left:50%!important;transform:translateX(-50%)!important;width:min(460px,calc(100vw - 12px))!important;height:47px!important;min-height:47px!important;padding:3px!important}
- .tab{height:39px!important;font-size:8px!important}.tab .ui-icon{width:15px!important;height:15px!important}
+ .tab{height:39px!important;font-size:8.5px!important}.tab .ui-icon{width:15px!important;height:15px!important}
  body.broadcast-live .app-shell{height:100dvh!important;overflow:hidden!important;visibility:visible!important}
  body.broadcast-live .studio-layout{height:calc(100dvh - 42px)!important;overflow:hidden!important}
  body.broadcast-live .control-column{overflow:hidden!important}
