@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#111827">
-<title>GTA Ингушетия — Новый Редант</title>
+<title>GTA Ингушетия — Новый Редант · World Update 2.0</title>
 <style>
 :root{color-scheme:dark;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111827;color:#fff;touch-action:none}
@@ -66,7 +66,7 @@
 <div id="game"></div>
 <div class="hud">
  <div class="top">
-  <div class="brand"><b>GTA ИНГУШЕТИЯ</b><small>Новый Редант · первый прототип</small></div>
+  <div class="brand"><b>GTA ИНГУШЕТИЯ</b><small>Новый Редант · WORLD UPDATE 2.0</small></div>
   <div class="top-right"><div class="status"><div id="status">Подготовка 3D-сцены…</div><div id="counter">Загрузка мира</div><div id="clockHud">ДЕНЬ · 13:00</div><div id="fpsHud">FPS --</div><div id="xpHud">XP 0</div><div style="font-size:10px;color:#b8c6d8;margin-top:5px">Школа №5 · школа №24 на территории</div></div><button id="menuBtn" aria-label="Настройки">⚙</button></div>
  </div>
  <div id="toast"></div><canvas id="miniMap" width="260" height="260"></canvas><div id="missionHud"><strong id="missionTitle">НОВОЕ ЗАДАНИЕ</strong><span id="missionDistance">Нажми «Задание»</span></div><button id="missionBtn" class="action small">ЗАДАНИЕ</button><div id="speedHud"><strong id="speedValue">0</strong><small>КМ/Ч</small></div>
@@ -258,7 +258,7 @@ function addStreetFurniture(){
  const signStep=Math.max(1,Math.floor(roadSegments.length/14));
  for(let i=0;i<roadSegments.length;i+=signStep){const s=roadSegments[i],side=i%2?1:-1,nx=Math.sin(s.angle)*side,nz=Math.cos(s.angle)*side,x=s.x+nx*6.2,z=s.z+nz*6.2;
   const post=new THREE.Mesh(new THREE.CylinderGeometry(.055,.075,3.6,6),signPoleMat);post.position.set(x,1.8,z);scene.add(post);
-  const sign=new THREE.Group(),outer=new THREE.Mesh(new THREE.CircleGeometry(.62,24),red),inner=new THREE.Mesh(new THREE.CircleGeometry(.48,24),white);inner.position.z=.012;sign.add(outer,inner);sign.position.set(x,3.55,z);sign.rotation.y=Math.atan2(-nx,-nz);scene.add(sign);
+  const sign=new THREE.Group(),outer=new THREE.Mesh(new THREE.CircleGeometry(.62,24),red),inner=new THREE.Mesh(new THREE.CircleGeometry(.48,24),white);inner.position.z=.012;sign.add(outer,inner);const digits=document.createElement('canvas');digits.width=128;digits.height=128;const dc=digits.getContext('2d');dc.fillStyle='#243246';dc.font='bold 54px sans-serif';dc.textAlign='center';dc.textBaseline='middle';dc.fillText('40',64,66);const dt=new THREE.CanvasTexture(digits);dt.colorSpace=THREE.SRGBColorSpace;const label=new THREE.Mesh(new THREE.PlaneGeometry(.78,.78),new THREE.MeshBasicMaterial({map:dt,transparent:true}));label.position.z=.024;sign.add(label);sign.position.set(x,3.55,z);sign.rotation.y=Math.atan2(-nx,-nz);scene.add(sign);
  }
  const wood=new THREE.MeshStandardMaterial({color:0x7d6953,roughness:1}),metal=new THREE.MeshStandardMaterial({color:0x3c474e,metalness:.35});
  for(let i=2;i<roadSegments.length;i+=Math.max(1,Math.floor(roadSegments.length/10))){const s=roadSegments[i],bench=new THREE.Group();
@@ -368,7 +368,7 @@ async function loadOSM(){
   const pts=(way.nodes||[]).map(id=>nodes.get(id)).filter(Boolean);
   if(way.tags?.building&&pts.length>=3&&b<1250){
    const schoolName=String(way.tags.name||way.tags['name:ru']||'').toLowerCase();
-   if(/школа.?24|school.?24/.test(schoolName))continue;
+   if(/(школ\w*|сош|school|№)\D{0,8}24|24\D{0,8}(школ|сош)/.test(schoolName))continue;
    const levels=parseFloat(way.tags['building:levels']||'');
    const h=parseFloat(way.tags.height||'');
    const height=Number.isFinite(h)?Math.max(3,Math.min(24,h)):Number.isFinite(levels)?Math.max(3,Math.min(24,levels*3)):5.2;
@@ -509,7 +509,7 @@ function animate(now){
   updateLife(dt,now);updateSceneTime(dt);updateWeather(dt);updateMission(dt);miniMapTime+=dt;if(miniMapTime>.18){drawMiniMap();miniMapTime=0;}
   fpsFrames++;fpsTime+=frameDelta;if(fpsTime>=.75){lastFPS=Math.round(fpsFrames/fpsTime);fpsFrames=0;fpsTime=0;const stat=document.querySelector('#fpsHud');if(stat)stat.textContent='FPS '+lastFPS;}
  }
- document.querySelector('#xpHud').textContent='XP '+playerState.xp;syncVehicleControls();cameraUpdate(dt);renderer.render(scene,camera);
+ syncVehicleControls();cameraUpdate(dt);renderer.render(scene,camera);
 }
 renderer.setAnimationLoop(animate);
 const joystick=document.querySelector('#joystick'),stick=document.querySelector('#stick');
@@ -574,7 +574,7 @@ document.querySelector('#sound').addEventListener('change',e=>{settings.sound=e.
 document.querySelector('#miniMapToggle').addEventListener('change',e=>{settings.minimap=e.target.checked;persistSettings();drawMiniMap();});
 document.querySelector('#resetSettings').addEventListener('click',()=>{settings.quality='medium';settings.hints=true;settings.vibration=true;settings.weather='clear';settings.timeMode='auto';settings.sound=true;settings.minimap=true;settings.sensitivity=6;settings.cameraDistance=7.8;cameraSensitivity=.006;document.querySelector('#quality').value='medium';document.querySelector('#sensitivity').value='6';document.querySelector('#cameraDistance').value='7.8';document.querySelector('#hints').checked=true;document.querySelector('#vibration').checked=true;document.querySelector('#weather').value='clear';document.querySelector('#timeMode').value='auto';document.querySelector('#sound').checked=true;document.querySelector('#miniMapToggle').checked=true;applyQuality();applyWeather('clear');persistSettings();showToast('Настройки сброшены');});
 settingsEl.addEventListener('click',e=>{if(e.target===settingsEl)closeSettings();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&gameStarted){settingsEl.style.display='none';setPaused(true);}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&gameStarted){settingsEl.style.display='none';setPaused(true);}});addEventListener('pagehide',saveProgress);
 document.querySelector('#startBtn').addEventListener('click',async()=>{
  document.querySelector('#start').style.display='none';gameStarted=true;paused=true;statusEl.textContent='Загрузка игрового мира…';
  try{if(screen.orientation?.lock)await screen.orientation.lock('landscape');}catch(e){}
