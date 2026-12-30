@@ -338,6 +338,19 @@ for (let i = 0; i < 19; i++) {
 }
 
 // Ravine exit: use the rope at the marked descent point.
+// A watchman patrols the courtyard after the door opens. This is a fictional gameplay character.
+const guard = new THREE.Group();
+guard.visible = false;
+world.add(guard);
+const guardBody = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 1.05, 8), mats.darkWood);
+guardBody.position.y = 0.92; guard.add(guardBody);
+const guardHead = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 7), mats.skin);
+guardHead.position.y = 1.62; guard.add(guardHead);
+const guardHat = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.23, 0.16, 8), mats.black);
+guardHat.position.y = 1.81; guard.add(guardHat);
+const guardLegA = box(guard, -0.14, 0.28, 0, 0.2, 0.55, 0.22, mats.trousers);
+const guardLegB = box(guard, 0.14, 0.28, 0, 0.2, 0.55, 0.22, mats.trousers);
+guard.position.set(-5.4, 0, -18);
 const ravine = new THREE.Group();
 ravine.position.set(0, 0, -48);
 world.add(ravine);
@@ -358,7 +371,10 @@ escapeTarget.position.set(0, 0, -47.8);
 world.add(escapeTarget);
 interactables.push({ object: escapeTarget, type: 'escape' });
 
-let yaw = 0, pitch = -0.07, firstPerson = false, running = false, moveX = 0, moveY = 0;
+let yaw = 0, pitch = -0.07, firstPerson = false, running = false, crouching = false, moveX = 0, moveY = 0;
+let stamina = 100, alertLevel = 0, guardDirection = 1, guardClock = 0, caughtCooldown = 0;
+const staminaBar = document.querySelector('#staminaFill');
+const alertHud = document.querySelector('#alertHud');
 const keys = {};
 const objective = document.querySelector('#objective');
 const dialogueToast = document.querySelector('#toast');
@@ -371,6 +387,12 @@ function showToast(message) {
 }
 function hasCellTools() {
   return inventory.hook && inventory.wedge;
+}
+function updateStatus() {
+  staminaBar.style.width = stamina + '%';
+  staminaBar.parentElement.classList.toggle('low', stamina < 25);
+  alertHud.classList.toggle('active', alertLevel > 0.2);
+  alertHud.style.opacity = String(Math.min(1, alertLevel));
 }
 function setObjective() {
   if (finished) objective.textContent = 'Малсаг выбрался из ущелья';
@@ -457,6 +479,8 @@ document.querySelector('#cameraBtn').addEventListener('click', () => {
   showToast(firstPerson ? 'Вид от первого лица' : 'Вид от третьего лица');
 });
 document.querySelector('#runBtn').addEventListener('pointerdown', () => { running = true; });
+document.querySelector('#crouchBtn').addEventListener('pointerdown', () => { crouching = true; });
+['pointerup', 'pointercancel', 'pointerleave'].forEach(eventName => document.querySelector('#crouchBtn').addEventListener(eventName, () => { crouching = false; }));
 ['pointerup', 'pointercancel', 'pointerleave'].forEach(eventName => {
   document.querySelector('#runBtn').addEventListener(eventName, () => { running = false; });
 });
@@ -524,10 +548,12 @@ addEventListener('keydown', event => {
     avatar.visible = !firstPerson;
   }
   if (event.code === 'ShiftLeft' || event.code === 'ShiftRight') running = true;
+  if (event.code === 'ControlLeft' || event.code === 'ControlRight') crouching = true;
 });
 addEventListener('keyup', event => {
   keys[event.code] = false;
   if (event.code === 'ShiftLeft' || event.code === 'ShiftRight') running = false;
+  if (event.code === 'ControlLeft' || event.code === 'ControlRight') crouching = false;
 });
 
 function blocked(x, z) {
@@ -544,7 +570,12 @@ function update(delta) {
   const length = Math.hypot(x, z);
   if (length > 1) { x /= length; z /= length; }
   const moving = length > 0.08;
-  const speed = (running || keys.ShiftLeft || keys.ShiftRight ? 6.8 : 3.8) * delta;
+  const wantsRun = (running || keys.ShiftLeft || keys.ShiftRight) && !crouching && stamina > 1;
+  if (wantsRun && moving) stamina = Math.max(0, stamina - 25 * delta);
+  else stamina = Math.min(100, stamina + 16 * delta);
+  const speed = (crouching ? 1.65 : wantsRun ? 6.8 : 3.8) * delta;
+  avatar.scale.y = THREE.MathUtils.lerp(avatar.scale.y, crouching ? 0.76 : 1, 1 - Math.pow(0.001, delta));
+  updateStatus();
   const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
   const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
   const dx = (right.x * x + forward.x * (-z)) * speed;
@@ -591,6 +622,29 @@ function update(delta) {
     }
   }
   descentMarker.scale.setScalar(1 + Math.sin(performance.now() * 0.003) * 0.12);
+  if (doorOpen && !finished) {
+    guard.visible = true;
+    guardClock += delta;
+    const oldZ = guard.position.z;
+    guard.position.z = -18 - Math.sin(guardClock * 0.48) * 8.5;
+    guard.rotation.y = guard.position.z < oldZ ? Math.PI : 0;
+    const dxGuard = player.position.x - guard.position.x;
+    const dzGuard = player.position.z - guard.position.z;
+    const guardDistance = Math.hypot(dxGuard, dzGuard);
+    const facing = guard.position.z < oldZ ? -1 : 1;
+    const inSight = guardDistance < (crouching ? 2.8 : 7.2) && (Math.abs(dxGuard) < (crouching ? 1.7 : 3.4)) && dzGuard * facing > -1.5;
+    if (inSight && caughtCooldown <= 0) alertLevel = Math.min(1, alertLevel + delta * (crouching ? 0.28 : 0.9));
+    else alertLevel = Math.max(0, alertLevel - delta * 0.42);
+    if (caughtCooldown > 0) caughtCooldown -= delta;
+    if (alertLevel >= 1) {
+      player.position.set(0, 0, -7.2);
+      stamina = Math.max(35, stamina);
+      alertLevel = 0;
+      caughtCooldown = 3.2;
+      showToast('Сторож заметил Малсага. Нужно двигаться тише.');
+    }
+  }
+
 }
 let lastFrame = performance.now();
 function animate(now) {

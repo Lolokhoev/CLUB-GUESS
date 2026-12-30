@@ -26,6 +26,13 @@
     .slot small{position:absolute;left:50%;top:43px;transform:translateX(-50%);white-space:nowrap;font-size:8px;color:#c7c0b1;letter-spacing:.02em}
     .slot.found{color:#e5c28a;border-color:#c8a36a;background:rgba(71,55,34,.72)}
     .controls{position:fixed;inset:0;pointer-events:none}
+    #statusPanel{position:fixed;left:12px;bottom:14px;width:148px;padding:8px 10px;pointer-events:none}
+    #statusPanel small{display:block;color:var(--muted);font-size:8px;letter-spacing:.13em;margin-bottom:5px}
+    .meter{height:5px;border-radius:8px;background:#ffffff25;overflow:hidden}
+    #staminaFill{height:100%;width:100%;background:#c9ad78;border-radius:8px;transition:width .12s}
+    .meter.low #staminaFill{background:#bd755e}
+    #alertHud{position:fixed;left:50%;top:76px;transform:translateX(-50%);padding:8px 13px;border:1px solid #d27b5f;border-radius:10px;background:#421d18d9;color:#ffe1d2;font-size:10px;letter-spacing:.12em;opacity:0;pointer-events:none;transition:opacity .15s}
+    #alertHud.active{box-shadow:0 0 24px #d45d3c66}
     .stick{position:absolute;left:20px;bottom:max(20px,env(safe-area-inset-bottom));width:120px;height:120px;border-radius:50%;border:1px solid #e8dcc344;background:#09111275;pointer-events:auto;touch-action:none}
     .stick:after{content:"";position:absolute;inset:29px;border:1px solid #e8dcc326;border-radius:50%}
     .knob{position:absolute;left:50%;top:50%;width:47px;height:47px;transform:translate(-50%,-50%);border-radius:50%;background:linear-gradient(145deg,#d9c39b,#92744a);border:1px solid #fff7;box-shadow:0 5px 16px #0008}
@@ -54,24 +61,27 @@
     #rotateHint strong{display:block;font-size:18px;margin-bottom:8px}
     #rotateHint p{margin:0;color:#b9b7ae;font-size:12px;line-height:1.6}
     @media(orientation:portrait){#rotateHint{display:grid}.topbar{top:8px}.objective{max-width:54vw}.stick{width:100px;height:100px;left:12px;bottom:12px}.actions{right:10px;bottom:12px;gap:6px}.btn{width:50px;height:50px}}
-    @media(max-width:620px){.brand{min-width:125px;padding:8px 10px}.brand strong{font-size:10px}.brand small{font-size:8px}.objective{padding:8px 9px}.objective strong{font-size:10px}}
+    @media(max-width:620px){#statusPanel{bottom:10px;width:112px}.brand{min-width:125px;padding:8px 10px}.brand strong{font-size:10px}.brand small{font-size:8px}.objective{padding:8px 9px}.objective strong{font-size:10px}}
   </style>
 </head>
 <body>
   <div id="game"></div><div id="shade"></div>
   <div class="topbar">
     <div class="brand panel"><strong>ИНГУШСКИЙ ПОБЕГ</strong><small>МАЛСАГ · ГОРНАЯ ИНГУШЕТИЯ</small></div>
-    <div class="objective panel"><small>ЦЕЛЬ</small><strong id="objective">Найти три предмета в комнате</strong></div>
+    <div class="objective panel"><small>ЦЕЛЬ</small><strong id="objective">Найти крюк и клин в комнате</strong></div>
   </div>
   <div id="inventory">
     <div class="slot" id="slot-hook" aria-label="Железный крюк">⌁<small>Крюк</small></div>
     <div class="slot" id="slot-wedge" aria-label="Деревянный клин">◢<small>Клин</small></div>
     <div class="slot" id="slot-rope" aria-label="Верёвка">◎<small>Верёвка</small></div>
   </div>
+  <div id="statusPanel" class="panel"><small>ВЫНОСЛИВОСТЬ</small><div class="meter"><div id="staminaFill"></div></div></div>
+  <div id="alertHud">СТОРОЖ РЯДОМ</div>
   <div class="controls">
     <div class="stick" id="stick"><div class="knob" id="knob"></div></div>
     <div class="actions">
       <button class="btn" id="cameraBtn"><span class="ico">◉</span><small>КАМЕРА</small></button>
+      <button class="btn" id="crouchBtn"><span class="ico">⌄</span><small>ТИШЕ</small></button>
       <button class="btn" id="runBtn"><span class="ico">≫</span><small>БЕГ</small></button>
       <button class="btn primary" id="actionBtn"><span class="ico">✦</span><small>ДЕЙСТВИЕ</small></button>
     </div>
