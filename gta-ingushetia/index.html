@@ -49,6 +49,14 @@
 #speedHud{display:none;position:absolute;right:18px;bottom:92px;min-width:110px;padding:10px 13px;border:1px solid #ffffff24;border-radius:15px;background:#0d192bd9;backdrop-filter:blur(14px);text-align:center;box-shadow:0 10px 28px #0004}
 #speedHud strong{display:block;font-size:26px;line-height:1.05;font-variant-numeric:tabular-nums}#speedHud small{font-size:10px;color:#a8bad0;letter-spacing:.12em}
 @media(max-height:430px){.settings-panel{padding:15px}.setting{padding:9px 0}}
+#miniMap{position:fixed;top:78px;left:14px;width:132px;height:132px;border-radius:18px;border:1px solid #ffffff35;background:#0b1524dd;box-shadow:0 12px 32px #0005;z-index:4;pointer-events:none}
+#missionHud{position:absolute;top:82px;left:50%;transform:translateX(-50%);min-width:190px;max-width:42vw;padding:9px 13px;border:1px solid #ffffff24;border-radius:13px;background:#0d192bd9;backdrop-filter:blur(14px);text-align:center;pointer-events:none;display:none}
+#missionHud strong{display:block;font-size:11px;letter-spacing:.04em}#missionHud span{display:block;color:#a8bad0;font-size:10px;margin-top:3px}
+#missionBtn{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);width:84px;height:46px;border-radius:15px;background:#183c70e8;border:1px solid #78aaff55;pointer-events:auto;font-size:10px}
+#clockHud{font-size:10px;color:#91aac4;margin-top:3px}
+#speedHud{z-index:4}
+@media(max-height:430px){#miniMap{top:67px;width:104px;height:104px}#missionHud{top:68px;padding:6px 9px}#missionBtn{bottom:8px;width:74px;height:40px}}
+@media(max-width:700px){#miniMap{width:100px;height:100px}#missionHud{max-width:38vw;min-width:145px}}
 </style>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"}}
@@ -59,9 +67,9 @@
 <div class="hud">
  <div class="top">
   <div class="brand"><b>GTA ИНГУШЕТИЯ</b><small>Новый Редант · первый прототип</small></div>
-  <div class="top-right"><div class="status"><div id="status">Подготовка 3D-сцены…</div><div id="counter">Загрузка мира</div><div style="font-size:10px;color:#b8c6d8;margin-top:5px">Школа №5 · школа №24 на территории</div></div><button id="menuBtn" aria-label="Настройки">⚙</button></div>
+  <div class="top-right"><div class="status"><div id="status">Подготовка 3D-сцены…</div><div id="counter">Загрузка мира</div><div id="clockHud">ДЕНЬ · 13:00</div><div style="font-size:10px;color:#b8c6d8;margin-top:5px">Школа №5 · школа №24 на территории</div></div><button id="menuBtn" aria-label="Настройки">⚙</button></div>
  </div>
- <div id="toast"></div><div id="speedHud"><strong id="speedValue">0</strong><small>КМ/Ч</small></div>
+ <div id="toast"></div><canvas id="miniMap" width="260" height="260"></canvas><div id="missionHud"><strong id="missionTitle">НОВОЕ ЗАДАНИЕ</strong><span id="missionDistance">Нажми «Задание»</span></div><button id="missionBtn" class="action small">ЗАДАНИЕ</button><div id="speedHud"><strong id="speedValue">0</strong><small>КМ/Ч</small></div>
  <div id="lookZone"><div id="crosshair"></div></div>
  <div class="controls">
   <div id="joystick"><div class="stick-base"></div><div id="stick"></div></div>
@@ -73,7 +81,11 @@
   </div>
  </div>
 </div>
-<div id="settings"><div class="settings-panel"><div class="settings-head"><h2>Настройки игры</h2><button id="closeSettings" class="action small">✕</button></div><div class="setting"><div><b>Качество графики</b><small>Плавность или детализация</small></div><select id="quality"><option value="low">Производительность</option><option value="medium" selected>Баланс</option><option value="high">Качество</option></select></div><div class="setting"><div><b>Чувствительность камеры</b></div><input id="sensitivity" type="range" min="2" max="12" value="6"></div><div class="setting"><div><b>Подсказки</b></div><input id="hints" type="checkbox" checked></div><div class="setting"><div><b>Вибрация</b></div><input id="vibration" type="checkbox" checked></div><div class="settings-actions"><button id="resumeBtn">Продолжить</button><button id="resetSettings" class="secondary">Сбросить</button></div></div></div><div id="start">
+<div id="settings"><div class="settings-panel"><div class="settings-head"><h2>Настройки игры</h2><button id="closeSettings" class="action small">✕</button></div><div class="setting"><div><b>Качество графики</b><small>Плавность или детализация</small></div><select id="quality"><option value="low">Производительность</option><option value="medium" selected>Баланс</option><option value="high">Качество</option></select></div><div class="setting"><div><b>Чувствительность камеры</b></div><input id="sensitivity" type="range" min="2" max="12" value="6"></div><div class="setting"><div><b>Подсказки</b></div><input id="hints" type="checkbox" checked></div><div class="setting"><div><b>Вибрация</b></div><input id="vibration" type="checkbox" checked></div>
+<div class="setting"><div><b>Погода</b><small>Визуальные эффекты окружения</small></div><select id="weather"><option value="clear">Ясно</option><option value="rain">Дождь</option><option value="snow">Снег</option></select></div>
+<div class="setting"><div><b>Время суток</b><small>Автоматическая смена или фиксированное</small></div><select id="timeMode"><option value="auto">Цикл дня и ночи</option><option value="day">День</option><option value="night">Ночь</option></select></div>
+<div class="setting"><div><b>Звуковые эффекты</b></div><input id="sound" type="checkbox" checked></div>
+<div class="setting"><div><b>Мини-карта</b></div><input id="miniMapToggle" type="checkbox" checked></div><div class="settings-actions"><button id="resumeBtn">Продолжить</button><button id="resetSettings" class="secondary">Сбросить</button></div></div></div><div id="start">
  <div class="panel">
   <div class="eyebrow">OPEN WORLD · INGUSHETIA</div>
   <h1>Новый<br>Редант</h1>
@@ -86,6 +98,8 @@
 <script type="module">
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { Octree } from 'three/addons/math/Octree.js';
+import { Capsule } from 'three/addons/math/Capsule.js';
 
 const root=document.querySelector('#game');
 const statusEl=document.querySelector('#status');
@@ -104,18 +118,32 @@ renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.shadowMap.enabled=false;
 root.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xe5f2ff,0x59644b,2.1));
+const hemi=new THREE.HemisphereLight(0xe5f2ff,0x59644b,2.1);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffedcf,2.1);sun.position.set(-260,430,190);scene.add(sun);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(4600,4600),new THREE.MeshStandardMaterial({color:0x718c62,roughness:1}));
 ground.rotation.x=-Math.PI/2;ground.position.y=-.12;scene.add(ground);
 const grid=new THREE.GridHelper(4200,84,0x718b65,0x718b65);grid.position.y=-.1;grid.material.transparent=true;grid.material.opacity=.13;scene.add(grid);
 
 function world(lat,lon){return {x:(lon-CENTER.lon)*SCALE,z:-(lat-CENTER.lat)*111320};}
-const settings={quality:'medium',vibration:true,hints:true};
+const settings={quality:'medium',vibration:true,hints:true,weather:'clear',timeMode:'auto',sound:true,minimap:true};
+try{const saved=JSON.parse(localStorage.getItem('gta-ing-settings')||'{}');Object.assign(settings,saved);}catch(e){}
+function persistSettings(){try{localStorage.setItem('gta-ing-settings',JSON.stringify(settings));}catch(e){}}
 function showToast(t){if(!settings.hints)return;toastEl.textContent=t;toastEl.style.opacity='1';clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>toastEl.style.opacity='0',2100);}
+let audioContext=null;
+function playSfx(type='tap'){
+ if(!settings.sound)return;
+ try{const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;audioContext=audioContext||new AudioCtx();if(audioContext.state==='suspended')audioContext.resume();
+  const osc=audioContext.createOscillator(),gain=audioContext.createGain(),now=audioContext.currentTime;
+  const freq=type==='mission'?760:type==='horn'?190:type==='interact'?430:540;
+  osc.type=type==='horn'?'sawtooth':'sine';osc.frequency.setValueAtTime(freq,now);
+  if(type==='mission')osc.frequency.exponentialRampToValueAtTime(980,now+.18);
+  gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(type==='horn'?.08:.035,now+.015);gain.gain.exponentialRampToValueAtTime(.0001,now+(type==='horn'?.32:.16));
+  osc.connect(gain);gain.connect(audioContext.destination);osc.start(now);osc.stop(now+(type==='horn'?.34:.18));
+ }catch(e){}
+}
 
 const vehicleList=[],trafficList=[],pedestrians=[],worldObstacles=[];
-const roadSegments=[];
+const roadSegments=[];const worldOctree=new Octree();let collisionReady=false,worldLoaded=false,paused=true,gameStarted=false;
 const wheelGeo=new THREE.CylinderGeometry(.34,.34,.18,12);
 wheelGeo.rotateZ(Math.PI/2);
 const wheelMat=new THREE.MeshStandardMaterial({color:0x171a1d,roughness:.95});
@@ -279,7 +307,17 @@ function makePlayer(){
  g.userData.limbs=limbs;g.position.set(0,0,0);scene.add(g);return g;
 }
 const player=makePlayer();
-const playerState={x:0,z:0,y:0,vy:0,yaw:0,pitch:.26,moveX:0,moveY:0,running:false,grounded:true,inCar:false,vehicle:null,carSpeed:0,gas:false,brake:false};
+const playerState={x:0,z:0,y:0,vy:0,yaw:0,pitch:.26,moveX:0,moveY:0,running:false,grounded:true,inCar:false,vehicle:null,carSpeed:0,gas:false,brake:false,walkPhase:0,xp:0};
+const playerCollider=new Capsule(new THREE.Vector3(0,.35,0),new THREE.Vector3(0,1.35,0),.35);
+const cameraDesired=new THREE.Vector3(),cameraFocus=new THREE.Vector3();
+let cameraReady=false,gameHours=13,environmentTick=0,fpsFrames=0,fpsTime=0,lastFPS=0;
+const mission={active:false,completed:0,target:null,marker:null};
+const mapCanvas=document.querySelector('#miniMap'),mapCtx=mapCanvas.getContext('2d');
+const weatherGeometry=new THREE.BufferGeometry(),weatherCount=420,weatherPositions=new Float32Array(weatherCount*3);
+for(let i=0;i<weatherCount;i++){weatherPositions[i*3]=(Math.random()-.5)*100;weatherPositions[i*3+1]=Math.random()*45;weatherPositions[i*3+2]=(Math.random()-.5)*100;}
+weatherGeometry.setAttribute('position',new THREE.BufferAttribute(weatherPositions,3).setUsage(THREE.DynamicDrawUsage));
+const weatherMaterial=new THREE.PointsMaterial({color:0xc9d8e8,size:.11,transparent:true,opacity:.62,depthWrite:false});
+const weatherParticles=new THREE.Points(weatherGeometry,weatherMaterial);weatherParticles.visible=false;scene.add(weatherParticles);
 let mapReady=false,buildCount=0,roadCount=0;
 function makeBuildingGeometry(points,height){
  const shape=new THREE.Shape();shape.moveTo(points[0].x,-points[0].z);
