@@ -288,32 +288,28 @@ function drawOfficials(now){const s=W/1280;drawBackdrop(now);drawHeader('СУД�
  if(!officials.length)drawText('СУДЕЙСКАЯ БРИГАДА НЕ ЗАПОЛНЕНА',W*.5,H*.61,15*s,'#94abc0',850,'center');
  officials.forEach((o,i)=>{const y=H*.48+i*42*s;if(y>H*.8)return;drawText(o[0],W*.31,y,9*s,getAccent(),850);drawText(o[1],W*.69,y,13*s,'#fff',850,'right')})}
 function drawMatchday(now){
- const s=W/1280;drawBackdrop(now);
- const pulse=.5+.5*Math.sin(now/820),accent=getAccent(),meta=getPreparationMeta();
- // Световые линии поля и центральный круг задают футбольный контекст, не отвлекая от команд.
- ctx.save();ctx.globalAlpha=.16;ctx.strokeStyle='#bdb8e8';ctx.lineWidth=1.5*s;
- ctx.strokeRect(W*.08,H*.23,W*.84,H*.55);ctx.beginPath();ctx.moveTo(W*.5,H*.23);ctx.lineTo(W*.5,H*.78);ctx.arc(W*.5,H*.505,78*s,0,Math.PI*2);ctx.stroke();
- ctx.globalAlpha=.13+pulse*.07;ctx.fillStyle=accent;ctx.beginPath();ctx.arc(W*.5,H*.505,125*s,0,Math.PI*2);ctx.fill();ctx.restore();
- drawText('SKORESTREAM',W*.07,H*.105,11*s,'#bcb9d8',900);
- drawText('ДО МАТЧА',W*.07,H*.22,36*s,'#FFFFFF',1000);
- drawText('ПРЕДСТАВЛЕНИЕ ВСТРЕЧИ',W*.07,H*.275,10*s,accent,900);
- // Белые карточки эмблем обеспечивают чистую читаемость любых загруженных PNG.
- const cardY=H*.37,cardSize=174*s;
- rounded(W*.115,cardY-18*s,W*.29,H*.42,14*s,'rgba(244,250,246,.97)');
- rounded(W*.595,cardY-18*s,W*.29,H*.42,14*s,'rgba(244,250,246,.97)');
- drawLogo('homeLogo',W*.115+(W*.29-cardSize)/2,cardY,cardSize,value('homeName'),accent);
- drawLogo('awayLogo',W*.595+(W*.29-cardSize)/2,cardY,cardSize,value('awayName'),'#5268E8');
- rounded(W*.438,H*.47,W*.124,H*.13,12*s,'#5268E8');
- drawText('ПРОТИВ',W*.5,H*.545,14*s,'#FFFFFF',950,'center');
- drawTextFit(value('homeName').toUpperCase(),W*.26,H*.73,W*.29,17*s,'#FFFFFF',950,'center');
- drawTextFit(value('awayName').toUpperCase(),W*.74,H*.73,W*.29,17*s,'#FFFFFF',950,'center');
- drawText(getTeamCode('home'),W*.26,H*.785,12*s,'#968ee0',950,'center');
- drawText(getTeamCode('away'),W*.74,H*.785,12*s,'#968ee0',950,'center');
- const details=[meta.matchDate?new Date(meta.matchDate+'T12:00:00').toLocaleDateString('ru-RU'):'',meta.matchTime||'',meta.matchVenue||''].filter(Boolean).join('  ·  ');
- rounded(W*.115,H*.845,W*.77,H*.085,8*s,'rgba(245,250,246,.96)');
- drawTextFit((value('leagueName')||'ЧЕМПИОНАТ').toUpperCase(),W*.5,H*.88,W*.7,11*s,'#5268E8',950,'center');
- if(details)drawTextFit(details,W*.5,H*.955,W*.8,8*s,'#b0adcb',800,'center');
- drawText(wallClock(),W*.94,H*.105,9*s,'#aaa7c7',750,'right');
+ const s=W/1280,accent=getAccent(),meta=getPreparationMeta();drawBackdrop(now);
+ // Balanced two-card layout: each club has its own fixed area, crest and name never overlap.
+ drawText('SKORESTREAM',W*.07,H*.075,9*s,'#BFC8DA',850);
+ drawText('ДО МАТЧА',W*.07,H*.155,27*s,'#FFFFFF',950);
+ drawTextFit((value('leagueName')||'ЧЕМПИОНАТ').toUpperCase(),W*.93,H*.12,W*.48,9*s,'#A9B4CB',850,'right');
+ const cardY=H*.255,cardH=H*.49,cardW=W*.365,leftX=W*.075,rightX=W*.56;
+ rounded(leftX,cardY,cardW,cardH,13*s,'rgba(248,250,255,.97)');
+ rounded(rightX,cardY,cardW,cardH,13*s,'rgba(248,250,255,.97)');
+ const logoSize=Math.min(W*.115,H*.235);
+ drawLogo('homeLogo',leftX+(cardW-logoSize)/2,cardY+H*.045,logoSize,value('homeName'),accent);
+ drawLogo('awayLogo',rightX+(cardW-logoSize)/2,cardY+H*.045,logoSize,value('awayName'),'#7767D8');
+ drawTextFit((value('homeName')||'ХОЗЯЕВА').toUpperCase(),leftX+cardW/2,cardY+H*.345,cardW*.86,13*s,'#202B40',950,'center');
+ drawTextFit((value('awayName')||'ГОСТИ').toUpperCase(),rightX+cardW/2,cardY+H*.345,cardW*.86,13*s,'#202B40',950,'center');
+ drawText(getTeamCode('home'),leftX+cardW/2,cardY+H*.415,9*s,'#65718A',900,'center');
+ drawText(getTeamCode('away'),rightX+cardW/2,cardY+H*.415,9*s,'#65718A',900,'center');
+ rounded(W*.455,H*.445,W*.09,H*.105,10*s,'#5868E8');
+ drawText('VS',W*.5,H*.512,17*s,'#FFFFFF',950,'center');
+ const details=[meta.matchDate?new Date(meta.matchDate+'T12:00:00').toLocaleDateString('ru-RU'):'',meta.matchTime||'',meta.matchVenue||''].filter(Boolean);
+ rounded(W*.075,H*.805,W*.85,H*.105,9*s,'rgba(248,250,255,.97)');
+ drawTextFit((value('leagueName')||'ЧЕМПИОНАТ').toUpperCase(),W*.5,H*.842,W*.78,9*s,'#5868E8',900,'center');
+ if(details.length)drawTextFit(details.join('   ·   '),W*.5,H*.885,W*.78,8*s,'#48546B',750,'center');
+ drawText(wallClock(),W*.93,H*.075,8*s,'#A9B4CB',750,'right');
 }
 function drawHalftime(now){
  const s=W/1280;drawBackdrop(now);drawText('ПЕРЕРЫВ',W*.07,H*.13,38*s,'#FFFFFF',1000);drawText('ИТОГ ПЕРВОГО ТАЙМА',W*.07,H*.19,11*s,getAccent(),900);
