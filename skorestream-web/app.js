@@ -1614,12 +1614,6 @@ drawBrandStinger=function(now){
 };
 
 
-/* SKORESTREAM 0.17 — stable icon labels and motion rules */
-function setControlLabel(id,label){
- const el=$(id);if(!el)return;
- const target=el.querySelector('.button-label');
- if(target)target.textContent=label;else el.textContent=label;
-}
 function setControlIcon(id,name){
  const el=$(id);if(!el)return;
  const host=el.querySelector('[data-control-icon]')||el;
