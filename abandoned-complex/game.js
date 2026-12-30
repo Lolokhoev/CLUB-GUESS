@@ -21,10 +21,10 @@ function sign(text,x,y,z){const m=new THREE.Mesh(new THREE.PlaneGeometry(2.4,.6)
 function makeRoom(){
  // Main concrete floor and outer shell
  box(26,.35,30,0,-.2,-4,mats.floor,false);
- box(26,.35,.5,0,3.2,-19,mats.concrete);box(.5,3.2,8.5,-13,1.4,-14.75,mats.concrete);box(.5,3.2,18,-13,1.4,2,mats.concrete);box(.5,3.2,4.9,13,1.4,-16.55,mats.concrete);box(.5,3.2,22.9,13,1.4,-.45,mats.concrete);
+ box(26,.35,.5,0,3.2,-19,mats.concrete);box(.5,3.2,30,-13,1.4,-4,mats.concrete);box(.5,3.2,30,13,1.4,-4,mats.concrete);
  box(26,.35,.5,0,3.2,11,mats.concrete);
  // Main hall corridor and room dividers; doors have gaps for passage.
- box(.5,3.2,15,-5,1.4,-11,mats.concrete);box(.5,3.2,15,5,1.4,-11,mats.concrete);
+ box(.5,3.2,8.4,-5,1.4,-14.3,mats.concrete);box(.5,3.2,4.4,-5,1.4,-5.7,mats.concrete);box(.5,3.2,4.4,5,1.4,-16.3,mats.concrete);box(.5,3.2,8.4,5,1.4,-7.7,mats.concrete);
  box(10,3.2,.45,-8,1.4,-5,mats.concrete);box(10,3.2,.45,8,1.4,-5,mats.concrete);
  // Reception desk
  box(4.4,1.15,1.2,0,.58,4,mats.wood);box(4.5,.1,1.3,0,1.2,4,mats.metal);
@@ -34,8 +34,8 @@ function makeRoom(){
  for(let z=-17;z<9;z+=5){const pipe=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,25,8),mats.metal);pipe.rotation.z=Math.PI/2;pipe.position.set(0,2.72,z);scene.add(pipe);}
  // Doors
  const doorA=box(2.1,2.65,.18,0,1.25,-18.68,mats.wood,false);doorA.userData.kind='exitDoor';
- const doorB=box(.18,2.5,2.2,-12.68,1.25,-9,mats.wood,false);doorB.userData.kind='officeDoor';
- const doorC=box(.18,2.5,2.2,12.68,1.25,-13,mats.metal,false);doorC.userData.kind='generatorDoor';
+ const doorB=box(.18,2.5,2.2,-5,1.25,-9,mats.wood,false);doorB.userData.kind='officeDoor';
+ const doorC=box(.18,2.5,2.2,5,1.25,-13,mats.metal,false);doorC.userData.kind='generatorDoor';
  // Windows and grime panels
  for(let x=-10;x<=10;x+=5){const win=box(2,1.3,.12,x,2,-18.7,mats.glass,false);win.material=new THREE.MeshStandardMaterial({color:0x1b2b35,roughness:.3,metalness:.2,emissive:0x101a22});}
  sign('РЕСЕПШЕН',0,2.45,3.35);sign('СЛУЖЕБНОЕ ПОМЕЩЕНИЕ',-9,2.4,-7);sign('ЭЛЕКТРОЩИТОВАЯ',10,2.4,-13);
@@ -66,8 +66,8 @@ const fuse=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.6,10),new THREE.Me
 const battery=new THREE.Mesh(new THREE.BoxGeometry(.4,.55,.22),new THREE.MeshStandardMaterial({color:0x4e8d55,roughness:.7}));battery.position.set(1.6,1.42,3.4);scene.add(battery);interact(battery,'item','Батарейка','Зарядит фонарь на 35%.',()=>{state.battery=Math.min(100,state.battery+35);state.items.add('Батарейка');battery.visible=false;updateBattery();updateInventory();toast('Заряд фонаря восстановлен');});
 const note=box(.55,.05,.75,-.7,1.28,3.7,mats.paper,false);note.rotation.y=-.2;interact(note,'note','Записка дежурного','Смена 14. Не включайте генератор после полуночи. Если свет в коридоре мигает три раза — не отвечайте на стук. Ключ от щитовой оставил в кабинете. Код на панели: 271.',()=>openNote('Записка дежурного','Смена 14. Не включайте генератор после полуночи. Если свет в коридоре мигает три раза — не отвечайте на стук. Ключ от щитовой оставил в кабинете. Код на панели: 271.'));
 const photo=box(.45,.04,.55,-9,.85,-8.1,mats.paper,false);interact(photo,'note','Старая фотография','На обратной стороне написано: «Седьмая ночь — это не дата. Это время, когда он возвращается».',()=>openNote('Старая фотография','На обратной стороне написано: «Седьмая ночь — это не дата. Это время, когда он возвращается».'));
-interact(world.doorB,'door','Дверь в служебное помещение','Нужен маленький латунный ключ.',()=>{if(state.keys.has('office')){world.doorB.rotation.y=Math.PI/2;world.doorB.position.z=-9.2;world.doorB.position.x=-12.55;state.objective=Math.max(state.objective,1);updateObjective();toast('Дверь открыта');}else toast('Заперто. Найди ключ на ресепшене.');});
-interact(world.doorC,'door','Дверь электрощитовой','Дверь закрыта. Сначала найди предохранитель и записку с кодом.',()=>{if(state.items.has('Предохранитель')&&state.notes.has('Записка дежурного')){world.doorC.position.x=12.4;world.doorC.rotation.y=Math.PI/2;state.objective=2;updateObjective();toast('Электрощитовая открыта');}else toast('Не хватает предметов или информации.');});
+interact(world.doorB,'door','Дверь в служебное помещение','Нужен маленький латунный ключ.',()=>{if(state.keys.has('office')){world.doorB.rotation.y=Math.PI/2;world.doorB.position.z=-9.2;world.doorB.position.x=-4.85;state.objective=Math.max(state.objective,1);updateObjective();toast('Дверь открыта');}else toast('Заперто. Найди ключ на ресепшене.');});
+interact(world.doorC,'door','Дверь электрощитовой','Дверь закрыта. Сначала найди предохранитель и записку с кодом.',()=>{if(state.items.has('Предохранитель')&&state.notes.has('Записка дежурного')){world.doorC.position.x=4.85;world.doorC.rotation.y=Math.PI/2;state.objective=2;updateObjective();toast('Электрощитовая открыта');}else toast('Не хватает предметов или информации.');});
 interact(world.gen,'generator','Старый генератор','Панель запуска не отвечает.',()=>{if(state.items.has('Предохранитель')&&state.notes.has('Записка дежурного')){state.generatorOn=true;world.gen.material=new THREE.MeshStandardMaterial({color:0x36554a,metalness:.55,roughness:.4,emissive:0x102a1b});world.genLamp.color.set(0x59d98a);world.genLamp.intensity=2.2;hemi.intensity=.85;scene.fog.density=.018;state.objective=3;updateObjective();toast('Генератор запущен');setTimeout(()=>$('endModal').style.display='flex',1800);}else toast('Нужны предохранитель и записка с инструкцией.');});
 function updateObjective(){const steps=['Найди ключ на ресепшене','Открой служебное помещение','Найди предохранитель и записку','Запусти генератор'];$('objective').textContent=steps[Math.min(state.objective,3)];$('subObjective').textContent=state.generatorOn?'Питание восстановлено':state.objective===0?'Исследуй ресепшен':state.objective===1?'Проверь служебное помещение':'Найди электрощитовую';}
 function updateBattery(){$('batteryText').textContent=Math.round(state.battery)+'%';$('batteryBar').style.width=state.battery+'%';$('batteryBar').style.background=state.battery<20?'#df6e60':'#a9d8ff';}
