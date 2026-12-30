@@ -299,8 +299,8 @@ function drawMatchday(now){
  const logoSize=Math.min(W*.115,H*.235);
  drawLogo('homeLogo',leftX+(cardW-logoSize)/2,cardY+H*.045,logoSize,value('homeName'),accent);
  drawLogo('awayLogo',rightX+(cardW-logoSize)/2,cardY+H*.045,logoSize,value('awayName'),'#7767D8');
- drawTextFit((value('homeName')||'ХОЗЯЕВА').toUpperCase(),leftX+cardW/2,cardY+H*.345,cardW*.86,13*s,'#202B40',950,'center');
- drawTextFit((value('awayName')||'ГОСТИ').toUpperCase(),rightX+cardW/2,cardY+H*.345,cardW*.86,13*s,'#202B40',950,'center');
+ drawTextFit((value('homeName')||'ХОЗЯЕВА').toUpperCase(),leftX+cardW/2,cardY+H*.345,cardW*.86,18*s,'#202B40',950,'center');
+ drawTextFit((value('awayName')||'ГОСТИ').toUpperCase(),rightX+cardW/2,cardY+H*.345,cardW*.86,18*s,'#202B40',950,'center');
  drawText(getTeamCode('home'),leftX+cardW/2,cardY+H*.415,9*s,'#65718A',900,'center');
  drawText(getTeamCode('away'),rightX+cardW/2,cardY+H*.415,9*s,'#65718A',900,'center');
  rounded(W*.455,H*.445,W*.09,H*.105,10*s,'#5868E8');
@@ -1291,7 +1291,7 @@ function sk19ClubCard(side,x,y,w,h,tag){
  ctx.fillStyle=accent;ctx.fillRect(x+1*s,y+1*s,w-2*s,4*s);
  drawTextFit(tag|| (home?'ХОЗЯЕВА':'ГОСТИ'),x+18*s,y+27*s,w-36*s,7*s,'#78869A',900,'left');
  drawLogo(side+'Logo',x+(w-logo)/2,y+h*.16,logo,name,accent);
- drawTextFit(name.toUpperCase(),x+w/2,y+h*.72,w*.84,15*s,SK19.ink,950,'center');
+ drawTextFit(name.toUpperCase(),x+w/2,y+h*.72,w*.84,19*s,SK19.ink,950,'center');
  drawText(code,x+w/2,y+h*.84,9*s,accent,950,'center');
 }
 function sk19ScorePanel(x,y,w,h,subtitle){
@@ -1395,8 +1395,8 @@ function sk19Lineup(side){
  const x=W*.055,y=H*.285,pitchW=W*.615,pitchH=H*.61,bx=W*.695,bw=W*.25;
  sk19Background('TEAM LINEUP','СТАРТОВЫЙ СОСТАВ',name.toUpperCase()+' · '+formation);
  const logo=Math.min(56*s,H*.1);drawLogo(side+'Logo',x,y-H*.105,logo,name,home?SK19.accent:SK19.violet);
- drawTextFit(name.toUpperCase(),x+logo+15*s,y-H*.075,W*.42,16*s,'#F2F5FB',950,'left');
- drawText(formation,W*.945,y-H*.075,12*s,SK19.accent,950,'right');
+ /* club identity is already established in the scene header */
+ 
  sk19DrawPitch(x,y,pitchW,pitchH,side);
  sk19DrawBench(side,bx,y,bw,pitchH);
  const starters=parseSquad(side+'Squad').length;
@@ -1414,13 +1414,13 @@ function sk19TeamLineups(){
   ctx.strokeStyle='#DDE3EB';ctx.beginPath();ctx.moveTo(x+14*s,y+85*s);ctx.lineTo(x+w-14*s,y+85*s);ctx.stroke();
   drawText('СТАРТОВЫЕ',x+17*s,y+104*s,w*.5,7*s,'#758296',900,'left');
   players.forEach((p,i)=>{
-   const yy=y+130*s+i*25*s;
+   const yy=y+116*s+i*23*s;
    if(i%2===0)rounded(x+12*s,yy-8*s,w-24*s,20*s,3*s,'#E7EBF1');
    drawText(p.number||String(i+1),x+25*s,yy+1*s,8*s,accent,950,'center');
    drawTextFit(p.name,x+47*s,yy+1*s,w*.66,8*s,SK19.ink,850,'left');
    drawTextFit(p.position||'',x+w-17*s,yy+1*s,w*.23,6*s,'#7C8798',750,'right');
   });
-  const sy=y+h-92*s;ctx.strokeStyle='#DDE3EB';ctx.beginPath();ctx.moveTo(x+14*s,sy);ctx.lineTo(x+w-14*s,sy);ctx.stroke();
+  const sy=y+h-72*s;ctx.strokeStyle='#DDE3EB';ctx.beginPath();ctx.moveTo(x+14*s,sy);ctx.lineTo(x+w-14*s,sy);ctx.stroke();
   drawTextFit('ЗАПАСНЫЕ · '+subs.map(p=>(p.number?'#'+p.number+' ':'')+p.name).join('  ·  ')||'НЕТ ДАННЫХ',x+17*s,sy+22*s,w-34*s,7*s,'#5E6A7E',800,'left');
   drawTextFit('ТРЕНЕР · '+(value(side+'Coach')||'—'),x+17*s,sy+52*s,w-34*s,7*s,SK19.ink,850,'left');
  });
@@ -1444,12 +1444,12 @@ function sk19Officials(){
 function sk19Stats(){
  const s=sk19Scale();sk19Background('MATCH ANALYSIS','СТАТИСТИКА МАТЧА',(value('leagueName')||'МАТЧ').toUpperCase());
  const rows=[['ВЛАДЕНИЕ МЯЧОМ',Math.max(0,Math.min(100,Number(value('homePossession'))||50)),Math.max(0,100-(Number(value('homePossession'))||50))],['УДАРЫ',Number(value('homeShots'))||0,Number(value('awayShots'))||0],['УДАРЫ В СТВОР',Number(value('homeShotsTarget'))||0,Number(value('awayShotsTarget'))||0],['УГЛОВЫЕ',Number(value('homeCorners'))||0,Number(value('awayCorners'))||0],['ФОЛЫ',Number(value('homeFouls'))||0,Number(value('awayFouls'))||0],['ЖЁЛТЫЕ КАРТОЧКИ',Number(value('homeYellow'))||0,Number(value('awayYellow'))||0],['КРАСНЫЕ КАРТОЧКИ',Number(value('homeRed'))||0,Number(value('awayRed'))||0]];
- const x=W*.12,y=H*.30,w=W*.76,h=H*.56;sk19Panel(x,y,w,h,'#F2F4F8','#FFFFFF');
+ const x=W*.12,y=H*.295,w=W*.76,h=H*.58;sk19Panel(x,y,w,h,'#F2F4F8','#FFFFFF');
  drawTextFit(value('homeName')||'ХОЗЯЕВА',x+w*.22,y+26*s,w*.34,11*s,SK19.ink,950,'center');
  drawTextFit(value('awayName')||'ГОСТИ',x+w*.78,y+26*s,w*.34,11*s,SK19.ink,950,'center');
  const maxBar=w*.30;
  rows.forEach((r,i)=>{
-  const yy=y+70*s+i*61*s,max=Math.max(1,Number(r[1])||0,Number(r[2])||0);
+  const yy=y+58*s+i*45*s,max=Math.max(1,Number(r[1])||0,Number(r[2])||0);
   drawTextFit(String(r[1])+(i===0?'%':''),x+w*.10,yy,55*s,12*s,SK19.ink,950,'right');
   drawTextFit(r[0],x+w*.5,yy,165*s,7*s,'#67748A',900,'center');
   drawTextFit(String(r[2])+(i===0?'%':''),x+w*.90,yy,55*s,12*s,SK19.ink,950,'left');
@@ -1465,7 +1465,7 @@ function sk19Standings(){
  const cols=[.045,.39,.61,.68,.75,.82,.92],heads=['#','КОМАНДА','И','В','Н','П','ОЧКИ'];
  heads.forEach((a,i)=>drawText(a,x+w*cols[i],y+23*s,7*s,'#758296',900,i===1?'left':'center'));
  rows.slice(0,10).forEach((r,i)=>{
-  const yy=y+57*s+i*43*s;
+  const yy=y+49*s+i*36*s;
   if(i%2===0)rounded(x+11*s,yy-13*s,w-22*s,30*s,4*s,'#E6EAF0');
   const vals=[String(i+1),r[0]||'—',r[1]||'—',r[2]||'—',r[3]||'—',r[4]||'—',r[5]||'—'];
   vals.forEach((v,j)=>drawTextFit(v,x+w*cols[j],yy,j===1?w*.31:40*s,j===1?9*s:8*s,j===0&&i===0?SK19.accent:SK19.ink,j===0?950:850,j===1?'left':'center'));
@@ -1507,7 +1507,7 @@ function sk19PlayerProfile(){
  if(photo){ctx.save();ctx.beginPath();ctx.roundRect(px,py,pw,ph,9*s);ctx.clip();fitImage(photo,px,py,pw,ph,false);ctx.restore()}
  else{rounded(px,py,pw,ph,9*s,'#DDE3EE');drawLogo(side+'Logo',px+(pw-Math.min(pw*.52,110*s))/2,py+ph*.16,Math.min(pw*.52,110*s),team,home?SK19.accent:SK19.violet);drawText(number,px+pw/2,py+ph*.79,30*s,SK19.ink,950,'center')}
  drawTextFit(team.toUpperCase(),x+w*.48,y+h*.25,w*.42,8*s,home?SK19.accent:SK19.violet,900,'left');
- drawTextFit(name.toUpperCase(),x+w*.48,y+h*.42,w*.43,24*s,SK19.ink,950,'left');
+ drawTextFit(name.toUpperCase(),x+w*.48,y+h*.42,w*.43,28*s,SK19.ink,950,'left');
  drawTextFit('№ '+number+'  ·  '+position.toUpperCase(),x+w*.48,y+h*.53,w*.43,9*s,'#647189',850,'left');
  const statY=y+h*.68,boxW=w*.19;
  [['ГОЛЫ',goals],['ПЕРЕДАЧИ',assists]].forEach(([label,n],i)=>{
