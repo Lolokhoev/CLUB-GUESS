@@ -196,7 +196,11 @@ function installVehicleAsset(target,asset){
  if(!Number.isFinite(size.z)||size.z<.1)throw new Error('Invalid vehicle model bounds: '+asset.config.id);
  const scale=asset.config.scaleMode==='fixed'?asset.config.scale:4.35/size.z;
  model.scale.setScalar(scale);model.position.y=-box.min.y*scale;model.updateMatrixWorld(true);
- model.traverse(obj=>{if(obj.isMesh){obj.castShadow=false;obj.receiveShadow=false;if(Array.isArray(obj.material))obj.material.forEach(m=>{if(m.map)m.map.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());});}});
+ model.traverse(obj=>{if(obj.isMesh){obj.castShadow=settings.quality==='high';obj.receiveShadow=settings.quality==='high';const mats=Array.isArray(obj.material)?obj.material:[obj.material];mats.forEach(m=>{if(m?.map)m.map.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());});}});
+ if(!target.userData.assetModel){
+  const sharedMaterials=new Set([wheelMat,glassMat,lampMat]);
+  target.traverse(obj=>{if(obj.isMesh){if(obj.geometry&&obj.geometry!==wheelGeo)obj.geometry.dispose();const mats=Array.isArray(obj.material)?obj.material:[obj.material];mats.forEach(m=>{if(m&&!sharedMaterials.has(m))m.dispose();});}});
+ }
  target.clear();target.add(model);
  const wheels=[],front=[];model.traverse(obj=>{if(!obj.isObject3D)return;const n=String(obj.name||'').toLowerCase();if(/^(wheel_fl|wheel_fr)$/.test(n)){wheels.push(obj);front.push(obj);}else if(/^(wheel_rl|wheel_rr)$/.test(n))wheels.push(obj);});
  if(wheels.length===0)model.traverse(obj=>{if(obj.isMesh&&/wheel|tyre|tire/i.test(obj.name||''))wheels.push(obj);});
