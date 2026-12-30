@@ -345,7 +345,7 @@ function addFallback(){
   }
  }
  for(let i=0;i<58;i++){const x=((i*67)%900)-450,z=((i*113)%900)-450;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.25,2.1,6),new THREE.MeshStandardMaterial({color:0x604a36}));trunk.position.set(x,1.05,z);scene.add(trunk);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.7,1),new THREE.MeshStandardMaterial({color:0x486a43,roughness:1}));crown.position.set(x,3,z);crown.scale.y=1.3;scene.add(crown);}
- roadSegments.push({x:0,z:-60,angle:0},{x:118,z:0,angle:Math.PI/2},{x:-118,z:0,angle:Math.PI/2});buildCount=made;roadCount=14;addStreetFurniture();populateLife();counterEl.textContent=made+' домов · '+roadCount+' улиц · офлайн-сцена';
+ roadSegments.push({x:0,z:-60,angle:0,length:980},{x:118,z:0,angle:Math.PI/2,length:980},{x:-118,z:0,angle:Math.PI/2,length:980});buildCount=made;roadCount=14;buildWorldCollision();addStreetFurniture();populateLife();createMissionMarker();worldLoaded=true;counterEl.textContent=made+' домов · '+roadCount+' улиц · офлайн-сцена';
 }
 async function loadOSM(){
  statusEl.textContent='Загрузка данных карты…';
@@ -393,7 +393,7 @@ async function loadOSM(){
     const angle=Math.atan2(-dz,dx);const mx=(a.x+c.x)/2,mz=(a.z+c.z)/2;
     const geo=new THREE.BoxGeometry(len,.13,width);
     geo.rotateY(angle);geo.translate(mx,.01,mz);
-    roadGroups[group].push(geo);roadSegments.push({x:mx,z:mz,angle});r++;
+    roadGroups[group].push(geo);roadSegments.push({x:mx,z:mz,angle,length:len});r++;
    }
   }
  }
