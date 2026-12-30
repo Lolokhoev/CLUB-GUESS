@@ -67,7 +67,7 @@
 <div class="hud">
  <div class="top">
   <div class="brand"><b>GTA ИНГУШЕТИЯ</b><small>Новый Редант · первый прототип</small></div>
-  <div class="top-right"><div class="status"><div id="status">Подготовка 3D-сцены…</div><div id="counter">Загрузка мира</div><div id="clockHud">ДЕНЬ · 13:00</div><div id="fpsHud">FPS --</div><div style="font-size:10px;color:#b8c6d8;margin-top:5px">Школа №5 · школа №24 на территории</div></div><button id="menuBtn" aria-label="Настройки">⚙</button></div>
+  <div class="top-right"><div class="status"><div id="status">Подготовка 3D-сцены…</div><div id="counter">Загрузка мира</div><div id="clockHud">ДЕНЬ · 13:00</div><div id="fpsHud">FPS --</div><div id="xpHud">XP 0</div><div style="font-size:10px;color:#b8c6d8;margin-top:5px">Школа №5 · школа №24 на территории</div></div><button id="menuBtn" aria-label="Настройки">⚙</button></div>
  </div>
  <div id="toast"></div><canvas id="miniMap" width="260" height="260"></canvas><div id="missionHud"><strong id="missionTitle">НОВОЕ ЗАДАНИЕ</strong><span id="missionDistance">Нажми «Задание»</span></div><button id="missionBtn" class="action small">ЗАДАНИЕ</button><div id="speedHud"><strong id="speedValue">0</strong><small>КМ/Ч</small></div>
  <div id="lookZone"><div id="crosshair"></div></div>
@@ -81,7 +81,7 @@
   </div>
  </div>
 </div>
-<div id="settings"><div class="settings-panel"><div class="settings-head"><h2>Настройки игры</h2><button id="closeSettings" class="action small">✕</button></div><div class="setting"><div><b>Качество графики</b><small>Плавность или детализация</small></div><select id="quality"><option value="low">Производительность</option><option value="medium" selected>Баланс</option><option value="high">Качество</option></select></div><div class="setting"><div><b>Чувствительность камеры</b></div><input id="sensitivity" type="range" min="2" max="12" value="6"></div><div class="setting"><div><b>Подсказки</b></div><input id="hints" type="checkbox" checked></div><div class="setting"><div><b>Вибрация</b></div><input id="vibration" type="checkbox" checked></div>
+<div id="settings"><div class="settings-panel"><div class="settings-head"><h2>Настройки игры</h2><button id="closeSettings" class="action small">✕</button></div><div class="setting"><div><b>Качество графики</b><small>Плавность или детализация</small></div><select id="quality"><option value="low">Производительность</option><option value="medium" selected>Баланс</option><option value="high">Качество</option></select></div><div class="setting"><div><b>Чувствительность камеры</b></div><input id="sensitivity" type="range" min="2" max="12" value="6"></div><div class="setting"><div><b>Дальность камеры</b><small>Ближе или дальше от персонажа</small></div><input id="cameraDistance" type="range" min="5" max="13" step=".5" value="8"></div><div class="setting"><div><b>Подсказки</b></div><input id="hints" type="checkbox" checked></div><div class="setting"><div><b>Вибрация</b></div><input id="vibration" type="checkbox" checked></div>
 <div class="setting"><div><b>Погода</b><small>Визуальные эффекты окружения</small></div><select id="weather"><option value="clear">Ясно</option><option value="rain">Дождь</option><option value="snow">Снег</option></select></div>
 <div class="setting"><div><b>Время суток</b><small>Автоматическая смена или фиксированное</small></div><select id="timeMode"><option value="auto">Цикл дня и ночи</option><option value="day">День</option><option value="night">Ночь</option></select></div>
 <div class="setting"><div><b>Звуковые эффекты</b></div><input id="sound" type="checkbox" checked></div>
@@ -125,7 +125,7 @@ ground.rotation.x=-Math.PI/2;ground.position.y=-.12;scene.add(ground);
 const grid=new THREE.GridHelper(4200,84,0x718b65,0x718b65);grid.position.y=-.1;grid.material.transparent=true;grid.material.opacity=.13;scene.add(grid);
 
 function world(lat,lon){return {x:(lon-CENTER.lon)*SCALE,z:-(lat-CENTER.lat)*111320};}
-const settings={quality:'medium',vibration:true,hints:true,weather:'clear',timeMode:'auto',sound:true,minimap:true};
+const settings={quality:'medium',vibration:true,hints:true,weather:'clear',timeMode:'auto',sound:true,minimap:true,sensitivity:6,cameraDistance:7.8};
 try{const saved=JSON.parse(localStorage.getItem('gta-ing-settings')||'{}');Object.assign(settings,saved);}catch(e){}
 function persistSettings(){try{localStorage.setItem('gta-ing-settings',JSON.stringify(settings));}catch(e){}}
 function showToast(t){if(!settings.hints)return;toastEl.textContent=t;toastEl.style.opacity='1';clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>toastEl.style.opacity='0',2100);}
@@ -304,6 +304,9 @@ const playerCollider=new Capsule(new THREE.Vector3(0,.35,0),new THREE.Vector3(0,
 const cameraDesired=new THREE.Vector3(),cameraFocus=new THREE.Vector3();
 let cameraReady=false,gameHours=13,environmentTick=0,fpsFrames=0,fpsTime=0,lastFPS=0;
 const mission={active:false,completed:0,target:null,marker:null};
+function loadProgress(){try{const d=JSON.parse(localStorage.getItem('gta-ing-progress')||'{}');if(Number.isFinite(d.x))playerState.x=d.x;if(Number.isFinite(d.z))playerState.z=d.z;if(Number.isFinite(d.yaw))playerState.yaw=d.yaw;if(Number.isFinite(d.xp))playerState.xp=Math.max(0,d.xp);if(Number.isFinite(d.completed))mission.completed=Math.max(0,d.completed);}catch(e){}}
+function saveProgress(){try{localStorage.setItem('gta-ing-progress',JSON.stringify({x:playerState.x,z:playerState.z,yaw:playerState.yaw,xp:playerState.xp,completed:mission.completed}));}catch(e){}}
+loadProgress();
 const mapCanvas=document.querySelector('#miniMap'),mapCtx=mapCanvas.getContext('2d');
 const weatherGeometry=new THREE.BufferGeometry(),weatherCount=420,weatherPositions=new Float32Array(weatherCount*3);
 for(let i=0;i<weatherCount;i++){weatherPositions[i*3]=(Math.random()-.5)*100;weatherPositions[i*3+1]=Math.random()*45;weatherPositions[i*3+2]=(Math.random()-.5)*100;}
@@ -467,7 +470,7 @@ function startMission(){
 function updateMission(dt){
  if(!mission.marker)return;mission.marker.rotation.y+=dt*.65;const pulse=1+Math.sin(performance.now()*.003)*.08;mission.marker.scale.setScalar(pulse);
  if(!mission.active||!mission.target)return;const d=Math.hypot(mission.target.x-playerState.x,mission.target.z-playerState.z);document.querySelector('#missionDistance').textContent='До точки: '+Math.round(d)+' м · Награда: 100 XP';
- if(d<11){mission.active=false;mission.completed++;playerState.xp+=100;mission.marker.visible=false;document.querySelector('#missionTitle').textContent='ЗАДАНИЕ ВЫПОЛНЕНО';document.querySelector('#missionDistance').textContent='+100 XP · Всего '+playerState.xp+' XP';document.querySelector('#missionBtn').textContent='ЕЩЁ';playSfx('mission');showToast('Доставка выполнена · +100 XP');}
+ if(d<11){mission.active=false;mission.completed++;playerState.xp+=100;mission.marker.visible=false;document.querySelector('#missionTitle').textContent='ЗАДАНИЕ ВЫПОЛНЕНО';document.querySelector('#missionDistance').textContent='+100 XP · Всего '+playerState.xp+' XP';document.querySelector('#missionBtn').textContent='ЕЩЁ';document.querySelector('#xpHud').textContent='XP '+playerState.xp;saveProgress();playSfx('mission');showToast('Доставка выполнена · +100 XP');}
 }
 function drawMiniMap(){
  if(!settings.minimap){mapCanvas.style.display='none';return;}mapCanvas.style.display='block';const c=mapCtx,w=mapCanvas.width,h=mapCanvas.height,scale=w/340;c.clearRect(0,0,w,h);c.fillStyle='rgba(8,18,31,.94)';c.fillRect(0,0,w,h);
@@ -485,7 +488,7 @@ function movePlayerCollision(dx,dy,dz){
 }
 
 function cameraUpdate(dt=0){
- const distance=playerState.inCar?9.5:7.8,side=Math.sin(playerState.yaw)*distance,back=Math.cos(playerState.yaw)*distance;
+ const distance=playerState.inCar?settings.cameraDistance+1.7:settings.cameraDistance,side=Math.sin(playerState.yaw)*distance,back=Math.cos(playerState.yaw)*distance;
  cameraDesired.set(playerState.x-side,playerState.y+(playerState.inCar?3.45:2.55+playerState.pitch*3.1),playerState.z+back*(playerState.inCar?1.38:1));cameraFocus.set(playerState.x,playerState.y+(playerState.inCar?1.75:1.55),playerState.z);
  if(!cameraReady||dt<=0){camera.position.copy(cameraDesired);camera.lookAt(cameraFocus);cameraReady=true;}else{const alpha=1-Math.exp(-8*dt);camera.position.lerp(cameraDesired,alpha);camera.lookAt(cameraFocus);}
 }
@@ -504,7 +507,7 @@ function animate(now){
   updateLife(dt,now);updateSceneTime(dt);updateWeather(dt);updateMission(dt);miniMapTime+=dt;if(miniMapTime>.18){drawMiniMap();miniMapTime=0;}
   fpsFrames++;fpsTime+=frameDelta;if(fpsTime>=.75){lastFPS=Math.round(fpsFrames/fpsTime);fpsFrames=0;fpsTime=0;const stat=document.querySelector('#fpsHud');if(stat)stat.textContent='FPS '+lastFPS;}
  }
- syncVehicleControls();cameraUpdate(dt);renderer.render(scene,camera);
+ document.querySelector('#xpHud').textContent='XP '+playerState.xp;syncVehicleControls();cameraUpdate(dt);renderer.render(scene,camera);
 }
 renderer.setAnimationLoop(animate);
 const joystick=document.querySelector('#joystick'),stick=document.querySelector('#stick');
@@ -560,21 +563,22 @@ document.querySelector('#startBtn').addEventListener('click',async()=>{
 });
 const settingsEl=document.querySelector('#settings');
 function applyQuality(){renderer.setPixelRatio(Math.min(devicePixelRatio||1,settings.quality==='high'?1.55:settings.quality==='low'?.82:1.15));}
-function setPaused(value){paused=value;playerState.moveX=playerState.moveY=0;playerState.gas=false;playerState.brake=false;last=performance.now();}
+function setPaused(value){paused=value;playerState.moveX=playerState.moveY=0;playerState.gas=false;playerState.brake=false;last=performance.now();if(value&&gameStarted)saveProgress();}
 function openSettings(){settingsEl.style.display='flex';setPaused(true);}
 function closeSettings(){settingsEl.style.display='none';setPaused(false);}
 document.querySelector('#menuBtn').addEventListener('click',openSettings);
 document.querySelector('#closeSettings').addEventListener('click',closeSettings);
 document.querySelector('#resumeBtn').addEventListener('click',closeSettings);
 document.querySelector('#quality').addEventListener('change',e=>{settings.quality=e.target.value;applyQuality();persistSettings();});
-document.querySelector('#sensitivity').addEventListener('input',e=>{cameraSensitivity=Number(e.target.value)/1000;persistSettings();});
+document.querySelector('#sensitivity').addEventListener('input',e=>{settings.sensitivity=Number(e.target.value);cameraSensitivity=settings.sensitivity/1000;persistSettings();});
+document.querySelector('#cameraDistance').addEventListener('input',e=>{settings.cameraDistance=Number(e.target.value);persistSettings();});
 document.querySelector('#hints').addEventListener('change',e=>{settings.hints=e.target.checked;persistSettings();});
 document.querySelector('#vibration').addEventListener('change',e=>{settings.vibration=e.target.checked;persistSettings();});
 document.querySelector('#weather').addEventListener('change',e=>applyWeather(e.target.value));
 document.querySelector('#timeMode').addEventListener('change',e=>{settings.timeMode=e.target.value;updateSceneTime(0);persistSettings();});
 document.querySelector('#sound').addEventListener('change',e=>{settings.sound=e.target.checked;persistSettings();if(settings.sound)playSfx('tap');});
 document.querySelector('#miniMapToggle').addEventListener('change',e=>{settings.minimap=e.target.checked;persistSettings();drawMiniMap();});
-document.querySelector('#resetSettings').addEventListener('click',()=>{settings.quality='medium';settings.hints=true;settings.vibration=true;settings.weather='clear';settings.timeMode='auto';settings.sound=true;settings.minimap=true;cameraSensitivity=.006;document.querySelector('#quality').value='medium';document.querySelector('#sensitivity').value='6';document.querySelector('#hints').checked=true;document.querySelector('#vibration').checked=true;document.querySelector('#weather').value='clear';document.querySelector('#timeMode').value='auto';document.querySelector('#sound').checked=true;document.querySelector('#miniMapToggle').checked=true;applyQuality();applyWeather('clear');persistSettings();showToast('Настройки сброшены');});
+document.querySelector('#resetSettings').addEventListener('click',()=>{settings.quality='medium';settings.hints=true;settings.vibration=true;settings.weather='clear';settings.timeMode='auto';settings.sound=true;settings.minimap=true;settings.sensitivity=6;settings.cameraDistance=7.8;cameraSensitivity=.006;document.querySelector('#quality').value='medium';document.querySelector('#sensitivity').value='6';document.querySelector('#cameraDistance').value='7.8';document.querySelector('#hints').checked=true;document.querySelector('#vibration').checked=true;document.querySelector('#weather').value='clear';document.querySelector('#timeMode').value='auto';document.querySelector('#sound').checked=true;document.querySelector('#miniMapToggle').checked=true;applyQuality();applyWeather('clear');persistSettings();showToast('Настройки сброшены');});
 settingsEl.addEventListener('click',e=>{if(e.target===settingsEl)closeSettings();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&gameStarted){settingsEl.style.display='none';setPaused(true);}});
 document.querySelector('#startBtn').addEventListener('click',async()=>{
@@ -582,7 +586,7 @@ document.querySelector('#startBtn').addEventListener('click',async()=>{
  try{if(screen.orientation?.lock)await screen.orientation.lock('landscape');}catch(e){}
  if(!mapReady){try{await loadOSM();mapReady=true;}catch(err){console.warn(err);addFallback();statusEl.textContent='Резервная 3D-сцена';counterEl.textContent='Нет связи с картой OSM';showToast('Не удалось загрузить карту — включена резервная сцена');}}
  if(!worldLoaded){addFallback();worldLoaded=true;}
- document.querySelector('#quality').value=settings.quality;document.querySelector('#sensitivity').value=String(Math.round(cameraSensitivity*1000));document.querySelector('#hints').checked=!!settings.hints;document.querySelector('#vibration').checked=!!settings.vibration;document.querySelector('#weather').value=settings.weather;document.querySelector('#timeMode').value=settings.timeMode;document.querySelector('#sound').checked=!!settings.sound;document.querySelector('#miniMapToggle').checked=!!settings.minimap;
+ document.querySelector('#quality').value=settings.quality;document.querySelector('#sensitivity').value=String(settings.sensitivity);document.querySelector('#cameraDistance').value=String(settings.cameraDistance);document.querySelector('#xpHud').textContent='XP '+playerState.xp;document.querySelector('#hints').checked=!!settings.hints;document.querySelector('#vibration').checked=!!settings.vibration;document.querySelector('#weather').value=settings.weather;document.querySelector('#timeMode').value=settings.timeMode;document.querySelector('#sound').checked=!!settings.sound;document.querySelector('#miniMapToggle').checked=!!settings.minimap;
  applyQuality();applyWeather(settings.weather);updateSceneTime(0);drawMiniMap();syncVehicleControls();setPaused(false);showToast('Добро пожаловать в Новый Редант');
 });
 if(!['low','medium','high'].includes(settings.quality))settings.quality='medium';if(!['clear','rain','snow'].includes(settings.weather))settings.weather='clear';if(!['auto','day','night'].includes(settings.timeMode))settings.timeMode='auto';
