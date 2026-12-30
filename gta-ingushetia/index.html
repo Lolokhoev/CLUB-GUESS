@@ -276,7 +276,7 @@ function updateLife(dt,now){
  for(const t of trafficList){const seg=t.segment;if(seg){const half=(seg.length||180)*.44;t.t+=dt*(2.5+t.phase*.12);if(t.t>half)t.t=-half;t.mesh.position.x=seg.x+Math.cos(seg.angle)*t.t;t.mesh.position.z=seg.z-Math.sin(seg.angle)*t.t;t.mesh.rotation.y=Math.PI/2-seg.angle;}t.mesh.userData.wheels.forEach(w=>w.rotation.x+=dt*5);}
  if(playerState.inCar&&playerState.vehicle){
   const v=playerState.vehicle,throttle=playerState.gas,brake=playerState.brake;
-  const targetSpeed=throttle?18:brake?(Math.abs(playerState.carSpeed)<.75?-6.5:0):0;
+  const targetSpeed=throttle?18:brake?(playerState.carSpeed>.75?0:-6.5):0;
   playerState.carSpeed=THREE.MathUtils.damp(playerState.carSpeed,targetSpeed,throttle?1.5:brake?3.8:1.55,dt);
   playerState.yaw-=playerState.moveX*dt*1.12*Math.min(1,Math.abs(playerState.carSpeed)/3.2)*(Math.sign(playerState.carSpeed)||1);
   const nx=playerState.x+Math.sin(playerState.yaw)*playerState.carSpeed*dt,nz=playerState.z-Math.cos(playerState.yaw)*playerState.carSpeed*dt;
