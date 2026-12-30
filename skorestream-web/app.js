@@ -107,9 +107,9 @@ function drawBackdrop(now){
  grad.addColorStop(0,'#111827');grad.addColorStop(.48,'#202B40');grad.addColorStop(1,'#172033');
  ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
  const glow=ctx.createRadialGradient(W*.5,H*.4,18,W*.5,H*.4,W*.72);
- glow.addColorStop(0,'rgba(82,104,232,.16)');glow.addColorStop(.58,'rgba(123,97,209,.08)');glow.addColorStop(1,'rgba(4,16,11,0)');
+ glow.addColorStop(0,'rgba(82,104,232,.16)');glow.addColorStop(.58,'rgba(123,97,209,.08)');glow.addColorStop(1,'rgba(16,24,39,0)');
  ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
- ctx.strokeStyle='rgba(234,247,239,.055)';ctx.lineWidth=1;
+ ctx.strokeStyle='rgba(234,238,250,.075)';ctx.lineWidth=1;
  for(let i=0;i<6;i++){const y=H*(.18+i*.12);ctx.beginPath();ctx.moveTo(W*.06,y);ctx.lineTo(W*.94,y);ctx.stroke()}
  ctx.strokeStyle='rgba(123,97,209,.10)';ctx.beginPath();ctx.moveTo(W*.08,H*.08);ctx.lineTo(W*.92,H*.92);ctx.stroke();
  ctx.fillStyle='rgba(255,255,255,.018)';ctx.fillRect(0,H*.82,W,H*.18);
@@ -1087,7 +1087,7 @@ function renderTeamPlayers(){
    if(count>=limit){alert(next?'В основном составе максимум 11 игроков.':'В запасе максимум 10 игроков.');return}
    p.starter=next;saveTeamEditor();renderTeamPlayers();
   });
-  const cap=button(p.captain?'★':'☆',p.captain?'Снять капитанскую повязку':'Назначить капитаном',()=>{t.players.forEach(x=>x.captain=false);p.captain=!p.captain;saveTeamEditor();renderTeamPlayers()});
+  const cap=button(p.captain?'★':'☆',p.captain?'Снять капитанскую повязку':'Назначить капитаном',()=>{const next=!p.captain;t.players.forEach(x=>x.captain=false);p.captain=next;saveTeamEditor();renderTeamPlayers()});
   const del=button('×','Удалить игрока',()=>{if(!confirm('Удалить игрока «'+p.name+'»?'))return;t.players=t.players.filter(x=>x.id!==p.id);if(editingPlayerId===p.id)resetPlayerEditor();saveTeamEditor();renderTeamPlayers()});
   actions.append(edit,toggle,cap,del);row.append(n,info,actions);list.append(row);
  });
