@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#F4F6FB"><meta name="description" content="SKORESTREAM — профессиональная студия футбольных трансляций">
-<link rel="manifest" href="./manifest.webmanifest?v=0.16.0"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="stylesheet" href="./styles.css?v=0.16.0">
-<title>SKORESTREAM 0.16.0 — Студия футбольных трансляций</title></head><body>
+<meta name="theme-color" content="#F5F6FA"><meta name="description" content="SKORESTREAM — профессиональная студия футбольных трансляций">
+<link rel="manifest" href="./manifest.webmanifest?v=0.17.0"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="stylesheet" href="./styles.css?v=0.17.0">
+<title>SKORESTREAM 0.17.0 — Студия футбольных трансляций</title></head><body>
 <div class="rotate-guard"><div class="rotate-icon">↻</div><b>ПОВЕРНИТЕ ТЕЛЕФОН</b><span>Студия рассчитана на горизонтальный экран 16:9</span></div>
-<div class="intro-screen" id="introScreen">
+<div class="intro-screen dismissed" id="introScreen">
  <div class="intro-grid"></div><div class="intro-orbit one"></div><div class="intro-orbit two"></div><div class="intro-sweep"></div>
  <div class="intro-content"><div class="intro-kicker"><i></i> СТУДИЯ ФУТБОЛЬНЫХ ТРАНСЛЯЦИЙ</div><div class="intro-wordmark">SKORE<span>STREAM</span></div>
  <div class="intro-line"></div><p>КАЖДЫЙ МАТЧ. ОДНА ТРАНСЛЯЦИЯ.</p><button id="enterStudio" class="enter-button">ОТКРЫТЬ СТУДИЮ <b>↗</b></button><small>СТУДИЯ ЧЕМПИОНАТА · 16:9</small></div>
@@ -14,7 +14,7 @@
 <header class="topbar">
  <div class="brand-lockup"><div class="brand-symbol">S<span>.</span></div><div><div class="brand-name">SKORE<span>STREAM</span></div><div class="brand-caption">СТУДИЯ ТРАНСЛЯЦИИ</div></div></div>
  <div class="top-status"><i id="statusLed"></i><span id="statusText">СТУДИЯ ГОТОВА</span><em></em><small>ЭФИР</small><b id="programName">В ЭФИРЕ</b></div>
- <div class="top-actions"><button class="icon-button live-quick-toggle" id="liveModeHeaderBtn" title="Открыть эфирный режим">◉</button><span class="version-tag">ВЕРСИЯ 0.16.0</span><button class="icon-button" id="introAgain" title="Открыть заставку">✦</button><button class="icon-button" id="fullscreenBtn" title="Полный экран">⛶</button><button class="icon-button" id="installBtn" hidden title="Установить">↓</button></div>
+ <div class="top-actions"><button class="icon-button live-quick-toggle" id="liveModeHeaderBtn" title="Открыть эфирный режим" aria-label="Открыть эфирный режим"><span data-control-icon><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9a10 10 0 0 0 0 6M19 9a10 10 0 0 1 0 6M8 11a6 6 0 0 0 0 2M16 11a6 6 0 0 1 0 2"/><circle cx="12" cy="12" r="2"/><path d="M12 14v7"/></svg></span></button><span class="version-tag">ВЕРСИЯ 0.17.0</span><button class="icon-button" id="introAgain" title="Открыть заставку" aria-label="Открыть заставку"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1-4.4-4.3 6.1-.9L12 3Z"/></svg></button><button class="icon-button" id="fullscreenBtn" title="Полный экран" aria-label="Полный экран"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 3H4a1 1 0 0 0-1 1v4M16 3h4a1 1 0 0 1 1 1v4M3 16v4a1 1 0 0 0 1 1h4M21 16v4a1 1 0 0 1-1 1h-4"/></svg></button><button class="icon-button" id="installBtn" hidden title="Установить" aria-label="Установить"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></svg></button></div>
 </header>
 <main class="studio-layout">
 <section class="stage-column">
@@ -22,17 +22,17 @@
  <div class="stage-metrics"><span><i></i><b id="sourceResolution">1280×720</b><small>ВЫХОД</small></span><span><b id="fpsMetric">30</b><small>КАДР/С</small></span><span><b>16:9</b><small>ФОРМАТ</small></span></div></div>
  <div class="program-frame"><canvas id="outputCanvas" width="1280" height="720"></canvas><video id="cameraVideo" autoplay muted playsinline></video><video id="replayVideo" muted playsinline></video>
   <div id="frameEmpty" class="frame-empty"><div class="viewfinder">＋</div><b>МОНИТОР ЭФИРА</b><span>Подключите камеру для предпросмотра</span></div><div class="frame-corner">SKORE · ВЫХОД ЭФИРА</div></div>
- <div class="stage-toolbar"><div class="toolbar-group"><button id="liveModeBtn" class="action-button live-mode-button">◉ НАЧАТЬ ЭФИР</button><button id="cameraBtn" class="action-button primary">КАМЕРА</button><button id="flipBtn" class="action-button" disabled>⇄ КАМЕРА</button><button id="recordBtn" class="action-button record-action" disabled><i></i> ЗАПИСЬ</button></div>
-  <div class="toolbar-group"><button id="showIntroBtn" class="action-button">✦ ЗАСТАВКА</button><button id="replayBtn" class="action-button" disabled>↶ ПОВТОР</button><button id="downloadBtn" class="action-button" disabled>↓ ЭКСПОРТ</button></div></div>
+ <div class="stage-toolbar"><div class="toolbar-group"><button id="liveModeBtn" class="action-button live-mode-button"><span class="action-icon" data-control-icon><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9a10 10 0 0 0 0 6M19 9a10 10 0 0 1 0 6M8 11a6 6 0 0 0 0 2M16 11a6 6 0 0 1 0 2"/><circle cx="12" cy="12" r="2"/><path d="M12 14v7"/></svg></span><span class="button-label">ЭФИРНЫЙ РЕЖИМ</span></button><button id="cameraBtn" class="action-button primary"><span class="action-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="m16 10 5-3v10l-5-3z"/></svg></span><span class="button-label">КАМЕРА</span></button><button id="flipBtn" class="action-button" disabled><span class="action-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 7v5h-5M4 17v-5h5M5 9a7 7 0 0 1 12-3l3 2M4 15l3 3a7 7 0 0 0 12-3"/></svg></span><span class="button-label">СМЕНИТЬ</span></button><button id="recordBtn" class="action-button record-action" disabled><span class="action-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg></span><span class="button-label">ЗАПИСЬ</span></button></div>
+  <div class="toolbar-group"><button id="showIntroBtn" class="action-button"><span class="action-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 21V4m0 1h13l-2.5 4L18 13H5"/></svg></span><span class="button-label">ЗАСТАВКА</span></button><button id="replayBtn" class="action-button" disabled><span class="action-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg></span><span class="button-label">ПОВТОР</span></button><button id="downloadBtn" class="action-button" disabled><span class="action-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></svg></span><span class="button-label">СОХРАНИТЬ</span></button></div></div>
  <div class="stage-footer"><span id="cameraInfo">Источник: не подключён</span><span id="recordInfo">Запись выключена</span><span>ВЫХОД ЭФИРА · ЛОКАЛЬНО</span></div>
 </section>
 <aside class="control-column">
- <nav class="tabs" aria-label="Разделы студии">
-  <button class="tab active" data-tab="match"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 8 4-2 4 2 1 5-5 5-5-5zM8 8l-3 3m11-3 3 3M7 13h10"/></svg><span>МАТЧ</span></button>
-  <button class="tab" data-tab="teams"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.4-3.1 2.4-4.8 6-4.8s5.6 1.7 6 4.8M16 5.2a3.1 3.1 0 0 1 0 5.9M17 14.5c2.4.4 3.7 1.9 4 4.5"/></svg><span>КОМАНДЫ</span></button>
-  <button class="tab" data-tab="director"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 20V8l5-4 5 4v12M9 10h6M9 14h6"/><circle cx="12" cy="7" r="1"/></svg><span>ЭФИР</span></button>
-  <button class="tab" data-tab="graphics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg><span>ГРАФИКА</span></button>
-  <button class="tab" data-tab="stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11m5 9V5m5 15v-7m5 7V8M2 20h20"/></svg><span>ДАННЫЕ</span></button>
+ <nav class="tabs" aria-label="Основные разделы студии">
+  <button class="tab active" data-tab="match" aria-label="Матч"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m9 8 3-2 3 2 1 4-4 4-4-4zM9 8 5.8 9.5M15 8l3.2 1.5M8 12H5M16 12h3M10 15l-1 3M14 15l1 3"/></svg><span>МАТЧ</span></button>
+  <button class="tab" data-tab="teams" aria-label="Команды"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM17 4.5a3.5 3.5 0 0 1 0 6.8M18 15h.5a3.5 3.5 0 0 1 3.5 3.5V20"/></svg><span>КОМАНДЫ</span></button>
+  <button class="tab" data-tab="director" aria-label="Эфир"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="m9 21 3-4 3 4M8 21h8M10 8l5 3-5 3z"/></svg><span>ЭФИР</span></button>
+  <button class="tab" data-tab="graphics" aria-label="Графика"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5"/></svg><span>ГРАФИКА</span></button>
+  <button class="tab" data-tab="stats" aria-label="Данные"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20V10m5 10V4m5 16v-7m5 7V7M2 20h20"/></svg><span>ДАННЫЕ</span></button>
  </nav>
  <div class="tab-content">
   <section class="tab-panel" id="tab-director">
@@ -76,9 +76,18 @@
     </div>
    </div>
    <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">СОБЫТИЯ МАТЧА</span><h2>СОБЫТИЯ МАТЧА</h2></div></div>
-    <datalist id="livePlayerOptions"></datalist><div class="two-fields"><label class="field-label">КОМАНДА СОБЫТИЯ<select id="eventTeam"><option value="home">Хозяева</option><option value="away">Гости</option></select></label><label class="field-label">АВТОР / ИГРОК<input id="eventPlayer" list="livePlayerOptions" placeholder="Выбери или введи игрока"></label></div>
-    <div class="two-fields"><label class="field-label">АВТОР ПАСА<input id="eventAssist" list="livePlayerOptions" placeholder="Ассистент"></label><label class="field-label">ЗАМЕНА · УХОДИТ<input id="eventPlayerOut" list="livePlayerOptions" placeholder="Кто уходит"></label></div>
-    <div class="event-grid"><button id="goalEvent" class="event-button goal">⚽<b>ГОЛ</b></button><button id="yellowEvent" class="event-button yellow">▰<b>ЖЁЛТАЯ</b></button><button id="redEvent" class="event-button red">▰<b>КРАСНАЯ</b></button><button id="subEvent" class="event-button blue">⇄<b>ЗАМЕНА</b></button></div>
+    <datalist id="livePlayerOptions"></datalist>
+    <label class="field-label event-team-select">КОМАНДА СОБЫТИЯ<select id="eventTeam"><option value="home">Хозяева</option><option value="away">Гости</option></select></label>
+    <details class="event-details-fold"><summary>ИГРОКИ, АВТОР ГОЛА И АССИСТ</summary>
+     <div class="two-fields"><label class="field-label">АВТОР / ИГРОК<input id="eventPlayer" list="livePlayerOptions" placeholder="Имя и фамилия"></label><label class="field-label">АВТОР ПАСА<input id="eventAssist" list="livePlayerOptions" placeholder="Ассистент"></label></div>
+     <label class="field-label">ЗАМЕНА · УХОДИТ<input id="eventPlayerOut" list="livePlayerOptions" placeholder="Кто уходит"></label>
+    </details>
+    <div class="event-grid">
+     <button id="goalEvent" class="event-button goal" aria-label="Зафиксировать гол"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m9 8 3-2 3 2 1 4-4 4-4-4zM9 8 5.8 9.5M15 8l3.2 1.5M8 12H5M16 12h3M10 15l-1 3M14 15l1 3"/></svg><b>ГОЛ</b></button>
+     <button id="yellowEvent" class="event-button yellow" aria-label="Зафиксировать жёлтую карточку"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="3" width="12" height="18" rx="2"/></svg><b>ЖЁЛТАЯ</b></button>
+     <button id="redEvent" class="event-button red" aria-label="Зафиксировать красную карточку"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="3" width="12" height="18" rx="2"/></svg><b>КРАСНАЯ</b></button>
+     <button id="subEvent" class="event-button blue" aria-label="Зафиксировать замену"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m16 3 4 4-4 4M4 7h16M8 21l-4-4 4-4M20 17H4"/></svg><b>ЗАМЕНА</b></button>
+    </div>
    </div>
    <div class="panel-card penalty-card">
     <div class="card-heading"><div><span class="eyebrow">СЕРИЯ ПЕНАЛЬТИ</span><h2>СЕРИЯ ПЕНАЛЬТИ</h2></div><span id="penaltyStatus" class="micro-tag">ВЫКЛ.</span></div>
@@ -168,28 +177,34 @@
       <div class="graphics-preview-foot"><span>16:9 · 1280×720</span><span>ТОЛЬКО ПРЕДПРОСМОТР</span></div>
      </div>
     <div class="graphic-preset-grid">
-     <button class="graphic-preset active" data-graphic-scene="pregame"><span class="graphic-preset-icon">ПРОТИВ</span><b>ПРЕДМАТЧЕВАЯ ЗАСТАВКА</b><small>Матч и эмблемы</small></button>
-     <button class="graphic-preset" data-graphic-scene="homeLineup"><span class="graphic-preset-icon">СОСТАВ</span><b>СОСТАВ ХОЗЯЕВ</b><small>Стартовый состав</small></button>
-     <button class="graphic-preset" data-graphic-scene="awayLineup"><span class="graphic-preset-icon">СОСТАВ</span><b>СОСТАВ ГОСТЕЙ</b><small>Стартовый состав</small></button>
-     <button class="graphic-preset" data-graphic-scene="halftime"><span class="graphic-preset-icon">ПЕРЕРЫВ</span><b>ПЕРЕРЫВ</b><small>Счёт перерыва</small></button>
-     <button class="graphic-preset" data-graphic-scene="fulltime"><span class="graphic-preset-icon">ФИНАЛ</span><b>ФИНАЛЬНЫЙ СВИСТОК</b><small>Итог встречи</small></button>
-     <button class="graphic-preset" data-graphic-scene="officials"><span class="graphic-preset-icon">СУДЬЯ</span><b>СУДЕЙСКАЯ БРИГАДА</b><small>Судейская бригада</small></button>
-     <button class="graphic-preset" data-graphic-scene="playerProfile"><span class="graphic-preset-icon">ЛУЧШИЙ ИГРОК</span><b>ИГРОК</b><small>Карточка игрока</small></button>
-     <button class="graphic-preset" data-graphic-scene="seasonStats"><span class="graphic-preset-icon">ЛИДЕРЫ</span><b>СЕЗОН</b><small>Бомбардиры и ассисты</small></button>
-     <button class="graphic-preset" data-graphic-scene="stats"><span class="graphic-preset-icon">СТАТ.</span><b>СТАТИСТИКА МАТЧА</b><small>Показатели встречи</small></button>
-     <button class="graphic-preset" data-graphic-scene="standings"><span class="graphic-preset-icon">ТАБЛИЦА</span><b>ТАБЛИЦА ЧЕМПИОНАТА</b><small>Турнирная таблица</small></button>
+     <button class="graphic-preset active" data-graphic-scene="pregame"><span class="graphic-preset-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h3M8 17h3"/></svg></span><b>ПРЕДМАТЧЕВАЯ ЗАСТАВКА</b><small>Матч и эмблемы</small></button>
+     <button class="graphic-preset" data-graphic-scene="homeLineup"><span class="graphic-preset-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM17 4.5a3.5 3.5 0 0 1 0 6.8M18 15h.5a3.5 3.5 0 0 1 3.5 3.5V20"/></svg></span><b>СОСТАВ ХОЗЯЕВ</b><small>Стартовый состав</small></button>
+     <button class="graphic-preset" data-graphic-scene="awayLineup"><span class="graphic-preset-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM17 4.5a3.5 3.5 0 0 1 0 6.8M18 15h.5a3.5 3.5 0 0 1 3.5 3.5V20"/></svg></span><b>СОСТАВ ГОСТЕЙ</b><small>Стартовый состав</small></button>
+     <button class="graphic-preset" data-graphic-scene="halftime"><span class="graphic-preset-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg></span><b>ПЕРЕРЫВ</b><small>Счёт перерыва</small></button>
+     <button class="graphic-preset" data-graphic-scene="fulltime"><span class="graphic-preset-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 21V4m0 1h13l-2.5 4L18 13H5"/></svg></span><b>ФИНАЛЬНЫЙ СВИСТОК</b><small>Итог встречи</small></button>
+     
+     
+     
+     
+     
     </div>
+    <details class="scene-extra-fold"><summary><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5"/></svg> ДОПОЛНИТЕЛЬНЫЕ СЦЕНЫ <small>5 макетов</small></summary><div class="graphic-preset-grid graphic-preset-grid-secondary"><button class="graphic-preset" data-graphic-scene="officials"><span class="graphic-preset-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 15v-4h10l4-3h4v11h-7l-4-4H3Z"/><circle cx="15.5" cy="13" r="1.5"/><path d="M7 15v3"/></svg></span><b>СУДЕЙСКАЯ БРИГАДА</b><small>Судейская бригада</small></button>
+<button class="graphic-preset" data-graphic-scene="playerProfile"><span class="graphic-preset-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0M16 4l3-1 2 2-1 3"/></svg></span><b>ИГРОК</b><small>Карточка игрока</small></button>
+<button class="graphic-preset" data-graphic-scene="seasonStats"><span class="graphic-preset-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4ZM7 7H4v2a4 4 0 0 0 4 4M17 7h3v2a4 4 0 0 1-4 4"/></svg></span><b>СЕЗОН</b><small>Бомбардиры и ассисты</small></button>
+<button class="graphic-preset" data-graphic-scene="stats"><span class="graphic-preset-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20V10m5 10V4m5 16v-7m5 7V7M2 20h20"/></svg></span><b>СТАТИСТИКА МАТЧА</b><small>Показатели встречи</small></button>
+<button class="graphic-preset" data-graphic-scene="standings"><span class="graphic-preset-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></span><b>ТАБЛИЦА ЧЕМПИОНАТА</b><small>Турнирная таблица</small></button></div></details>
     <button id="graphicsDirectorBtn" class="action-button primary full">ПЕРЕЙТИ В ЭФИР И ВЫВЕСТИ СЦЕНУ →</button>
+    <details class="utility-fold social-export-fold"><summary><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></svg> ЭКСПОРТ ДЛЯ СОЦСЕТЕЙ</summary><div class="social-export-row"><button id="exportInstagramPost" class="action-button">СОХРАНИТЬ ПОСТ 4:5</button><button id="exportInstagramStory" class="action-button">СОХРАНИТЬ ИСТОРИЮ 9:16</button></div></details>
     <div class="graphics-kit-status" id="graphicsKitStatus"><span class="kit-status-dot"></span><b>ГРАФИЧЕСКИЙ КОМПЛЕКТ</b><span>Загрузка 17 векторных шаблонов…</span></div>
     <details class="graphic-group-fold"><summary>СОБЫТИЯ МАТЧА <span>5 шаблонов</span></summary>
      <div class="graphic-preset-grid event-graphic-grid">
-      <button class="graphic-preset" data-graphic-scene="goalGraphic"><span class="graphic-preset-icon">ГОЛ</span><b>ГОЛ</b><small>Автор и ассист</small></button>
-      <button class="graphic-preset" data-graphic-scene="substitutionGraphic"><span class="graphic-preset-icon">ЗАМЕНА</span><b>ЗАМЕНА</b><small>Замена игроков</small></button>
-      <button class="graphic-preset" data-graphic-scene="yellowCardGraphic"><span class="graphic-preset-icon">ЖК</span><b>ЖЁЛТАЯ КАРТОЧКА</b><small>Жёлтая карточка</small></button>
-      <button class="graphic-preset" data-graphic-scene="redCardGraphic"><span class="graphic-preset-icon">КК</span><b>КРАСНАЯ КАРТОЧКА</b><small>Красная карточка</small></button>
-      <button class="graphic-preset" data-graphic-scene="shootoutGraphic"><span class="graphic-preset-icon">ПЕН</span><b>СЕРИЯ ПЕНАЛЬТИ</b><small>Серия пенальти</small></button>
+      <button class="graphic-preset" data-graphic-scene="goalGraphic"><span class="graphic-preset-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m9 8 3-2 3 2 1 4-4 4-4-4zM9 8 5.8 9.5M15 8l3.2 1.5M8 12H5M16 12h3M10 15l-1 3M14 15l1 3"/></svg></span><b>ГОЛ</b><small>Автор и ассист</small></button>
+      <button class="graphic-preset" data-graphic-scene="substitutionGraphic"><span class="graphic-preset-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m16 3 4 4-4 4M4 7h16M8 21l-4-4 4-4M20 17H4"/></svg></span><b>ЗАМЕНА</b><small>Замена игроков</small></button>
+      <button class="graphic-preset" data-graphic-scene="yellowCardGraphic"><span class="graphic-preset-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="3" width="12" height="18" rx="2"/></svg></span><b>ЖЁЛТАЯ КАРТОЧКА</b><small>Жёлтая карточка</small></button>
+      <button class="graphic-preset" data-graphic-scene="redCardGraphic"><span class="graphic-preset-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="3" width="12" height="18" rx="2"/></svg></span><b>КРАСНАЯ КАРТОЧКА</b><small>Красная карточка</small></button>
+      <button class="graphic-preset" data-graphic-scene="shootoutGraphic"><span class="graphic-preset-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></span><b>СЕРИЯ ПЕНАЛЬТИ</b><small>Серия пенальти</small></button>
      </div></details>
-    <div class="social-export-row"><button id="exportInstagramPost" class="action-button">СОХРАНИТЬ ПОСТ 4:5</button><button id="exportInstagramStory" class="action-button">СОХРАНИТЬ ИСТОРИЮ 9:16</button></div>
+    
    </div>
    <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">ГРАФИКА В ЭФИРЕ</span><h2>ЭФИРНОЕ ОФОРМЛЕНИЕ</h2></div><span class="micro-tag">16:9</span></div>
     <p class="helper">Минимальное табло в верхнем левом углу: три английские буквы, счёт, игровое время и добавленные минуты. Без эмблем во время игры.</p>
@@ -197,30 +212,30 @@
     <p class="helper">Эмблемы используются только в сценах до матча, в перерыве и после финального свистка.</p>
    </div>
    
-   <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">ИНФОРМАЦИОННЫЕ ПЛАШКИ</span><h2>ИНФОРМАЦИОННЫЕ ПЛАШКИ</h2></div></div>
+   
+  
+   
+   <details class="utility-fold graphics-optional-fold"><summary><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h9m4 0h3M4 17h3m4 0h9M13 4v6M7 14v6"/></svg> ПЛАШКИ И СПОНСОРЫ <small>Дополнительные материалы</small></summary><div class="panel-card"><div class="card-heading"><div><span class="eyebrow">ИНФОРМАЦИОННЫЕ ПЛАШКИ</span><h2>ИНФОРМАЦИОННЫЕ ПЛАШКИ</h2></div></div>
     <label class="field-label">ЗАГОЛОВОК<input id="customBannerTitle" placeholder="НАПРИМЕР: АВТОР ГОЛА"></label><label class="field-label">ПОДЗАГОЛОВОК<input id="customBannerSub" placeholder="№ 10 · ИМЯ ФАМИЛИЯ"></label>
     <button id="customBannerBtn" class="action-button full">ВЫВЕСТИ ПЛАШКУ</button>
-   </div>
-  
-   <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">УПРАВЛЕНИЕ СПОНСОРАМИ</span><h2>РЕКЛАМА И ПАРТНЁРЫ</h2></div><span class="micro-tag">ЛОКАЛЬНЫЕ ФАЙЛЫ</span></div>
+   </div><div class="panel-card"><div class="card-heading"><div><span class="eyebrow">УПРАВЛЕНИЕ СПОНСОРАМИ</span><h2>РЕКЛАМА И ПАРТНЁРЫ</h2></div><span class="micro-tag">ЛОКАЛЬНЫЕ ФАЙЛЫ</span></div>
     <label class="field-label">НАЗВАНИЕ ПАРТНЁРА<input id="adName" placeholder="Название компании"></label>
     <label class="field-label">РЕКЛАМНЫЙ ЗАГОЛОВОК<input id="adHeadline" placeholder="Партнёр матча"></label>
     <label class="field-label">ОПИСАНИЕ / ПРИЗЫВ<input id="adCopy" placeholder="Краткая рекламная строка"></label>
     <div class="ad-upload-row"><div id="adPreview" class="ad-preview">РЕКЛАМА</div><div><input class="file-input" id="adFile" type="file" accept="image/*"><label for="adFile" class="upload-button">ЗАГРУЗИТЬ БАННЕР</label><p class="helper">Изображение партнёра для отдельной рекламной сцены или небольшой плашки поверх матча.</p></div></div>
     <button id="addAd" class="action-button primary full">＋ ДОБАВИТЬ РЕКЛАМУ</button>
-   </div>
-   <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">СПИСОК РЕКЛАМЫ</span><h2>РЕКЛАМНЫЕ МАТЕРИАЛЫ</h2></div><span id="adCount" class="micro-tag">0 РЕКЛАМНЫХ МАТЕРИАЛОВ</span></div>
+   </div><div class="panel-card"><div class="card-heading"><div><span class="eyebrow">СПИСОК РЕКЛАМЫ</span><h2>РЕКЛАМНЫЕ МАТЕРИАЛЫ</h2></div><span id="adCount" class="micro-tag">0 РЕКЛАМНЫХ МАТЕРИАЛОВ</span></div>
     <div id="adList" class="ad-list"><div class="empty-note">Добавьте баннер или логотип партнёра.</div></div>
     <div class="two-fields"><label class="field-label">ДЛИТЕЛЬНОСТЬ<select id="adDuration"><option value="8">8 секунд</option><option value="12" selected>12 секунд</option><option value="20">20 секунд</option></select></label><label class="field-label">ФОРМАТ<select id="adFormat"><option value="full">Полноэкранная заставка</option><option value="banner">Плашка поверх эфира</option></select></label></div>
     <div class="button-row"><button id="playAd" class="action-button primary" disabled>▶ ВЫВЕСТИ В ЭФИР</button><button id="stopAd" class="action-button">ЗАКРЫТЬ РЕКЛАМУ</button></div>
-   </div>
-  <details class="graphics-support-fold"><summary>КАРТОЧКА ИГРОКА<span>НАСТРОЙКИ ГРАФИКИ</span></summary><div class="panel-card"><div class="card-heading"><div><span class="eyebrow">ГРАФИКА ИГРОКОВ</span><h2>КАРТОЧКА ИГРОКА</h2></div><span class="micro-tag">КАРТОЧКА ИГРОКА</span></div>
+   </div></details>
+  <details class="graphics-support-fold"><summary>ПРОФИЛЬ ИГРОКА</summary><div class="panel-card"><div class="card-heading"><div><span class="eyebrow">ГРАФИКА ИГРОКОВ</span><h2>КАРТОЧКА ИГРОКА</h2></div><span class="micro-tag">КАРТОЧКА ИГРОКА</span></div>
     <div class="ad-upload-row"><div id="playerPortraitPreview" class="player-portrait-preview">№</div><div><input class="file-input" id="playerPortraitFile" type="file" accept="image/*"><label for="playerPortraitFile" class="upload-button">ЗАГРУЗИТЬ ФОТО</label><p class="helper">Фото игрока для полноэкранной эфирной карточки.</p></div></div>
     <label class="field-label">ИГРОК<input id="playerName" placeholder="Имя Фамилия" maxlength="42"></label>
     <div class="two-fields"><label class="field-label">НОМЕР<input id="playerNumber" placeholder="10" maxlength="3"></label><label class="field-label">ПОЗИЦИЯ<input id="playerPosition" placeholder="Нападающий" maxlength="28"></label></div>
     <label class="field-label">КОМАНДА<select id="playerTeam"><option value="home">Хозяева</option><option value="away">Гости</option></select></label>
    </div></details>
-<details class="graphics-support-fold"><summary>СУДЕЙСКАЯ БРИГАДА<span>НАСТРОЙКИ ГРАФИКИ</span></summary><div class="panel-card"><div class="card-heading"><div><span class="eyebrow">СУДЕЙСКАЯ БРИГАДА</span><h2>СУДЕЙСКАЯ БРИГАДА</h2></div></div>
+<details class="graphics-support-fold"><summary>СУДЕЙСКАЯ БРИГАДА</summary><div class="panel-card"><div class="card-heading"><div><span class="eyebrow">СУДЕЙСКАЯ БРИГАДА</span><h2>СУДЕЙСКАЯ БРИГАДА</h2></div></div>
     <label class="field-label">ГЛАВНЫЙ СУДЬЯ<input id="refMain" placeholder="Имя Фамилия"></label>
     <div class="two-fields"><label class="field-label">ПОМОЩНИК 1<input id="refAssistant1" placeholder="Имя Фамилия"></label><label class="field-label">ПОМОЩНИК 2<input id="refAssistant2" placeholder="Имя Фамилия"></label></div>
     <div class="two-fields"><label class="field-label">4-Й СУДЬЯ<input id="refFourth" placeholder="Имя Фамилия"></label><label class="field-label">ИНСПЕКТОР<input id="refInspector" placeholder="Имя Фамилия"></label></div>
@@ -232,27 +247,30 @@
   <section class="tab-panel" id="tab-replay">
    <div class="panel-card replay-desk-card">
     <div class="card-heading"><div><span class="eyebrow">ПУЛЬТ ПОВТОРОВ</span><h2>ПОВТОРЫ И ОБЗОРЫ</h2></div><span id="replayCount" class="micro-tag">0 ЭПИЗОДОВ</span></div>
-    <div class="replay-controls-grid">
-     <label class="field-label">СКОРОСТЬ<select id="replaySpeed"><option value="0.25">0,25× · СУПЕРЗАМЕДЛЕНИЕ</option><option value="0.5">0,5× · ЗАМЕДЛЕННО</option><option value="0.75">0.75×</option><option value="1" selected>1× · РЕАЛЬНАЯ СКОРОСТЬ</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
-     <label class="field-label">ДО ЭПИЗОДА<select id="replayBefore"><option value="5">5 СЕК.</option><option value="8">8 СЕК.</option><option value="12" selected>12 СЕК.</option><option value="20">20 СЕК.</option></select></label>
-     <label class="field-label">ПОСЛЕ ЭПИЗОДА<select id="replayAfter"><option value="4">4 СЕК.</option><option value="8" selected>8 СЕК.</option><option value="12">12 СЕК.</option><option value="20">20 СЕК.</option></select></label>
-    </div>
+    
     <div class="replay-marker-tools">
      <button id="saveMomentBtn" class="action-button primary" disabled>＋ ОТМЕТИТЬ ЭПИЗОД</button>
      <button id="playQueueBtn" class="action-button" disabled>▶ ПОДБОРКА</button>
      <button id="replayBtnAlt" class="action-button" disabled>↶ ПОСЛЕДНИЙ</button>
     </div>
-    <div class="replay-minute-search">
+    
+    
+<details class="utility-fold replay-advanced-fold"><summary><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h9m4 0h3M4 17h3m4 0h9M13 4v6M7 14v6"/></svg> НАСТРОЙКИ И ПОИСК ПОВТОРА</summary><div class="replay-controls-grid">
+     <label class="field-label">СКОРОСТЬ<select id="replaySpeed"><option value="0.25">0,25× · СУПЕРЗАМЕДЛЕНИЕ</option><option value="0.5">0,5× · ЗАМЕДЛЕННО</option><option value="0.75">0.75×</option><option value="1" selected>1× · РЕАЛЬНАЯ СКОРОСТЬ</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+     <label class="field-label">ДО ЭПИЗОДА<select id="replayBefore"><option value="5">5 СЕК.</option><option value="8">8 СЕК.</option><option value="12" selected>12 СЕК.</option><option value="20">20 СЕК.</option></select></label>
+     <label class="field-label">ПОСЛЕ ЭПИЗОДА<select id="replayAfter"><option value="4">4 СЕК.</option><option value="8" selected>8 СЕК.</option><option value="12">12 СЕК.</option><option value="20">20 СЕК.</option></select></label>
+    </div>
+<div class="replay-minute-search">
      <label class="field-label">НАЙТИ МИНУТУ МАТЧА<input id="replayMinute" type="number" min="0" max="150" value="0"></label>
      <label class="field-label">СЕКУНДА<input id="replaySecond" type="number" min="0" max="59" value="0"></label>
      <label class="field-label">ТАЙМ<select id="replayPeriod"><option value="1">1 ТАЙМ</option><option value="2">2 ТАЙМ</option><option value="ET">ДОП. ВРЕМЯ</option></select></label>
      <button id="playReplayFromMinute" class="action-button">НАЙТИ</button>
     </div>
-    <div class="replay-window-actions">
+<div class="replay-window-actions">
      <button id="freezeReplayBtn" class="action-button" disabled>Ⅱ СТОП-КАДР</button>
      <button id="closeReplayPipBtn" class="action-button danger-action" disabled>× ЗАКРЫТЬ ОКНО</button>
      <button id="playLastReplayPip" class="action-button" disabled>▣ В ОКНЕ ЭФИРА</button>
-    </div>
+    </div></details>
     <div id="replayList" class="replay-list"><div class="empty-note">Отмечай голы, карточки и важные моменты во время записи.</div></div>
     <p class="helper">Полный повтор переключает PROGRAM на обзор. Режим PIP показывает эпизод небольшим окном поверх эфира, не закрывая весь кадр. Стоп-кадр фиксирует выбранный момент.</p>
    </div>
@@ -277,4 +295,4 @@
 </main>
 <footer class="bottom-bar"><span>SKORESTREAM <b>СТУДИЯ ТРАНСЛЯЦИИ</b></span><span id="footerState">НЕТ ИСТОЧНИКА КАМЕРЫ</span><span>ВЫХОД ЭФИРА <i>◆</i></span></footer>
 </div>
-<script src="./graphics-templates.js?v=0.16.0" defer></script><script src="./app.js?v=0.16.0" defer></script></body></html>
+<script src="./graphics-templates.js?v=0.17.0" defer></script><script src="./app.js?v=0.17.0" defer></script></body></html>
