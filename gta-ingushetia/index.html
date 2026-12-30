@@ -95,7 +95,7 @@
   <h1>Новый<br>Редант</h1>
   <p>Обновлённый прототип: улицы Нового Реданта, жилые дома, жители и российские автомобили. Управление адаптировано под телефон.</p>
   <button id="startBtn">ВОЙТИ В ИГРУ</button>
-  <div id="mapNote">Карта загружается из OpenStreetMap. Данные: © OpenStreetMap contributors, ODbL 1.0. Нужен интернет.</div>
+  <div id="mapNote">Карта OSM · © OpenStreetMap contributors, ODbL 1.0 · дополнительные автомобили CC0.</div>
  </div>
 </div>
 <div id="rotate"><div class="panel"><div class="rotate-icon">↻</div><b>Поверни телефон горизонтально</b><p>Игра рассчитана на альбомную ориентацию. После поворота управление появится автоматически.</p></div></div>
@@ -104,6 +104,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Octree } from 'three/addons/math/Octree.js';
 import { Capsule } from 'three/addons/math/Capsule.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const root=document.querySelector('#game');
 const statusEl=document.querySelector('#status');
@@ -166,6 +167,35 @@ wheelGeo.rotateZ(Math.PI/2);
 const wheelMat=new THREE.MeshStandardMaterial({color:0x171a1d,roughness:.95});
 const glassMat=new THREE.MeshStandardMaterial({color:0x8ba9b7,metalness:.15,roughness:.22});
 const lampMat=new THREE.MeshStandardMaterial({color:0xffe6a3,emissive:0x8b6428,emissiveIntensity:1.2});
+const vehicleLoader=new GLTFLoader();
+const vehicleAssetUrls=[
+ 'https://raw.githubusercontent.com/zuujis-cc0/free-game-assets-cars/main/models/bluehour/bluehour.glb',
+ 'https://raw.githubusercontent.com/zuujis-cc0/free-game-assets-cars/main/models/broadside/broadside.glb',
+ 'https://raw.githubusercontent.com/zuujis-cc0/free-game-assets-cars/main/models/quickstep/quickstep.glb',
+ 'https://raw.githubusercontent.com/zuujis-cc0/free-game-assets-cars/main/models/skipjack/skipjack.glb'
+];
+let vehicleAssetTemplates=[],vehicleAssetsLoaded=false,vehicleAssetsLoading=false;
+function installVehicleAsset(target,template){
+ const model=template.clone(true);model.updateMatrixWorld(true);
+ const box=new THREE.Box3().setFromObject(model),size=new THREE.Vector3();box.getSize(size);
+ if(!Number.isFinite(size.z)||size.z<.1)throw new Error('Invalid vehicle model bounds');
+ const scale=4.35/size.z;model.scale.setScalar(scale);model.position.y=-box.min.y*scale;model.updateMatrixWorld(true);
+ model.traverse(obj=>{if(obj.isMesh){obj.castShadow=false;obj.receiveShadow=false;if(Array.isArray(obj.material))obj.material.forEach(m=>{if(m.map)m.map.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());});}});
+ target.clear();target.add(model);
+ const wheels=[],front=[];model.traverse(obj=>{if(!obj.isObject3D)return;const n=String(obj.name||'').toLowerCase();if(n.includes('wheel_fl')||n.includes('wheel_fr')){wheels.push(obj);front.push(obj);}else if(n.includes('wheel_rl')||n.includes('wheel_rr'))wheels.push(obj);});
+ if(wheels.length===0)model.traverse(obj=>{if(obj.isMesh&&/wheel|tyre|tire/i.test(obj.name||''))wheels.push(obj);});
+ target.userData.wheels=wheels;target.userData.frontWheels=front;target.userData.assetModel=true;target.userData.length=4.35;target.userData.width=2;
+}
+async function loadVehicleAssets(){
+ if(vehicleAssetsLoaded||vehicleAssetsLoading)return;vehicleAssetsLoading=true;statusEl.textContent='Загрузка моделей транспорта…';
+ try{const loaded=await Promise.all(vehicleAssetUrls.map(url=>vehicleLoader.loadAsync(url)));vehicleAssetTemplates=loaded.map(g=>g.scene);
+  vehicleList.forEach((v,i)=>installVehicleAsset(v,vehicleAssetTemplates[i%vehicleAssetTemplates.length]));
+  trafficList.forEach((t,i)=>installVehicleAsset(t.mesh,vehicleAssetTemplates[(i+1)%vehicleAssetTemplates.length]));
+  vehicleAssetsLoaded=true;statusEl.textContent='Модели транспорта загружены';showToast('Дополнительные модели автомобилей загружены');
+ }catch(err){console.warn('Vehicle GLB pack unavailable; keeping procedural cars',err);statusEl.textContent=worldLoaded?'Мир загружен · базовые модели транспорта':'Мир загружен';}
+ finally{vehicleAssetsLoading=false;}
+}
+
 function makeCar(kind='sedan',color=0x9ca6ad){
  const car=new THREE.Group(),paint=new THREE.MeshStandardMaterial({color,metalness:.48,roughness:.34});
  const van=kind==='gazelle',suv=kind==='niva'||kind==='patriot',length=van?5.4:suv?4.25:kind==='vesta'?4.45:4.15,width=van?2.05:suv?1.95:1.82;
@@ -219,7 +249,7 @@ function populateLife(){
  for(let i=0;i<16;i++){
   const car=makeCar(kinds[i%kinds.length],colors[i%colors.length]);
   const a=i/16*Math.PI*2,rad=34+(i%4)*13,seg=roadSegments[(i*11)%Math.max(1,roadSegments.length)];
-  if(seg){const side=i%2?1:-1;car.position.set(seg.x+Math.sin(seg.angle)*side*6.2,0,seg.z+Math.cos(seg.angle)*side*6.2);car.rotation.y=Math.PI/2-seg.angle;}
+  if(seg){const side=i%2?1:-1;car.position.set(seg.x+Math.sin(seg.angle)*side*6.2,0,seg.z+Math.cos(seg.angle)*side*6.2);car.rotation.y=Math.PI/2+seg.angle;}
   else{car.position.set(Math.cos(a)*rad,0,Math.sin(a)*rad);car.rotation.y=a+Math.PI/2;}
   scene.add(car);vehicleList.push(car);
  }
@@ -291,7 +321,7 @@ function vehicleBlockedAt(x,z,own){
 }
 function updateLife(dt,now){
  for(const p of pedestrians){const u=p.userData;u.phase+=dt*u.speed*3;if(u.talkUntil&&now<u.talkUntil){u.limbs.forEach((limb,i)=>limb.rotation.x=i>1?Math.sin(u.phase*2)*.7:0);continue;}p.position.x=u.origin.x+Math.cos(u.phase*.35)*u.radius;p.position.z=u.origin.z+Math.sin(u.phase*.35)*u.radius;p.rotation.y=Math.atan2(Math.cos(u.phase*.35),-Math.sin(u.phase*.35));u.limbs.forEach((limb,i)=>limb.rotation.x=Math.sin(u.phase+(i%2)*Math.PI)*.38);}
- for(const t of trafficList){const seg=t.segment;if(seg){const half=(seg.length||180)*.44;t.t+=dt*(2.5+t.phase*.12);if(t.t>half)t.t=-half;t.mesh.position.x=seg.x+Math.cos(seg.angle)*t.t;t.mesh.position.z=seg.z-Math.sin(seg.angle)*t.t;t.mesh.rotation.y=Math.PI/2-seg.angle;}t.mesh.userData.wheels.forEach(w=>w.rotation.x+=dt*5);}
+ for(const t of trafficList){const seg=t.segment;if(seg){const half=(seg.length||180)*.44;t.t+=dt*(2.5+t.phase*.12);if(t.t>half)t.t=-half;t.mesh.position.x=seg.x+Math.cos(seg.angle)*t.t;t.mesh.position.z=seg.z-Math.sin(seg.angle)*t.t;t.mesh.rotation.y=Math.PI/2+seg.angle;}t.mesh.userData.wheels.forEach(w=>w.rotation.x+=dt*5);}
  if(playerState.inCar&&playerState.vehicle){
   const v=playerState.vehicle,throttle=playerState.gas,brake=playerState.brake;
   const targetSpeed=throttle?18:brake?(playerState.carSpeed>.75?0:-6.5):0;
@@ -598,7 +628,7 @@ document.querySelector('#startBtn').addEventListener('click',async()=>{
  if(!mapReady){try{await loadOSM();mapReady=true;}catch(err){console.warn(err);addFallback();statusEl.textContent='Резервная 3D-сцена';counterEl.textContent='Нет связи с картой OSM';showToast('Не удалось загрузить карту — включена резервная сцена');}}
  if(!worldLoaded){addFallback();worldLoaded=true;}
  playSfx('tap');ensureEngineAudio();document.querySelector('#quality').value=settings.quality;document.querySelector('#sensitivity').value=String(settings.sensitivity);document.querySelector('#cameraDistance').value=String(settings.cameraDistance);document.querySelector('#xpHud').textContent='XP '+playerState.xp;document.querySelector('#hints').checked=!!settings.hints;document.querySelector('#vibration').checked=!!settings.vibration;document.querySelector('#weather').value=settings.weather;document.querySelector('#timeMode').value=settings.timeMode;document.querySelector('#sound').checked=!!settings.sound;document.querySelector('#miniMapToggle').checked=!!settings.minimap;
- applyQuality();applyWeather(settings.weather);updateSceneTime(0);drawMiniMap();syncVehicleControls();setPaused(false);showToast('Добро пожаловать в Новый Редант');
+ applyQuality();applyWeather(settings.weather);updateSceneTime(0);drawMiniMap();syncVehicleControls();try{await Promise.race([loadVehicleAssets(),new Promise(resolve=>setTimeout(resolve,9000))]);}catch(e){}setPaused(false);showToast('Добро пожаловать в Новый Редант');
 });
 if(!['low','medium','high'].includes(settings.quality))settings.quality='medium';if(!['clear','rain','snow'].includes(settings.weather))settings.weather='clear';if(!['auto','day','night'].includes(settings.timeMode))settings.timeMode='auto';
 applyQuality();applyWeather(settings.weather);document.querySelector('#quality').value=settings.quality;document.querySelector('#weather').value=settings.weather;document.querySelector('#timeMode').value=settings.timeMode;document.querySelector('#sound').checked=!!settings.sound;document.querySelector('#miniMapToggle').checked=!!settings.minimap;cameraSensitivity=(settings.sensitivity||6)/1000;settings.cameraDistance=Number(settings.cameraDistance)||7.8;
