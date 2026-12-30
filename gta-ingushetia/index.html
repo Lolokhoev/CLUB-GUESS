@@ -360,6 +360,7 @@ async function loadOSM(){
  if(!data)throw lastError||new Error('Нет доступного источника OSM');
  const nodes=new Map();
  for(const e of data.elements){if(e.type==='node'&&Number.isFinite(e.lat)&&Number.isFinite(e.lon))nodes.set(e.id,world(e.lat,e.lon));}
+ collectPoiData(data.elements,nodes);
  const buildingGroups=[[],[],[],[]],roadGroups=[[],[],[]],roofGeos=[],windowGeos=[],doorGeos=[],fenceGeos=[];
  let b=0,r=0;
  const ways=data.elements.filter(e=>e.type==='way'&&e.visible!==false);
@@ -554,14 +555,6 @@ addEventListener('keydown',e=>{keys[e.code]=true;});
 addEventListener('keyup',e=>{keys[e.code]=false;});
 setInterval(()=>{if(joyPointer!==null)return;playerState.moveX=(keys.KeyD?1:0)-(keys.KeyA?1:0);playerState.moveY=(keys.KeyS?1:0)-(keys.KeyW?1:0);playerState.gas=!!keys.KeyW;playerState.brake=!!keys.Space;},16);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);applyQuality();});
-document.querySelector('#startBtn').addEventListener('click',async()=>{
- document.querySelector('#start').style.display='none';
- try{if(screen.orientation?.lock)await screen.orientation.lock('landscape');}catch(e){}
- if(!mapReady){
-  try{await loadOSM();mapReady=true;}
-  catch(err){console.warn(err);addFallback();statusEl.textContent='Резервная 3D-сцена';counterEl.textContent='Нет связи с картой OSM';showToast('Не удалось загрузить OSM — включена тестовая сцена');}
- }
-});
 const settingsEl=document.querySelector('#settings');
 function applyQuality(){renderer.setPixelRatio(Math.min(devicePixelRatio||1,settings.quality==='high'?1.55:settings.quality==='low'?.82:1.15));}
 function setPaused(value){paused=value;playerState.moveX=playerState.moveY=0;playerState.gas=false;playerState.brake=false;last=performance.now();if(value&&gameStarted)saveProgress();}
@@ -591,7 +584,7 @@ document.querySelector('#startBtn').addEventListener('click',async()=>{
  applyQuality();applyWeather(settings.weather);updateSceneTime(0);drawMiniMap();syncVehicleControls();setPaused(false);showToast('Добро пожаловать в Новый Редант');
 });
 if(!['low','medium','high'].includes(settings.quality))settings.quality='medium';if(!['clear','rain','snow'].includes(settings.weather))settings.weather='clear';if(!['auto','day','night'].includes(settings.timeMode))settings.timeMode='auto';
-applyQuality();applyWeather(settings.weather);document.querySelector('#quality').value=settings.quality;document.querySelector('#weather').value=settings.weather;document.querySelector('#timeMode').value=settings.timeMode;document.querySelector('#sound').checked=!!settings.sound;document.querySelector('#miniMapToggle').checked=!!settings.minimap;cameraSensitivity=.006;
+applyQuality();applyWeather(settings.weather);document.querySelector('#quality').value=settings.quality;document.querySelector('#weather').value=settings.weather;document.querySelector('#timeMode').value=settings.timeMode;document.querySelector('#sound').checked=!!settings.sound;document.querySelector('#miniMapToggle').checked=!!settings.minimap;cameraSensitivity=(settings.sensitivity||6)/1000;settings.cameraDistance=Number(settings.cameraDistance)||7.8;
 syncVehicleControls();cameraUpdate();drawMiniMap();
 </script>
 </body>
