@@ -4,7 +4,7 @@
   "short_name":"SKORESTREAM",
   "description":"Профессиональная студия футбольных трансляций",
   "lang":"ru",
-  "start_url":"./?v=0.17.0",
+  "start_url":"./?v=0.18.0",
   "scope":"./",
   "display":"standalone",
   "orientation":"any",
