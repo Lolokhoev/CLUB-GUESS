@@ -169,10 +169,10 @@ const glassMat=new THREE.MeshStandardMaterial({color:0x8ba9b7,metalness:.15,roug
 const lampMat=new THREE.MeshStandardMaterial({color:0xffe6a3,emissive:0x8b6428,emissiveIntensity:1.2});
 const vehicleLoader=new GLTFLoader();
 const vehicleAssetDefs=[
- {id:'bluehour',url:'https://raw.githubusercontent.com/zuujis-cc0/free-game-assets-cars/main/models/bluehour/bluehour.glb',license:'CC0',scaleMode:'fit',rotation:0},
- {id:'broadside',url:'https://raw.githubusercontent.com/zuujis-cc0/free-game-assets-cars/main/models/broadside/broadside.glb',license:'CC0',scaleMode:'fit',rotation:0},
- {id:'quickstep',url:'https://raw.githubusercontent.com/zuujis-cc0/free-game-assets-cars/main/models/quickstep/quickstep.glb',license:'CC0',scaleMode:'fit',rotation:0},
- {id:'skipjack',url:'https://raw.githubusercontent.com/zuujis-cc0/free-game-assets-cars/main/models/skipjack/skipjack.glb',license:'CC0',scaleMode:'fit',rotation:0},
+ {id:'bluehour',url:'https://raw.githubusercontent.com/zuujis-cc0/free-game-assets-cars/main/models/bluehour/bluehour.glb',license:'CC0',scaleMode:'fit',rotation:Math.PI},
+ {id:'broadside',url:'https://raw.githubusercontent.com/zuujis-cc0/free-game-assets-cars/main/models/broadside/broadside.glb',license:'CC0',scaleMode:'fit',rotation:Math.PI},
+ {id:'quickstep',url:'https://raw.githubusercontent.com/zuujis-cc0/free-game-assets-cars/main/models/quickstep/quickstep.glb',license:'CC0',scaleMode:'fit',rotation:Math.PI},
+ {id:'skipjack',url:'https://raw.githubusercontent.com/zuujis-cc0/free-game-assets-cars/main/models/skipjack/skipjack.glb',license:'CC0',scaleMode:'fit',rotation:Math.PI},
  {id:'vaz2109',url:'https://raw.githubusercontent.com/DeZuST/minus-34-city/main/assets/cars/vaz2109-taxi.glb',license:'CC-BY-4.0',scaleMode:'fixed',scale:.1,rotation:Math.PI,label:'ВАЗ-2109 TAXI'}
 ];
 let vehicleAssetTemplates=[],vehicleAssetsLoaded=false,vehicleAssetsLoading=false;
@@ -189,15 +189,38 @@ function installVehicleAsset(target,asset){
  target.userData.wheels=wheels;target.userData.frontWheels=front;target.userData.assetModel=true;target.userData.length=asset.config.id==='vaz2109'?4.0:4.35;target.userData.width=asset.config.id==='vaz2109'?1.65:2;target.userData.kind=asset.config.label||asset.config.id;
 }
 async function loadVehicleAssets(){
- if(vehicleAssetsLoaded||vehicleAssetsLoading)return;vehicleAssetsLoading=true;statusEl.textContent='Загрузка моделей транспорта…';
+ if(vehicleAssetsLoaded||vehicleAssetsLoading)return;
+ vehicleAssetsLoading=true;statusEl.textContent='Загрузка моделей транспорта…';
+ const outcomes=await Promise.allSettled(vehicleAssetDefs.map(config=>vehicleLoader.loadAsync(config.url)));
+ vehicleAssetTemplates=[];
+ outcomes.forEach((result,index)=>{
+  const config=vehicleAssetDefs[index];
+  if(result.status==='fulfilled')vehicleAssetTemplates.push({scene:result.value.scene,config});
+  else console.warn('Vehicle asset unavailable:',config.id,result.reason);
+ });
  try{
-  const loaded=await Promise.all(vehicleAssetDefs.map(config=>vehicleLoader.loadAsync(config.url)));
-  vehicleAssetTemplates=loaded.map((g,i)=>({scene:g.scene,config:vehicleAssetDefs[i]}));
-  vehicleList.forEach((v,i)=>{const index=[4,0,4,1,2,4,3,4,0,4,1,2,4,3,0,4][i%16];installVehicleAsset(v,vehicleAssetTemplates[index]);});
-  trafficList.forEach((t,i)=>installVehicleAsset(t.mesh,vehicleAssetTemplates[i===0?4:i%4]));
-  vehicleAssetsLoaded=true;statusEl.textContent='Модели транспорта загружены';showToast('ВАЗ-2109 и дополнительные автомобили загружены');
- }catch(err){console.warn('Vehicle GLB pack unavailable; keeping procedural cars',err);statusEl.textContent=worldLoaded?'Мир загружен · базовые модели транспорта':'Мир загружен';}
- finally{vehicleAssetsLoading=false;}
+  const taxi=vehicleAssetTemplates.find(asset=>asset.config.id==='vaz2109');
+  const generic=vehicleAssetTemplates.filter(asset=>asset.config.license==='CC0');
+  if(vehicleAssetTemplates.length===0)throw new Error('All external vehicle assets failed to load');
+  const distribution=[4,0,4,1,2,4,3,4,0,4,1,2,4,3,0,4];
+  vehicleList.forEach((vehicle,index)=>{
+   const useTaxi=!!taxi&&[0,2,5,7,10,12,15].includes(index);
+   const asset=useTaxi?taxi:(generic.length?generic[distribution[index%distribution.length]%generic.length]:vehicleAssetTemplates[index%vehicleAssetTemplates.length]);
+   installVehicleAsset(vehicle,asset);
+  });
+  trafficList.forEach((traffic,index)=>{
+   const asset=index===0&&taxi?taxi:(generic.length?generic[index%generic.length]:vehicleAssetTemplates[index%vehicleAssetTemplates.length]);
+   installVehicleAsset(traffic.mesh,asset);
+  });
+  vehicleAssetsLoaded=true;
+  const labels=vehicleAssetTemplates.map(asset=>asset.config.label||asset.config.id);
+  statusEl.textContent='3D-модели транспорта готовы';
+  showToast('Транспорт загружен: '+labels.length+' моделей');
+ }catch(err){
+  console.warn('Vehicle GLB pack unavailable; keeping procedural cars',err);
+  statusEl.textContent=worldLoaded?'Мир загружен · резервный транспорт':'Мир загружен';
+  vehicleAssetsLoaded=true;
+ }finally{vehicleAssetsLoading=false;}
 }
 
 function makeCar(kind='sedan',color=0x9ca6ad){
@@ -260,7 +283,7 @@ function populateLife(){
  for(let i=0;i<7;i++){
   const car=makeCar(i%4===0?'niva':i%3===0?'priora':'granta',colors[(i+2)%colors.length]);
   const seg=roadSegments[(i*7)%Math.max(1,roadSegments.length)];
-  if(seg){car.position.set(seg.x,0,seg.z);car.rotation.y=Math.PI/2-seg.angle;}
+  if(seg){car.position.set(seg.x,0,seg.z);car.rotation.y=Math.PI/2+seg.angle;}
   else car.position.set(-65+i*20,0,-95);
   scene.add(car);trafficList.push({mesh:car,segment:seg||null,t:seg?(Math.random()-.5)*(seg.length||80):Math.random()*40,phase:i});
  }
