@@ -415,7 +415,60 @@ function blockedAt(x,z,radius=.75){
  for(const box of worldObstacles){const nx=Math.max(box.minX,Math.min(x,box.maxX)),nz=Math.max(box.minZ,Math.min(z,box.maxZ));if((x-nx)*(x-nx)+(z-nz)*(z-nz)<radius*radius)return true;}
  return false;
 }
-function cameraUpdate(){
+function buildWorldCollision(){
+ try{scene.remove(player);worldOctree.clear();worldOctree.fromGraphNode(scene);scene.add(player);player.position.set(playerState.x,playerState.y,playerState.z);collisionReady=true;}
+ catch(err){scene.add(player);collisionReady=false;console.warn('Octree collision unavailable',err);}
+}
+function applyWeather(mode){
+ settings.weather=mode;weatherParticles.visible=mode!=='clear';weatherMaterial.color.set(mode==='snow'?0xf0f5ff:0xa8c6e8);weatherMaterial.size=mode==='snow'?.19:.075;weatherMaterial.opacity=mode==='snow'?.9:.58;persistSettings();
+}
+function updateWeather(dt){
+ if(settings.weather==='clear')return;const p=weatherGeometry.attributes.position.array,fall=settings.weather==='snow'?4.2:18;
+ for(let i=0;i<weatherCount;i++){const k=i*3;p[k+1]-=fall*dt;p[k]+=dt*(settings.weather==='snow'?1.1:.25);if(p[k+1]<playerState.y-.5){p[k]=playerState.x+(Math.random()-.5)*90;p[k+1]=playerState.y+22+Math.random()*18;p[k+2]=playerState.z+(Math.random()-.5)*90;}}
+ weatherGeometry.attributes.position.needsUpdate=true;
+}
+function updateSceneTime(dt){
+ if(settings.timeMode==='auto')gameHours=(gameHours+dt*.026)%24;else gameHours=settings.timeMode==='night'?22:13;
+ const phase=(gameHours-6)/12*Math.PI,day=THREE.MathUtils.clamp(Math.sin(phase),0,1);
+ const nightColor=new THREE.Color(0x101b32),dayColor=new THREE.Color(0x9ab5cc),dawnColor=new THREE.Color(0xd38f68);const color=nightColor.clone().lerp(dayColor,day);
+ if((gameHours>5&&gameHours<8)||(gameHours>17&&gameHours<20))color.lerp(dawnColor,.28);
+ scene.background.copy(color);scene.fog.color.copy(color);hemi.intensity=.42+day*1.75;sun.intensity=.12+day*2.15;sun.position.set(Math.cos(phase)*390,Math.max(28,day*520),Math.sin(phase)*260);
+ const hour=String(Math.floor(gameHours)).padStart(2,'0'),minute=String(Math.floor((gameHours%1)*60)).padStart(2,'0');
+ document.querySelector('#clockHud').textContent=(day>.2?'ДЕНЬ':'НОЧЬ')+' · '+hour+':'+minute+' · '+(settings.weather==='clear'?'ЯСНО':settings.weather==='rain'?'ДОЖДЬ':'СНЕГ');
+}
+function createMissionMarker(){
+ if(mission.marker){scene.remove(mission.marker);mission.marker=null;}let best=null,bestScore=Infinity;
+ for(const seg of roadSegments){const d=Math.hypot(seg.x-playerState.x,seg.z-playerState.z);if(d>110&&d<520&&Math.abs(d-270)<bestScore){best=seg;bestScore=Math.abs(d-270);}}
+ const target=best?{x:best.x+Math.cos(best.angle+Math.PI/2)*3,z:best.z-Math.sin(best.angle+Math.PI/2)*3}:{x:playerState.x+180,z:playerState.z-160};mission.target=new THREE.Vector3(target.x,0,target.z);
+ const group=new THREE.Group();const ring=new THREE.Mesh(new THREE.TorusGeometry(4.6,.24,7,30),new THREE.MeshStandardMaterial({color:0x55a5ff,emissive:0x164e93,emissiveIntensity:1.6}));ring.rotation.x=Math.PI/2;ring.position.y=.35;group.add(ring);
+ const beam=new THREE.Mesh(new THREE.CylinderGeometry(.22,.65,12,10,1,true),new THREE.MeshBasicMaterial({color:0x4c9dff,transparent:true,opacity:.2,depthWrite:false,side:THREE.DoubleSide}));beam.position.y=7;group.add(beam);
+ const orb=new THREE.Mesh(new THREE.SphereGeometry(1.05,14,10),new THREE.MeshStandardMaterial({color:0x8bc4ff,emissive:0x2d83ff,emissiveIntensity:2}));orb.position.y=13;group.add(orb);
+ group.position.copy(mission.target);group.visible=false;scene.add(group);mission.marker=group;
+}
+function startMission(){
+ if(!mission.marker)createMissionMarker();if(!mission.marker)return;mission.active=true;mission.marker.visible=true;document.querySelector('#missionHud').style.display='block';document.querySelector('#missionTitle').textContent='ДОСТАВКА · ЗАДАНИЕ';document.querySelector('#missionDistance').textContent='Доберись до синего маркера';document.querySelector('#missionBtn').textContent='В ПУТИ';playSfx('mission');showToast('Новое задание: доставка');
+}
+function updateMission(dt){
+ if(!mission.marker)return;mission.marker.rotation.y+=dt*.65;const pulse=1+Math.sin(performance.now()*.003)*.08;mission.marker.scale.setScalar(pulse);
+ if(!mission.active||!mission.target)return;const d=Math.hypot(mission.target.x-playerState.x,mission.target.z-playerState.z);document.querySelector('#missionDistance').textContent='До точки: '+Math.round(d)+' м · Награда: 100 XP';
+ if(d<11){mission.active=false;mission.completed++;playerState.xp+=100;mission.marker.visible=false;document.querySelector('#missionTitle').textContent='ЗАДАНИЕ ВЫПОЛНЕНО';document.querySelector('#missionDistance').textContent='+100 XP · Всего '+playerState.xp+' XP';document.querySelector('#missionBtn').textContent='ЕЩЁ';playSfx('mission');showToast('Доставка выполнена · +100 XP');}
+}
+function drawMiniMap(){
+ if(!settings.minimap){mapCanvas.style.display='none';return;}mapCanvas.style.display='block';const c=mapCtx,w=mapCanvas.width,h=mapCanvas.height,scale=w/340;c.clearRect(0,0,w,h);c.fillStyle='rgba(8,18,31,.94)';c.fillRect(0,0,w,h);
+ c.save();c.translate(w/2-playerState.x*scale,h/2-playerState.z*scale);c.lineCap='round';
+ for(const r of roadSegments){const len=Math.min(r.length||40,260),dx=Math.cos(r.angle)*len*.5*scale,dy=-Math.sin(r.angle)*len*.5*scale;c.beginPath();c.moveTo(r.x*scale-dx,r.z*scale-dy);c.lineTo(r.x*scale+dx,r.z*scale+dy);c.strokeStyle='#65788e';c.lineWidth=2.2;c.stroke();}
+ for(const v of vehicleList){c.fillStyle='#bdc9d6';c.fillRect(v.position.x*scale-2,v.position.z*scale-2,4,4);}for(const p of pedestrians){c.fillStyle='#d5b08a';c.fillRect(p.position.x*scale-1,p.position.z*scale-1,2,2);}
+ if(mission.active&&mission.target){c.beginPath();c.arc(mission.target.x*scale,mission.target.z*scale,5,0,Math.PI*2);c.fillStyle='#56a6ff';c.fill();}c.restore();
+ c.save();c.translate(w/2,h/2);c.rotate(-playerState.yaw);c.beginPath();c.moveTo(0,-9);c.lineTo(6,7);c.lineTo(0,4);c.lineTo(-6,7);c.closePath();c.fillStyle='#fff';c.fill();c.restore();c.strokeStyle='#ffffff30';c.lineWidth=3;c.strokeRect(1.5,1.5,w-3,h-3);
+}
+function movePlayerCollision(dx,dy,dz){
+ if(!collisionReady){const nx=playerState.x+dx,nz=playerState.z+dz;if(!blockedAt(nx,playerState.z,.72))playerState.x=nx;if(!blockedAt(playerState.x,nz,.72))playerState.z=nz;playerState.y=Math.max(0,playerState.y+dy);return;}
+ playerCollider.start.set(playerState.x,playerState.y+.35,playerState.z);playerCollider.end.set(playerState.x,playerState.y+1.35,playerState.z);playerCollider.translate(new THREE.Vector3(dx,dy,dz));
+ const hit=worldOctree.capsuleIntersect(playerCollider);if(hit){playerCollider.translate(hit.normal.multiplyScalar(hit.depth));if(hit.normal.y>.45){playerState.grounded=true;playerState.vy=Math.max(0,playerState.vy);}}
+ playerState.x=playerCollider.start.x;playerState.y=Math.max(0,playerCollider.start.y-.35);playerState.z=playerCollider.start.z;
+}
+
+function cameraUpdate(dt=0){
  const distance=7.8,side=Math.sin(playerState.yaw)*distance,back=Math.cos(playerState.yaw)*distance;
  const target=new THREE.Vector3(playerState.x,playerState.y+1.55,playerState.z);
  camera.position.set(playerState.x-side,playerState.y+(playerState.inCar?3.1:2.9+playerState.pitch*3.1),playerState.z+back*(playerState.inCar?1.45:1));
