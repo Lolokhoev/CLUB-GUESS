@@ -1248,7 +1248,7 @@ function updateStudioMonitors(){
  const p=$('programSceneMonitor'),v=$('previewSceneMonitor'),status=$('programMonitorStatus'),feed=$('programFeedStatus');
  if(p)p.textContent=sceneName;
  if(v)v.textContent=previewName;
- if(status){status.textContent=recorder&&recorder.state==='recording'?'RECORDING':scene==='live'?'STANDBY':'ON AIR';status.classList.toggle('is-on-air',scene!=='live')}
+ if(status){status.textContent=recorder&&recorder.state==='recording'?'RECORDING':scene==='live'?(stream?'CAMERA':'STANDBY'):'ON AIR';status.classList.toggle('is-on-air',scene!=='live')}
  if(feed)feed.textContent=stream?'СИГНАЛ '+(cameraVideo.videoWidth||0)+'×'+(cameraVideo.videoHeight||0):'КАМЕРА НЕ ПОДКЛЮЧЕНА · ЛОКАЛЬНЫЙ ВЫХОД';
  const notice=$('orientationNotice');
  if(notice)notice.hidden=!(broadcastMode&&(window.innerHeight>window.innerWidth));
