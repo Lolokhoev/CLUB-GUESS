@@ -4,11 +4,11 @@
   "short_name":"SKORESTREAM",
   "description":"Профессиональная студия футбольных трансляций",
   "lang":"ru",
-  "start_url":"./",
+  "start_url":"./?v=0.14.0",
   "scope":"./",
   "display":"standalone",
   "orientation":"any",
-  "background_color":"#07140D",
-  "theme_color":"#07140D",
+  "background_color":"#F3F5FA",
+  "theme_color":"#F3F5FA",
   "icons":[{"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
 }
