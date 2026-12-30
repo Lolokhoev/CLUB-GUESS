@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#F5F6FA"><meta name="description" content="SKORESTREAM — профессиональная студия футбольных трансляций">
-<link rel="manifest" href="./manifest.webmanifest?v=0.17.0"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="stylesheet" href="./styles.css?v=0.17.0">
-<title>SKORESTREAM 0.17.0 — Студия футбольных трансляций</title></head><body>
+<meta name="theme-color" content="#111821"><meta name="description" content="SKORESTREAM — профессиональная студия футбольных трансляций">
+<link rel="manifest" href="./manifest.webmanifest?v=0.18.0"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="stylesheet" href="./styles.css?v=0.18.0">
+<title>SKORESTREAM 0.18.0 — Студия футбольных трансляций</title></head><body>
 <div class="rotate-guard"><div class="rotate-icon">↻</div><b>ПОВЕРНИТЕ ТЕЛЕФОН</b><span>Студия рассчитана на горизонтальный экран 16:9</span></div>
 <div class="intro-screen dismissed" id="introScreen">
  <div class="intro-grid"></div><div class="intro-orbit one"></div><div class="intro-orbit two"></div><div class="intro-sweep"></div>
@@ -14,16 +14,29 @@
 <header class="topbar">
  <div class="brand-lockup"><div class="brand-symbol">S<span>.</span></div><div><div class="brand-name">SKORE<span>STREAM</span></div><div class="brand-caption">СТУДИЯ ТРАНСЛЯЦИИ</div></div></div>
  <div class="top-status"><i id="statusLed"></i><span id="statusText">СТУДИЯ ГОТОВА</span><em></em><small>ЭФИР</small><b id="programName">В ЭФИРЕ</b></div>
- <div class="top-actions"><button class="icon-button live-quick-toggle" id="liveModeHeaderBtn" title="Открыть эфирный режим" aria-label="Открыть эфирный режим"><span data-control-icon><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9a10 10 0 0 0 0 6M19 9a10 10 0 0 1 0 6M8 11a6 6 0 0 0 0 2M16 11a6 6 0 0 1 0 2"/><circle cx="12" cy="12" r="2"/><path d="M12 14v7"/></svg></span></button><span class="version-tag">ВЕРСИЯ 0.17.0</span><button class="icon-button" id="introAgain" title="Открыть заставку" aria-label="Открыть заставку"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1-4.4-4.3 6.1-.9L12 3Z"/></svg></button><button class="icon-button" id="fullscreenBtn" title="Полный экран" aria-label="Полный экран"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 3H4a1 1 0 0 0-1 1v4M16 3h4a1 1 0 0 1 1 1v4M3 16v4a1 1 0 0 0 1 1h4M21 16v4a1 1 0 0 1-1 1h-4"/></svg></button><button class="icon-button" id="installBtn" hidden title="Установить" aria-label="Установить"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></svg></button></div>
+ <div class="top-actions"><button class="icon-button live-quick-toggle" id="liveModeHeaderBtn" title="Открыть эфирный режим" aria-label="Открыть эфирный режим"><span data-control-icon><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9a10 10 0 0 0 0 6M19 9a10 10 0 0 1 0 6M8 11a6 6 0 0 0 0 2M16 11a6 6 0 0 1 0 2"/><circle cx="12" cy="12" r="2"/><path d="M12 14v7"/></svg></span></button><span class="version-tag">ВЕРСИЯ 0.18.0</span><button class="icon-button" id="introAgain" title="Открыть заставку" aria-label="Открыть заставку"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1-4.4-4.3 6.1-.9L12 3Z"/></svg></button><button class="icon-button" id="fullscreenBtn" title="Полный экран" aria-label="Полный экран"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 3H4a1 1 0 0 0-1 1v4M16 3h4a1 1 0 0 1 1 1v4M3 16v4a1 1 0 0 0 1 1h4M21 16v4a1 1 0 0 1-1 1h-4"/></svg></button><button class="icon-button" id="installBtn" hidden title="Установить" aria-label="Установить"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></svg></button></div>
 </header>
 <main class="studio-layout">
 <section class="stage-column">
- <div class="stage-header"><div><span class="eyebrow">01 / МОНИТОР ЭФИРА</span><h1>ПРОГРАММА <span id="liveChip" class="live-chip">ОЖИДАНИЕ</span></h1></div>
+ <div class="stage-header"><div><span class="eyebrow">SKORESTREAM / PRODUCTION</span><h1>МОНИТОРЫ <span id="liveChip" class="live-chip">ОЖИДАНИЕ</span></h1></div>
  <div class="stage-metrics"><span><i></i><b id="sourceResolution">1280×720</b><small>ВЫХОД</small></span><span><b id="fpsMetric">30</b><small>КАДР/С</small></span><span><b>16:9</b><small>ФОРМАТ</small></span></div></div>
- <div class="program-frame"><canvas id="outputCanvas" width="1280" height="720"></canvas><video id="cameraVideo" autoplay muted playsinline></video><video id="replayVideo" muted playsinline></video>
+ 
+<div id="orientationNotice" class="orientation-notice" role="status" hidden><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M8 4h8M8 20h8"/></svg><span><b>Горизонтальный режим</b><small>Поверните телефон для полного рабочего экрана. Пульт остаётся доступен.</small></span></div>
+ <div class="monitor-wall">
+ <section class="monitor-card program-monitor" aria-label="Программа, локальный выход">
+  <div class="monitor-topline"><div class="monitor-title"><span class="monitor-status-dot program-dot"></span><b>PROGRAM</b><small>ВЫХОД ПРОГРАММЫ</small></div><span class="monitor-chip program-chip" id="programMonitorStatus">STANDBY</span></div>
+  <div class="program-frame"><canvas id="outputCanvas" width="1280" height="720"></canvas><video id="cameraVideo" autoplay muted playsinline></video><video id="replayVideo" muted playsinline></video>
   <div id="frameEmpty" class="frame-empty"><div class="viewfinder">＋</div><b>МОНИТОР ЭФИРА</b><span>Подключите камеру для предпросмотра</span></div><div class="frame-corner">SKORE · ВЫХОД ЭФИРА</div></div>
+  <div class="monitor-bottomline"><b id="programSceneMonitor">ГОТОВ К РАБОТЕ</b><span id="programFeedStatus">КАМЕРА НЕ ПОДКЛЮЧЕНА · ЛОКАЛЬНЫЙ ВЫХОД</span></div>
+ </section>
+ <section class="monitor-card preview-monitor preview-monitor-persistent" aria-label="Предварительный просмотр">
+  <div class="monitor-topline"><div class="monitor-title"><span class="monitor-status-dot preview-dot"></span><b>PREVIEW</b><small>ПРЕДПРОСМОТР</small></div><span class="monitor-chip preview-chip">ГОТОВ К ВЫВОДУ</span></div>
+  <canvas id="previewCanvas" width="640" height="360"></canvas>
+  <div class="monitor-bottomline"><b id="previewSceneMonitor">ПРЕДМАТЧЕВАЯ ЗАСТАВКА</b><span>НЕ В ЭФИРЕ</span></div>
+ </section>
+</div>
  <div class="stage-toolbar"><div class="toolbar-group"><button id="liveModeBtn" class="action-button live-mode-button"><span class="action-icon" data-control-icon><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9a10 10 0 0 0 0 6M19 9a10 10 0 0 1 0 6M8 11a6 6 0 0 0 0 2M16 11a6 6 0 0 1 0 2"/><circle cx="12" cy="12" r="2"/><path d="M12 14v7"/></svg></span><span class="button-label">ЭФИРНЫЙ РЕЖИМ</span></button><button id="cameraBtn" class="action-button primary"><span class="action-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="m16 10 5-3v10l-5-3z"/></svg></span><span class="button-label">КАМЕРА</span></button><button id="flipBtn" class="action-button" disabled><span class="action-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 7v5h-5M4 17v-5h5M5 9a7 7 0 0 1 12-3l3 2M4 15l3 3a7 7 0 0 0 12-3"/></svg></span><span class="button-label">СМЕНИТЬ</span></button><button id="recordBtn" class="action-button record-action" disabled><span class="action-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg></span><span class="button-label">ЗАПИСЬ</span></button></div>
-  <div class="toolbar-group"><button id="showIntroBtn" class="action-button"><span class="action-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 21V4m0 1h13l-2.5 4L18 13H5"/></svg></span><span class="button-label">ЗАСТАВКА</span></button><button id="replayBtn" class="action-button" disabled><span class="action-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg></span><span class="button-label">ПОВТОР</span></button><button id="downloadBtn" class="action-button" disabled><span class="action-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></svg></span><span class="button-label">СОХРАНИТЬ</span></button></div></div>
+  <div class="toolbar-group"><button id="takeProgram" class="action-button take-program-button"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg><span>TAKE · В ЭФИР</span></button><button id="clearProgramBtn" class="action-button clear-program-button" title="Снять графику с программы"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg><span>СБРОС</span></button><button id="showIntroBtn" class="action-button"><span class="action-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 21V4m0 1h13l-2.5 4L18 13H5"/></svg></span><span class="button-label">ЗАСТАВКА</span></button><button id="replayBtn" class="action-button" disabled><span class="action-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg></span><span class="button-label">ПОВТОР</span></button><button id="downloadBtn" class="action-button" disabled><span class="action-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></svg></span><span class="button-label">СОХРАНИТЬ</span></button></div></div>
  <div class="stage-footer"><span id="cameraInfo">Источник: не подключён</span><span id="recordInfo">Запись выключена</span><span>ВЫХОД ЭФИРА · ЛОКАЛЬНО</span></div>
 </section>
 <aside class="control-column">
@@ -37,11 +50,11 @@
  <div class="tab-content">
   <section class="tab-panel" id="tab-director">
    <div class="panel-card director-card"><div class="card-heading"><div><span class="eyebrow">ПРЯМОЙ ЭФИР / 01</span><h2>РЕЖИССЁРСКИЙ ПУЛЬТ</h2></div><span class="on-air-badge">ПРЕДПРОСМОТР / ЭФИР</span></div>
-    <div class="preview-monitor"><div class="monitor-head"><b>ПРЕДПРОСМОТР</b><span>НЕ В ЭФИРЕ</span></div><canvas id="previewCanvas" width="640" height="360"></canvas></div>
+    
     <p class="helper">Выбери сцену в разделе «Графика», проверь предпросмотр и выведи её в эфир.</p>
     <button class="section-link" type="button" data-open-tab="replay"><span>ПОВТОРЫ И ОБЗОРЫ</span><b>ОТКРЫТЬ →</b></button>
     <div class="two-fields"><label class="field-label">ПЕРЕХОД<select id="transitionStyle"><option value="stinger">ЗАСТАВКА SKORE</option><option value="cut">СКЛЕЙКА · МГНОВЕННО</option></select></label></div>
-    <div class="button-row director-actions"><button id="takeProgram" class="action-button primary">ВЫВЕСТИ В ЭФИР →</button></div>
+    
     
    </div>
    <div class="panel-card"><div class="card-heading"><div><span class="eyebrow">ИСТОЧНИКИ ВИДЕО</span><h2>ИСТОЧНИКИ ВИДЕО И ЗВУКА</h2></div></div>
@@ -295,4 +308,4 @@
 </main>
 <footer class="bottom-bar"><span>SKORESTREAM <b>СТУДИЯ ТРАНСЛЯЦИИ</b></span><span id="footerState">НЕТ ИСТОЧНИКА КАМЕРЫ</span><span>ВЫХОД ЭФИРА <i>◆</i></span></footer>
 </div>
-<script src="./graphics-templates.js?v=0.17.0" defer></script><script src="./app.js?v=0.17.0" defer></script></body></html>
+<script src="./graphics-templates.js?v=0.18.0" defer></script><script src="./app.js?v=0.18.0" defer></script></body></html>
