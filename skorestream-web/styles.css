@@ -2451,3 +2451,11 @@ html,body{background:var(--studio-bg)!important;color:var(--studio-ink)!importan
  .scene-queue-tool{width:25px;min-height:25px}
 }
 @media(prefers-reduced-motion:reduce){.scene-queue-item,.scene-queue-tool{transition:none!important}}
+
+
+/* SKORESTREAM 0.22 — match protocol correction controls */
+.event-protocol-actions{display:flex;align-items:center;gap:7px;flex:0 0 auto}
+.undo-event-button{min-height:28px;padding:0 8px;border:1px solid #dfe5ef;border-radius:7px;background:#f8f9fc;color:#52617a;font-size:8px;font-weight:800;letter-spacing:.025em}
+.undo-event-button:disabled{opacity:.42;cursor:not-allowed}
+.undo-event-button:not(:disabled):active{background:#edf0ff;border-color:#bac5ff;color:#425ad3}
+@media(max-width:390px){.event-protocol-actions{gap:4px}.undo-event-button{font-size:7px;padding:0 6px}}
