@@ -460,7 +460,7 @@ $('addedMinutes').addEventListener('change',()=>{const n=Math.max(0,Math.min(30,
 document.querySelectorAll('.period-button').forEach(b=>b.addEventListener('click',()=>{if(activePeriod!==b.dataset.period){activePeriod=b.dataset.period;clockRunning=false;clockSeconds=0;clockFrame=0;setControlLabel('clockStart','СТАРТ');updateClock();document.querySelectorAll('.period-button').forEach(x=>x.classList.toggle('active',x===b));log('Период: '+b.textContent+' · таймер нового периода сброшен')}}));
 function recordMatchEvent(type,color,options={}){
  const side=options.side||value('eventTeam')||'home',team=value(side==='home'?'homeName':'awayName'),player=value('eventPlayer'),assist=value('eventAssist'),out=value('eventPlayerOut');
- const event={id:String(Date.now()+Math.random()),period:activePeriod,clock:clockText(),minute:matchMinuteLabel(),type,side,team,player,assist:type==='ГОЛ'?assist:'',out};
+ const event={id:String(Date.now()+Math.random()),period:activePeriod,clock:clockText(),minute:matchMinuteLabel(),type,side,team,player,assist:type==='ГОЛ'?assist:'',out,seasonName:currentSeasonName()};
  if(options.penaltyBefore)event.penaltyBefore={...options.penaltyBefore};
  matchEvents.push(event);if(matchEvents.length>200)matchEvents.shift();
  if(type==='ГОЛ')addSeasonPlayerStat(side,player,'goals');
@@ -645,9 +645,11 @@ function currentSeasonStats(){
  return savedState.seasonStatsByName[season];
 }
 function seasonPlayerKey(side,name){return (side||'home')+'|'+String(name||'').trim().toLocaleLowerCase('ru-RU')}
-function addSeasonPlayerStat(side,name,field,delta=1){
+function addSeasonPlayerStat(side,name,field,delta=1,seasonName=currentSeasonName()){
  const clean=String(name||'').trim();if(!clean)return;
- const key=seasonPlayerKey(side,clean),stats=currentSeasonStats();
+ if(!savedState.seasonStatsByName||typeof savedState.seasonStatsByName!=='object')savedState.seasonStatsByName={};
+ const season=String(seasonName||currentSeasonName());if(!savedState.seasonStatsByName[season])savedState.seasonStatsByName[season]={};
+ const key=seasonPlayerKey(side,clean),stats=savedState.seasonStatsByName[season];
  if(!stats[key])stats[key]={name:clean,team:value(side==='away'?'awayName':'homeName')||(side==='away'?'Гости':'Хозяева'),goals:0,assists:0,yellow:0,red:0};
  stats[key][field]=Math.max(0,(Number(stats[key][field])||0)+delta);
  if(!stats[key].goals&&!stats[key].assists&&!stats[key].yellow&&!stats[key].red)delete stats[key];
@@ -725,15 +727,14 @@ function undoLastMatchEvent(){
  const side=event.side||'home';
  if(event.type==='ГОЛ'){
   adjustScore(side,-1,{log:false,recordMoment:false});
-  addSeasonPlayerStat(side,event.player,'goals',-1);
-  if(event.assist)addSeasonPlayerStat(side,event.assist,'assists',-1);
+  addSeasonPlayerStat(side,event.player,'goals',-1,event.seasonName);
+  if(event.assist)addSeasonPlayerStat(side,event.assist,'assists',-1,event.seasonName);
  }else if(event.type==='ЖЁЛТАЯ КАРТОЧКА'||event.type==='КРАСНАЯ КАРТОЧКА'){
   const stat=event.type==='ЖЁЛТАЯ КАРТОЧКА'?'yellow':'red';
-  const id=side==='home'?'homeYellow':'awayYellow';
   const cardId=stat==='yellow'?(side==='home'?'homeYellow':'awayYellow'):(side==='home'?'homeRed':'awayRed');
   const next=Math.max(0,(Number(value(cardId))||0)-1);
   $(cardId).value=String(next);savedState[cardId]=String(next);
-  addSeasonPlayerStat(side,event.player,stat,-1);
+  addSeasonPlayerStat(side,event.player,stat,-1,event.seasonName);
  }else if(event.type==='ПЕНАЛЬТИ · ГОЛ'||event.type==='ПЕНАЛЬТИ · ПРОМАХ'){
   const before=event.penaltyBefore;
   if(before){
