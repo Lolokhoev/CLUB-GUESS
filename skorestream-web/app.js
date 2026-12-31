@@ -431,7 +431,7 @@ function updateClock(){
  }
 }
 setInterval(updateClock,200);
-function adjustScore(side,delta){if(side==='home'){scoreHome=Math.max(0,Math.min(99,scoreHome+delta));scorePulse.home=performance.now()}else{scoreAway=Math.max(0,Math.min(99,scoreAway+delta));scorePulse.away=performance.now()}updateScore();const name=value(side==='home'?'homeName':'awayName');log((delta>0?'Гол: ':'Изменение счёта: ')+name);if(delta>0){setEvent('ГОЛ',name,getAccent());saveMoment('ГОЛ · '+name)}}
+function adjustScore(side,delta,options={}){if(side==='home'){scoreHome=Math.max(0,Math.min(99,scoreHome+delta));scorePulse.home=performance.now()}else{scoreAway=Math.max(0,Math.min(99,scoreAway+delta));scorePulse.away=performance.now()}updateScore();const name=value(side==='home'?'homeName':'awayName');if(options.log!==false)log((delta>0?'Гол: ':'Изменение счёта: ')+name);if(delta>0){setEvent('ГОЛ',name,getAccent());if(options.recordMoment!==false)saveMoment('ГОЛ · '+name)}}
 function parseImageFile(file,maxW,maxH){return new Promise((resolve,reject)=>{if(!file||!file.type.startsWith('image/'))return reject(new Error('Выбери изображение'));if(file.size>12*1024*1024)return reject(new Error('Файл больше 12 МБ'));const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{try{const scale=Math.min(1,maxW/img.naturalWidth,maxH/img.naturalHeight),w=Math.max(1,Math.round(img.naturalWidth*scale)),h=Math.max(1,Math.round(img.naturalHeight*scale)),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);const data=c.toDataURL('image/webp',.84);URL.revokeObjectURL(url);resolve(data)}catch(e){URL.revokeObjectURL(url);reject(e)}};img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('Не удалось прочитать изображение'))};img.src=url})}
 function parsePngLogo(file,maxW,maxH){return new Promise((resolve,reject)=>{if(!file||file.type!=='image/png')return reject(new Error('Эмблему нужно загрузить в формате PNG.'));if(file.size>12*1024*1024)return reject(new Error('PNG-файл больше 12 МБ.'));const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{try{const scale=Math.min(1,maxW/img.naturalWidth,maxH/img.naturalHeight),w=Math.max(1,Math.round(img.naturalWidth*scale)),h=Math.max(1,Math.round(img.naturalHeight*scale)),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);const data=c.toDataURL('image/png');URL.revokeObjectURL(url);resolve(data)}catch(e){URL.revokeObjectURL(url);reject(e)}};img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('Не удалось прочитать PNG-файл'))};img.src=url})}
 function showLogoPreview(id,data,letter){const el=$(id);if(!el)return;el.replaceChildren();if(data){const img=document.createElement('img');img.src=data;img.alt='Эмблема';el.append(img)}else el.textContent=letter}
@@ -458,22 +458,22 @@ $('clockStart').onclick=()=>{if(clockRunning){clockFrame=clockSeconds;clockRunni
 $('clockReset').onclick=()=>{clockRunning=false;clockSeconds=0;clockFrame=0;setControlLabel('clockStart','СТАРТ');updateClock();log('Таймер сброшен')};
 $('addedMinutes').addEventListener('change',()=>{const n=Math.max(0,Math.min(30,Number(value('addedMinutes'))||0));$('addedMinutes').value=String(n);savedState.addedMinutes=String(n);persist();updateClock()});
 document.querySelectorAll('.period-button').forEach(b=>b.addEventListener('click',()=>{if(activePeriod!==b.dataset.period){activePeriod=b.dataset.period;clockRunning=false;clockSeconds=0;clockFrame=0;setControlLabel('clockStart','СТАРТ');updateClock();document.querySelectorAll('.period-button').forEach(x=>x.classList.toggle('active',x===b));log('Период: '+b.textContent+' · таймер нового периода сброшен')}}));
-function recordMatchEvent(type,color){
- const side=value('eventTeam')||'home',team=value(side==='home'?'homeName':'awayName'),player=value('eventPlayer'),assist=value('eventAssist'),out=value('eventPlayerOut');
- const event={id:String(Date.now()+Math.random()),period:activePeriod,clock:clockText(),minute:matchMinuteLabel(),type,side,team,player,assist: type==='ГОЛ'?assist:'',out};
+function recordMatchEvent(type,color,options={}){
+ const side=options.side||value('eventTeam')||'home',team=value(side==='home'?'homeName':'awayName'),player=value('eventPlayer'),assist=value('eventAssist'),out=value('eventPlayerOut');
+ const event={id:String(Date.now()+Math.random()),period:activePeriod,clock:clockText(),minute:matchMinuteLabel(),type,side,team,player,assist:type==='ГОЛ'?assist:'',out};
+ if(options.penaltyBefore)event.penaltyBefore={...options.penaltyBefore};
  matchEvents.push(event);if(matchEvents.length>200)matchEvents.shift();
- savedState.matchEvents=matchEvents;
  if(type==='ГОЛ')addSeasonPlayerStat(side,player,'goals');
  if(type==='ГОЛ'&&assist)addSeasonPlayerStat(side,assist,'assists');
  if(type==='ЖЁЛТАЯ КАРТОЧКА')addSeasonPlayerStat(side,player,'yellow');
  if(type==='КРАСНАЯ КАРТОЧКА')addSeasonPlayerStat(side,player,'red');
- persist();renderMatchEvents();updatePlayerStatsUI();
  const subtitle=[team,player,assist?'ПАС: '+assist:'',out?'← '+out:'',matchMinuteLabel()].filter(Boolean).join(' · ');
  setEvent(type,subtitle,color);
- if(type!=='ГОЛ')saveMoment(type+(player?' · '+player:''));
+ event.momentId=saveMoment(type+(player?' · '+player:''));
+ savedState.matchEvents=matchEvents;persist();renderMatchEvents();updatePlayerStatsUI();
  log(type+' · '+team+(player?' · '+player:'')+(assist?' · пас: '+assist:''));
 }
-$('goalEvent').onclick=()=>{const side=value('eventTeam')||'home';adjustScore(side,1);recordMatchEvent('ГОЛ',getAccent())};
+$('goalEvent').onclick=()=>{const side=value('eventTeam')||'home';adjustScore(side,1,{log:false,recordMoment:false});recordMatchEvent('ГОЛ',getAccent(),{side})};
 $('yellowEvent').onclick=()=>{const id=(value('eventTeam')||'home')==='home'?'homeYellow':'awayYellow';$(id).value=String((Number(value(id))||0)+1);savedState[id]=$(id).value;persist();recordMatchEvent('ЖЁЛТАЯ КАРТОЧКА','#ffcf61')};
 $('redEvent').onclick=()=>{const id=(value('eventTeam')||'home')==='home'?'homeRed':'awayRed';$(id).value=String((Number(value(id))||0)+1);savedState[id]=$(id).value;persist();recordMatchEvent('КРАСНАЯ КАРТОЧКА','#ff536c')};
 $('subEvent').onclick=()=>recordMatchEvent('ЗАМЕНА','#76A5DC');
@@ -492,8 +492,9 @@ $('penaltyRound').addEventListener('change',()=>{penaltyRound=Math.max(1,Math.mi
 function finishPenalty(scored){
  if(value('penaltyMode')!=='on'){alert('Включи режим серии пенальти.');return}
  const side=value('penaltyTurn')||'home',teamName=value(side==='home'?'homeName':'awayName');
+ const penaltyBefore={home:penaltyHome,away:penaltyAway,round:penaltyRound,turn:side};
  if(scored)addPenalty(side,1);
- recordMatchEvent(scored?'ПЕНАЛЬТИ · ГОЛ':'ПЕНАЛЬТИ · ПРОМАХ',scored?getAccent():'#E5B85F');
+ recordMatchEvent(scored?'ПЕНАЛЬТИ · ГОЛ':'ПЕНАЛЬТИ · ПРОМАХ',scored?getAccent():'#E5B85F',{side,penaltyBefore});
  $('penaltyTurn').value=side==='home'?'away':'home';
  if(side==='away')penaltyRound=Math.min(20,penaltyRound+1);
  $('penaltyRound').value=String(penaltyRound);updatePenaltyUI();persist();
@@ -644,11 +645,12 @@ function currentSeasonStats(){
  return savedState.seasonStatsByName[season];
 }
 function seasonPlayerKey(side,name){return (side||'home')+'|'+String(name||'').trim().toLocaleLowerCase('ru-RU')}
-function addSeasonPlayerStat(side,name,field){
+function addSeasonPlayerStat(side,name,field,delta=1){
  const clean=String(name||'').trim();if(!clean)return;
  const key=seasonPlayerKey(side,clean),stats=currentSeasonStats();
- if(!stats[key])stats[key]={name:clean,team:value(side==='away'?'awayName':'homeName')|| (side==='away'?'Гости':'Хозяева'),goals:0,assists:0,yellow:0,red:0};
- stats[key][field]=(Number(stats[key][field])||0)+1;
+ if(!stats[key])stats[key]={name:clean,team:value(side==='away'?'awayName':'homeName')||(side==='away'?'Гости':'Хозяева'),goals:0,assists:0,yellow:0,red:0};
+ stats[key][field]=Math.max(0,(Number(stats[key][field])||0)+delta);
+ if(!stats[key].goals&&!stats[key].assists&&!stats[key].yellow&&!stats[key].red)delete stats[key];
 }
 function renderSeasonStats(){
  const stats=Object.values(currentSeasonStats());
@@ -706,15 +708,56 @@ function drawSeasonStats(now){
  });
  drawText('ГОЛЫ · ПЕРЕДАЧИ · ДИСЦИПЛИНА',W/2,H*.92,9*s,'#b9b6d1',850,'center');
 }
-function renderMatchEvents(){const list=$('matchEventList');if(!list)return;list.replaceChildren();$('eventCount').textContent=String(matchEvents.length);if(!matchEvents.length){const empty=document.createElement('div');empty.className='empty-note';empty.textContent='События матча появятся после фиксации.';list.append(empty);return}matchEvents.slice().reverse().forEach(e=>{const row=document.createElement('div');row.className='log-row';const time=document.createElement('span');time.textContent=(e.minute||e.clock)+' · '+(e.period==='ET'?'ДВ':e.period+'Т');const p=document.createElement('p');p.textContent=e.type+' · '+e.team+(e.player?' · '+e.player:'')+(e.assist?' · пас: '+e.assist:'')+(e.out?' ← '+e.out:'');row.append(time,p);list.append(row)})}
+
+function isUndoableMatchEvent(event){
+ return ['ГОЛ','ЖЁЛТАЯ КАРТОЧКА','КРАСНАЯ КАРТОЧКА','ЗАМЕНА','ПЕНАЛЬТИ · ГОЛ','ПЕНАЛЬТИ · ПРОМАХ'].includes(event?.type);
+}
+function updateUndoButton(){
+ const button=$('undoMatchEvent'),last=matchEvents[matchEvents.length-1];
+ if(!button)return;
+ button.disabled=!isUndoableMatchEvent(last);
+ button.title=button.disabled?'Нет события для отмены':'Отменить последнее событие: '+(last?.type||'');
+}
+function undoLastMatchEvent(){
+ const event=matchEvents[matchEvents.length-1];
+ if(!isUndoableMatchEvent(event))return;
+ matchEvents.pop();
+ const side=event.side||'home';
+ if(event.type==='ГОЛ'){
+  adjustScore(side,-1,{log:false,recordMoment:false});
+  addSeasonPlayerStat(side,event.player,'goals',-1);
+  if(event.assist)addSeasonPlayerStat(side,event.assist,'assists',-1);
+ }else if(event.type==='ЖЁЛТАЯ КАРТОЧКА'||event.type==='КРАСНАЯ КАРТОЧКА'){
+  const stat=event.type==='ЖЁЛТАЯ КАРТОЧКА'?'yellow':'red';
+  const id=side==='home'?'homeYellow':'awayYellow';
+  const cardId=stat==='yellow'?(side==='home'?'homeYellow':'awayYellow'):(side==='home'?'homeRed':'awayRed');
+  const next=Math.max(0,(Number(value(cardId))||0)-1);
+  $(cardId).value=String(next);savedState[cardId]=String(next);
+  addSeasonPlayerStat(side,event.player,stat,-1);
+ }else if(event.type==='ПЕНАЛЬТИ · ГОЛ'||event.type==='ПЕНАЛЬТИ · ПРОМАХ'){
+  const before=event.penaltyBefore;
+  if(before){
+   penaltyHome=Number(before.home)||0;penaltyAway=Number(before.away)||0;penaltyRound=Math.max(1,Number(before.round)||1);
+   $('penaltyTurn').value=before.turn==='away'?'away':'home';$('penaltyRound').value=String(penaltyRound);
+   updatePenaltyUI();
+  }
+ }
+ if(event.momentId)moments=moments.filter(moment=>moment.id!==event.momentId);
+ eventBanner=null;savedState.matchEvents=matchEvents;persist();
+ renderMatchEvents();updatePlayerStatsUI();updateMomentList();updateStudioMonitors();
+ log('ОТМЕНЕНО: '+event.type+' · '+(event.team||'МАТЧ'));
+}
+$('undoMatchEvent').onclick=undoLastMatchEvent;
+
+function renderMatchEvents(){const list=$('matchEventList');if(!list)return;list.replaceChildren();$('eventCount').textContent=String(matchEvents.length);updateUndoButton();if(!matchEvents.length){const empty=document.createElement('div');empty.className='empty-note';empty.textContent='События матча появятся после фиксации.';list.append(empty);return}matchEvents.slice().reverse().forEach(e=>{const row=document.createElement('div');row.className='log-row';const time=document.createElement('span');time.textContent=(e.minute||e.clock)+' · '+(e.period==='ET'?'ДВ':e.period+'Т');const p=document.createElement('p');p.textContent=e.type+' · '+e.team+(e.player?' · '+e.player:'')+(e.assist?' · пас: '+e.assist:'')+(e.out?' ← '+e.out:'');row.append(time,p);list.append(row)})}
 function exportMatchReport(){const report={createdAt:new Date().toISOString(),competition:value('leagueName'),home:{name:value('homeName'),score:scoreHome,starters:value('homeSquad'),substitutes:value('homeSubs'),coach:value('homeCoach')},away:{name:value('awayName'),score:scoreAway,starters:value('awaySquad'),substitutes:value('awaySubs'),coach:value('awayCoach')},clock:clockText(),period:activePeriod,statistics:Object.fromEntries([...document.querySelectorAll('#tab-stats input[type=number]')].map(e=>[e.id,Number(e.value)||0])),officials:{main:value('refMain'),assistant1:value('refAssistant1'),assistant2:value('refAssistant2'),fourth:value('refFourth'),inspector:value('refInspector')},events:matchEvents};const blob=new Blob([JSON.stringify(report,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='skorestream-match-report.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),4000)}
-$('exportMatchReport').onclick=exportMatchReport;$('clearMatchEvents').onclick=()=>{if(confirm('Очистить протокол событий матча?')){matchEvents=[];savedState.matchEvents=[];persist();renderMatchEvents()}};
+$('exportMatchReport').onclick=exportMatchReport;$('clearMatchEvents').onclick=()=>{if(confirm('Очистить протокол событий матча?')){matchEvents=[];savedState.matchEvents=[];persist();renderMatchEvents();updatePlayerStatsUI()}};
 $('addAd').onclick=()=>{const name=value('adName');if(!name){alert('Укажи название партнёра.');return}const ad={id:String(Date.now()),name,headline:value('adHeadline'),copy:value('adCopy'),image:adImageTemp||'',format:'full'};savedState.ads.push(ad);activeAdId=ad.id;adImageTemp=null;$('adPreview').textContent='AD';$('adFile').value='';$('adName').value='';$('adHeadline').value='';$('adCopy').value='';persist();renderAdList();log('Добавлен партнёр: '+name)};
 $('playAd').onclick=playAd;$('stopAd').onclick=()=>stopAd(true);
 function saveMoment(label){
- if(!recorder||recorder.state!=='recording'){log('Для сохранения повтора сначала начни запись');return}
- moments.push({id:String(Date.now()+Math.random()),label:label||'ВАЖНЫЙ МОМЕНТ',seconds:(performance.now()-recordStartedAt)/1000,clock:matchMinuteLabel(),period:activePeriod});
- updateMomentList();log('Эпизод отмечен: '+(label||'ВАЖНЫЙ МОМЕНТ'));
+ if(!recorder||recorder.state!=='recording'){log('Для сохранения повтора сначала начни запись');return null}
+ const moment={id:String(Date.now()+Math.random()),label:label||'ВАЖНЫЙ МОМЕНТ',seconds:(performance.now()-recordStartedAt)/1000,clock:matchMinuteLabel(),period:activePeriod};
+ moments.push(moment);updateMomentList();log('Эпизод отмечен: '+(label||'ВАЖНЫЙ МОМЕНТ'));return moment.id;
 }
 function updateReplayActionButtons(){
  const hasVideo=!!replayVideo.src&&replayVideo.readyState>=1;
